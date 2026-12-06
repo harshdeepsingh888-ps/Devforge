@@ -1,0 +1,124 @@
+/*
+ * The app's addresses, as pure functions. No React, no window, so they are
+ * testable under node --test like the other service modules.
+ *
+ *   /                                      home (workspace picker)
+ *   /w/<workspaceId>                       a workspace
+ *   /w/<workspaceId>/p/<projectId>         a project
+ *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
+ *
+ * An address is only a hint about what the user wants to see. Whether they
+ * may see it is decided by the server, never by anything in this file.
+ */
+
+export type AppRoute =
+  | { kind: "home" }
+  | { kind: "workspace"; workspaceId: string }
+  | { kind: "project"; workspaceId: string; projectId: string }
+  | {
+      kind: "work-item";
+      workspaceId: string;
+      projectId: string;
+      itemId: string;
+    }
+  | { kind: "not-found" };
+
+/**
+ * What an id may look like inside an address. Ids are cuids in the database
+ * and UUIDs in the in-memory store, so this is a safe character set rather
+ * than one of those formats. It deliberately excludes "%", ".", "/" and
+ * everything else with a meaning in a URL: ids never need escaping, so the
+ * router never decodes anything, and "%2e%2e" or "a%2Fb" are simply not ids.
+ */
+export const ROUTE_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function isRouteId(value: string): boolean {
+  return ROUTE_ID_PATTERN.test(value);
+}
+
+const NOT_FOUND: AppRoute = { kind: "not-found" };
+
+/**
+ * Reads a location's pathname (no query string, no fragment). Anything that
+ * is not exactly one of the shapes above is "not-found": an unknown prefix,
+ * an extra segment, an empty segment ("//"), an id with unsafe characters.
+ * A single trailing slash is tolerated; the canonical form has none.
+ */
+export function parseRoute(pathname: string): AppRoute {
+  if (!pathname.startsWith("/")) {
+    return NOT_FOUND;
+  }
+
+  const trimmed =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname;
+
+  if (trimmed === "/") {
+    return { kind: "home" };
+  }
+
+  const segments = trimmed.slice(1).split("/");
+
+  // An empty segment ("//") needs no check of its own: it is neither a
+  // literal nor an id, so every shape below refuses it.
+  if (segments[0] !== "w") {
+    return NOT_FOUND;
+  }
+
+  const [, workspaceId, projectLiteral, projectId, itemsLiteral, itemId] =
+    segments;
+
+  if (segments.length === 2 && isRouteId(workspaceId)) {
+    return { kind: "workspace", workspaceId };
+  }
+
+  if (
+    segments.length === 4 &&
+    projectLiteral === "p" &&
+    isRouteId(workspaceId) &&
+    isRouteId(projectId)
+  ) {
+    return { kind: "project", workspaceId, projectId };
+  }
+
+  if (
+    segments.length === 6 &&
+    projectLiteral === "p" &&
+    itemsLiteral === "items" &&
+    isRouteId(workspaceId) &&
+    isRouteId(projectId) &&
+    isRouteId(itemId)
+  ) {
+    return { kind: "work-item", workspaceId, projectId, itemId };
+  }
+
+  return NOT_FOUND;
+}
+
+/**
+ * The canonical pathname for a route. "not-found" has no address of its own
+ * and maps to home. An id that parseRoute would refuse throws: producing an
+ * address that cannot be opened again is a bug, not something to hide.
+ */
+export function buildPath(route: AppRoute): string {
+  switch (route.kind) {
+    case "home":
+    case "not-found":
+      return "/";
+    case "workspace":
+      return `/w/${requireId(route.workspaceId)}`;
+    case "project":
+      return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}`;
+    case "work-item":
+      return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}/items/${requireId(route.itemId)}`;
+  }
+}
+
+function requireId(value: string): string {
+  if (!isRouteId(value)) {
+    throw new Error("Cannot build an address from an id with unsafe characters.");
+  }
+
+  return value;
+}

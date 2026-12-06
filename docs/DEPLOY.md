@@ -94,9 +94,17 @@ Too high is the dangerous one: a caller can choose its own.
 
 The value was checked on the live service the same day: with a forged
 `X-Forwarded-For`, the logged `ip` was the caller's real address and the forged
-one was ignored. `LOG_CLIENT_ADDRESS` was then removed from `render.yaml`, so
-client addresses are no longer logged. Set it temporarily (in the Render
-dashboard) if you ever need to re-measure.
+one was ignored. `LOG_CLIENT_ADDRESS` was then removed from `render.yaml`, and
+from the service by hand (2026-12-06), so client addresses are no longer
+logged. Set it temporarily (in the Render dashboard) if you ever need to
+re-measure.
+
+**Removing a variable from `render.yaml` does not remove it from the running
+service.** A Blueprint sync adds and changes variables but never deletes one.
+After the file change was merged, the live service kept logging `ip` and
+`forwardedFor` until the variable was deleted on its **Environment** page.
+Whenever a variable is removed from `render.yaml`, delete it there too, then
+check the logs.
 
 ## Things to know about the free plans
 

@@ -72,7 +72,15 @@ test("fingerprinted assets are cached for a year, other files are revalidated", 
 
 test("a client-side route gets the app, so a refresh on /projects/123 works", async () => {
   await withApp(async (app) => {
-    for (const url of ["/projects/123", "/workspaces/abc/settings?tab=members", "/join"]) {
+    for (const url of [
+      "/projects/123",
+      "/workspaces/abc/settings?tab=members",
+      "/join",
+      // The addresses the web app really uses (apps/web/src/services/routes.ts).
+      "/w/cmxc3ikgq00022sul09idjoon",
+      "/w/cmxc3ikgq00022sul09idjoon/p/cmxc3jb9m00082suly0fc5ttd",
+      "/w/cmxc3ikgq00022sul09idjoon/p/cmxc3jb9m00082suly0fc5ttd/items/it_1",
+    ]) {
       const response = await app.inject({ method: "GET", url });
 
       assert.equal(response.statusCode, 200, url);

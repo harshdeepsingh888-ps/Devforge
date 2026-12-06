@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useRef,
   useState,
 } from "react";
 
@@ -13,10 +14,14 @@ import {
 } from "./services/api-client";
 
 import { readInvitationTokenFromSearch } from "./services/invitations";
+import { resolveView } from "./services/route-resolution";
+import { buildPath, parseRoute } from "./services/routes";
+import { useRoute } from "./hooks/useRoute";
 
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
 import { ProjectGate } from "./pages/ProjectGate";
+import { RouteNotFound } from "./pages/RouteNotFound";
 import { WorkStream } from "./pages/WorkStream";
 import { WorkspaceGate } from "./pages/WorkspaceGate";
 
@@ -25,6 +30,14 @@ import type {
   Workspace,
   WorkspaceRole,
 } from "./types/api.types";
+
+const isUnauthorized = (err: unknown): boolean =>
+  Boolean(
+    err &&
+      typeof err === "object" &&
+      "statusCode" in err &&
+      err.statusCode === 401,
+  );
 
 export const App: React.FC = () => {
   /*
@@ -53,6 +66,29 @@ export const App: React.FC = () => {
   }, [pendingInvitationToken]);
 
   /*
+   * ROUTE
+   *
+   * The address is the source of truth for which workspace and project are
+   * open. Nothing below keeps an "active workspace" or "active project" of
+   * its own: they are looked up from the address in the lists the server
+   * returned for this user, so an address can never open something the
+   * user does not have.
+   */
+  const { route, navigate } = useRoute();
+
+  const routeWorkspaceId =
+    route.kind === "workspace" ||
+    route.kind === "project" ||
+    route.kind === "work-item"
+      ? route.workspaceId
+      : null;
+
+  const routeProjectId =
+    route.kind === "project" || route.kind === "work-item"
+      ? route.projectId
+      : null;
+
+  /*
    * AUTHENTICATION
    *
    * The access/refresh tokens are stored by api.login/api.register.
@@ -66,25 +102,33 @@ export const App: React.FC = () => {
   /*
    * WORKSPACES
    *
-   * Never assume that workspaces[0] is the active workspace.
-   * The user explicitly selects a workspace through WorkspaceGate.
+   * Never assume that workspaces[0] is the active workspace. The user
+   * opens one explicitly, from WorkspaceGate or an address.
+   *
+   * workspacesLoaded stays false until the first list arrives: before that
+   * an empty list means "not loaded", and reading it as "no such workspace"
+   * would flash a not-found screen at every deep link.
    */
   const [workspaces, setWorkspaces] = useState<
     Workspace[]
   >([]);
 
-  const [activeWorkspace, setActiveWorkspace] =
-    useState<Workspace | null>(null);
+  const [workspacesLoaded, setWorkspacesLoaded] =
+    useState<boolean>(false);
 
   /*
    * PROJECTS
+   *
+   * projectsLoadedFor says which workspace the list belongs to. Without it,
+   * moving from one workspace to another would read the old workspace's
+   * projects as the new one's until the new list arrived.
    */
   const [projects, setProjects] = useState<
     Project[]
   >([]);
 
-  const [activeProject, setActiveProject] =
-    useState<Project | null>(null);
+  const [projectsLoadedFor, setProjectsLoadedFor] =
+    useState<string | null>(null);
 
   /*
    * APP STATE
@@ -99,20 +143,45 @@ export const App: React.FC = () => {
   >(null);
 
   /*
+   * Bumped by Retry so both loaders run again, even though nothing they
+   * depend on has changed.
+   */
+  const [reloadNonce, setReloadNonce] = useState<number>(0);
+
+  /*
+   * Only the newest projects request may write its result. Back and forward
+   * make it easy to leave a workspace while its projects are still loading.
+   */
+  const projectsRequestRef = useRef<number>(0);
+
+  /*
+   * Forget everything that belongs to the signed-in user.
+   */
+  const resetSession = useCallback((): void => {
+    projectsRequestRef.current += 1;
+
+    setIsAuthenticated(false);
+    setWorkspaces([]);
+    setWorkspacesLoaded(false);
+    setProjects([]);
+    setProjectsLoadedFor(null);
+  }, []);
+
+  /*
    * LISTEN FOR AUTH REVOCATION
+   *
+   * The address is left alone here. A session that has simply expired
+   * should bring the user back to the address they came for once they sign
+   * in again; only an explicit logout goes home (see handleLogout).
    */
   useEffect(() => {
     const unsubscribe = onAuthRevoked(() => {
       setPendingInvitationToken(null);
-      setIsAuthenticated(false);
-      setWorkspaces([]);
-      setActiveWorkspace(null);
-      setProjects([]);
-      setActiveProject(null);
+      resetSession();
     });
 
     return unsubscribe;
-  }, []);
+  }, [resetSession]);
 
   /*
    * LOAD WORKSPACES
@@ -136,36 +205,11 @@ export const App: React.FC = () => {
           await api.getWorkspaces();
 
         setWorkspaces(workspaceList);
-
-        /*
-         * STRICT UX:
-         *
-         * Do not automatically select workspaceList[0].
-         *
-         * Even if workspaces exist, WorkspaceGate
-         * allows the user to explicitly select one.
-         */
-        setActiveWorkspace(null);
-
-        setProjects([]);
-        setActiveProject(null);
+        setWorkspacesLoaded(true);
       } catch (err) {
-        if (
-          err &&
-          typeof err === "object" &&
-          "statusCode" in err &&
-          err.statusCode === 401
-        ) {
+        if (isUnauthorized(err)) {
           clearStoredTokens();
-
-          setIsAuthenticated(false);
-
-          setWorkspaces([]);
-          setActiveWorkspace(null);
-
-          setProjects([]);
-          setActiveProject(null);
-
+          resetSession();
           setError(null);
 
           return;
@@ -184,57 +228,41 @@ export const App: React.FC = () => {
       } finally {
         setIsLoading(false);
       }
-    }, []);
+    }, [resetSession]);
 
   /*
    * LOAD PROJECTS
    *
-   * Called only after the user has selected
-   * a real workspace.
+   * Called only for a workspace the user actually has. An address naming
+   * any other id never reaches the API.
    */
   const loadProjects = useCallback(
     async (
       workspaceId: string,
     ): Promise<void> => {
+      const requestId = projectsRequestRef.current + 1;
+      projectsRequestRef.current = requestId;
+
       try {
-        setIsLoading(true);
         setError(null);
 
         const projectList =
           await api.getProjects(workspaceId);
 
-        setProjects(projectList);
-
-        /*
-         * Auto-select the first active (non-archived) project.
-         * If no active project exists, open ProjectGate.
-         */
-        const activeProjects = projectList.filter(
-          (p) => p.status !== "ARCHIVED",
-        );
-
-        if (activeProjects.length > 0) {
-          setActiveProject(activeProjects[0]);
-        } else {
-          setActiveProject(null);
+        if (requestId !== projectsRequestRef.current) {
+          return;
         }
+
+        setProjects(projectList);
+        setProjectsLoadedFor(workspaceId);
       } catch (err) {
-        if (
-          err &&
-          typeof err === "object" &&
-          "statusCode" in err &&
-          err.statusCode === 401
-        ) {
+        if (requestId !== projectsRequestRef.current) {
+          return;
+        }
+
+        if (isUnauthorized(err)) {
           clearStoredTokens();
-
-          setIsAuthenticated(false);
-
-          setWorkspaces([]);
-          setActiveWorkspace(null);
-
-          setProjects([]);
-          setActiveProject(null);
-
+          resetSession();
           setError(null);
 
           return;
@@ -246,18 +274,16 @@ export const App: React.FC = () => {
         );
 
         setProjects([]);
-        setActiveProject(null);
+        setProjectsLoadedFor(null);
 
         setError(
           err instanceof Error
             ? err.message
             : "Failed to load projects.",
         );
-      } finally {
-        setIsLoading(false);
       }
     },
-    [],
+    [resetSession],
   );
 
   /*
@@ -273,33 +299,62 @@ export const App: React.FC = () => {
   }, [
     isAuthenticated,
     loadWorkspaces,
+    reloadNonce,
   ]);
 
   /*
-   * LOAD PROJECTS AFTER WORKSPACE SELECTION
+   * LOAD PROJECTS FOR THE OPEN WORKSPACE
    *
    * Keyed on the workspace id, not the object: the object is also replaced
    * when only a cached field changes (for example the user's own role after
    * stepping down), and reloading projects then would swap the whole shell
    * for the loading screen and close whatever panel the user has open.
    */
-  const activeWorkspaceId = activeWorkspace?.id ?? null;
+  const openWorkspaceId =
+    workspaces.find((workspace) => workspace.id === routeWorkspaceId)?.id ??
+    null;
 
   useEffect(() => {
     if (!isAuthenticated) {
       return;
     }
 
-    if (!activeWorkspaceId) {
+    if (!openWorkspaceId) {
+      projectsRequestRef.current += 1;
+      setProjects([]);
+      setProjectsLoadedFor(null);
       return;
     }
 
-    void loadProjects(activeWorkspaceId);
+    void loadProjects(openWorkspaceId);
   }, [
     isAuthenticated,
-    activeWorkspaceId,
+    openWorkspaceId,
     loadProjects,
+    reloadNonce,
   ]);
+
+  /*
+   * WHAT THE ADDRESS MEANS
+   *
+   * A workspace address with no project is replaced by its first active
+   * project, so the address in the bar is always the one that was opened.
+   */
+  const decision = resolveView({
+    route,
+    workspaces,
+    projects,
+    projectsLoadedFor,
+  });
+
+  const redirectPath =
+    decision.view === "redirect" ? buildPath(decision.to) : null;
+
+  useEffect(() => {
+    if (redirectPath) {
+      navigate(parseRoute(redirectPath), { replace: true });
+    }
+  }, [redirectPath, navigate]);
 
   /*
    * AUTH SUCCESS
@@ -320,10 +375,10 @@ export const App: React.FC = () => {
   ): void => {
     setError(null);
 
-    setProjects([]);
-    setActiveProject(null);
-
-    setActiveWorkspace(workspace);
+    navigate({
+      kind: "workspace",
+      workspaceId: workspace.id,
+    });
   };
 
   /*
@@ -337,21 +392,21 @@ export const App: React.FC = () => {
       workspace,
     ]);
 
-    setProjects([]);
-    setActiveProject(null);
-
     /*
      * Creation is an explicit user action,
-     * so the newly created workspace becomes active.
+     * so the newly created workspace is opened.
      */
-    setActiveWorkspace(workspace);
+    navigate({
+      kind: "workspace",
+      workspaceId: workspace.id,
+    });
   };
 
   /*
    * WORKSPACE JOINED VIA INVITATION
    *
    * The accept response carries the workspace and the new membership.
-   * Like creation, joining is explicit, so the workspace becomes active.
+   * Like creation, joining is explicit, so the workspace is opened.
    */
   const handleWorkspaceJoined = (
     workspace: Workspace,
@@ -366,15 +421,32 @@ export const App: React.FC = () => {
 
     setPendingInvitationToken(null);
     setError(null);
-    setProjects([]);
-    setActiveProject(null);
-    setActiveWorkspace(workspace);
+
+    navigate({
+      kind: "workspace",
+      workspaceId: workspace.id,
+    });
+  };
+
+  /*
+   * PROJECT SELECTION
+   */
+  const selectProject = (
+    workspaceId: string,
+    project: Project,
+  ): void => {
+    navigate({
+      kind: "project",
+      workspaceId,
+      projectId: project.id,
+    });
   };
 
   /*
    * PROJECT CREATED
    */
   const handleProjectCreated = (
+    workspaceId: string,
     project: Project,
   ): void => {
     setProjects((current) => [
@@ -382,29 +454,56 @@ export const App: React.FC = () => {
       project,
     ]);
 
-    setActiveProject(project);
+    selectProject(workspaceId, project);
+  };
+
+  /*
+   * LEAVE THE OPEN PROJECT
+   *
+   * Used when the open project is archived or deleted: go to the first
+   * project that is still active, or to the workspace when there is none
+   * (which shows the project gate). Replaces the entry, so back does not
+   * return to a project that is gone from the list.
+   */
+  const leaveProject = (
+    workspaceId: string,
+    remaining: Project[],
+  ): void => {
+    const nextProject = remaining.find(
+      (project) => project.status !== "ARCHIVED",
+    );
+
+    navigate(
+      nextProject
+        ? {
+            kind: "project",
+            workspaceId,
+            projectId: nextProject.id,
+          }
+        : { kind: "workspace", workspaceId },
+      { replace: true },
+    );
   };
 
   /*
    * PROJECT UPDATED (Status / Archive / Restore)
    */
   const handleProjectUpdated = (
+    workspaceId: string,
     updatedProject: Project,
   ): void => {
     setProjects((current) =>
       current.map((p) => (p.id === updatedProject.id ? updatedProject : p)),
     );
 
-    // If the active project is archived, safely switch or clear selection
-    if (activeProject?.id === updatedProject.id) {
-      if (updatedProject.status === "ARCHIVED") {
-        const remainingActive = projects.filter(
-          (p) => p.id !== updatedProject.id && p.status !== "ARCHIVED",
-        );
-        setActiveProject(remainingActive.length > 0 ? remainingActive[0] : null);
-      } else {
-        setActiveProject(updatedProject);
-      }
+    if (
+      routeProjectId === updatedProject.id &&
+      updatedProject.status === "ARCHIVED"
+    ) {
+      leaveProject(
+        workspaceId,
+        projects.filter((p) => p.id !== updatedProject.id),
+      );
     }
   };
 
@@ -412,33 +511,31 @@ export const App: React.FC = () => {
    * PROJECT DELETED
    */
   const handleProjectDeleted = (
+    workspaceId: string,
     deletedProjectId: string,
   ): void => {
     setProjects((current) =>
       current.filter((p) => p.id !== deletedProjectId),
     );
 
-    if (activeProject?.id === deletedProjectId) {
-      const remainingActive = projects.filter(
-        (p) => p.id !== deletedProjectId && p.status !== "ARCHIVED",
+    if (routeProjectId === deletedProjectId) {
+      leaveProject(
+        workspaceId,
+        projects.filter((p) => p.id !== deletedProjectId),
       );
-      setActiveProject(remainingActive.length > 0 ? remainingActive[0] : null);
     }
   };
 
   /*
    * SWITCH WORKSPACE
    *
-   * Returning activeWorkspace to null causes
-   * WorkspaceGate to display the real workspace list.
+   * Going home shows the real workspace list. A new history entry, so back
+   * returns to the workspace that was open.
    */
   const handleSwitchWorkspace = (): void => {
     setError(null);
 
-    setProjects([]);
-    setActiveProject(null);
-
-    setActiveWorkspace(null);
+    navigate({ kind: "home" });
   };
 
   /*
@@ -447,16 +544,21 @@ export const App: React.FC = () => {
    * The membership is already gone on the server, so the cached workspace
    * list is stale. Reloading it lands the user on the workspace gate with
    * only the workspaces they still belong to.
+   *
+   * The entry is replaced, not added: back would otherwise return to an
+   * address for a workspace the user no longer belongs to.
    */
   const handleLeaveWorkspace = (): void => {
-    handleSwitchWorkspace();
+    setError(null);
+
+    navigate({ kind: "home" }, { replace: true });
     void loadWorkspaces();
   };
 
   /*
    * OWN ROLE CHANGED
    *
-   * Keeps the active workspace's membership in step with the server so
+   * Keeps the open workspace's membership in step with the server so
    * role-gated UI reflects the new role without a reload.
    */
   const handleOwnRoleChanged = (role: WorkspaceRole): void => {
@@ -465,10 +567,9 @@ export const App: React.FC = () => {
         ? { ...workspace, membership: { ...workspace.membership, role } }
         : workspace;
 
-    setActiveWorkspace((current) => (current ? applyRole(current) : current));
     setWorkspaces((current) =>
       current.map((workspace) =>
-        workspace.id === activeWorkspace?.id ? applyRole(workspace) : workspace,
+        workspace.id === routeWorkspaceId ? applyRole(workspace) : workspace,
       ),
     );
   };
@@ -478,14 +579,30 @@ export const App: React.FC = () => {
    *
    * api.logout revokes the server session, clears tokens and fires the
    * auth-revoked event; the listener above resets all app state.
+   *
+   * The address goes home first and replaces the entry: the next person to
+   * sign in on this screen must not be dropped onto the previous user's
+   * workspace address, and back must not return to it.
    */
   const handleLogout = async (): Promise<void> => {
     setError(null);
+    navigate({ kind: "home" }, { replace: true });
     await api.logout();
   };
 
   /*
+   * RETRY
+   */
+  const handleRetry = (): void => {
+    setError(null);
+    setReloadNonce((current) => current + 1);
+  };
+
+  /*
    * GATE 0 — AUTHENTICATION
+   *
+   * The address is left alone: after signing in, the user lands on the
+   * address they came for.
    */
   if (!isAuthenticated) {
     return (
@@ -494,17 +611,6 @@ export const App: React.FC = () => {
           handleAuthenticated
         }
       />
-    );
-  }
-
-  /*
-   * LOADING
-   */
-  if (isLoading) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-[#ffffff] font-mono text-xs text-[#858585]">
-        Loading...
-      </div>
     );
   }
 
@@ -528,15 +634,44 @@ export const App: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => {
-              void loadWorkspaces();
-            }}
+            onClick={handleRetry}
             className="rounded-full bg-[#0a0a0a] px-5 py-2 font-semibold text-white transition hover:bg-[#262626] shadow-xs"
           >
             Retry
           </button>
         </div>
       </div>
+    );
+  }
+
+  /*
+   * LOADING
+   */
+  if (
+    isLoading ||
+    !workspacesLoaded ||
+    decision.view === "loading" ||
+    decision.view === "redirect"
+  ) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-[#ffffff] font-mono text-xs text-[#858585]">
+        Loading...
+      </div>
+    );
+  }
+
+  /*
+   * NOT FOUND
+   *
+   * An address that matches nothing the user has. One message for every
+   * reason a workspace or project might be unavailable.
+   */
+  if (decision.view === "not-found") {
+    return (
+      <RouteNotFound
+        reason={decision.reason}
+        onGoHome={() => navigate({ kind: "home" })}
+      />
     );
   }
 
@@ -549,7 +684,7 @@ export const App: React.FC = () => {
    * Existing workspaces:
    *   WorkspaceGate shows Select Workspace.
    */
-  if (!activeWorkspace) {
+  if (decision.view === "home") {
     return (
       <WorkspaceGate
         workspaces={workspaces}
@@ -570,25 +705,24 @@ export const App: React.FC = () => {
   /*
    * GATE 2 — PROJECT
    *
-   * No projects:
+   * No active project:
    *   ProjectGate shows Create Project.
    *
    * A project is created/selected:
-   *   continue to Work Stream.
+   *   its address opens the Work Stream.
    */
-  if (
-    projects.length === 0 ||
-    !activeProject
-  ) {
+  if (decision.view === "project-gate") {
+    const { workspace } = decision;
+
     return (
       <ProjectGate
-        workspace={activeWorkspace}
+        workspace={workspace}
         projects={projects}
-        onSelectProject={
-          setActiveProject
+        onSelectProject={(project) =>
+          selectProject(workspace.id, project)
         }
-        onProjectCreated={
-          handleProjectCreated
+        onProjectCreated={(project) =>
+          handleProjectCreated(workspace.id, project)
         }
       />
     );
@@ -597,23 +731,33 @@ export const App: React.FC = () => {
   /*
    * GATE 3 — WORK STREAM
    */
+  const { workspace, project } = decision;
+
   return (
     <AppShell
-      workspace={activeWorkspace}
+      workspace={workspace}
       projects={projects}
-      activeProject={activeProject}
-      onSelectProject={setActiveProject}
-      onProjectCreated={handleProjectCreated}
-      onProjectUpdated={handleProjectUpdated}
-      onProjectDeleted={handleProjectDeleted}
+      activeProject={project}
+      onSelectProject={(selected) =>
+        selectProject(workspace.id, selected)
+      }
+      onProjectCreated={(created) =>
+        handleProjectCreated(workspace.id, created)
+      }
+      onProjectUpdated={(updated) =>
+        handleProjectUpdated(workspace.id, updated)
+      }
+      onProjectDeleted={(deletedId) =>
+        handleProjectDeleted(workspace.id, deletedId)
+      }
       onSwitchWorkspace={handleSwitchWorkspace}
       onLeaveWorkspace={handleLeaveWorkspace}
       onOwnRoleChanged={handleOwnRoleChanged}
       onLogout={handleLogout}
     >
       <WorkStream
-        workspace={activeWorkspace}
-        project={activeProject}
+        workspace={workspace}
+        project={project}
       />
     </AppShell>
   );

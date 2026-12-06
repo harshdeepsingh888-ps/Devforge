@@ -1,0 +1,89 @@
+/*
+ * Decides what the app shows for an address, given what has been loaded.
+ * Pure, so every case is testable under node --test; App.tsx only renders
+ * the decision.
+ *
+ * The address is a hint, never a grant. A workspace or project is "found"
+ * only if it is in the lists the server returned for this user, so an id
+ * that does not exist and an id the user may not see take the same path and
+ * show the same message.
+ */
+
+import type { AppRoute } from "./routes.ts";
+
+export type NotFoundReason = "address" | "workspace" | "project";
+
+export type ViewDecision<W, P> =
+  /** The workspace picker. */
+  | { view: "home" }
+  /** One safe message for: no such page, no such workspace, no such project. */
+  | { view: "not-found"; reason: NotFoundReason }
+  /** The data this address needs has not arrived yet. */
+  | { view: "loading" }
+  /** The address should be replaced by a better one, then re-resolved. */
+  | { view: "redirect"; to: AppRoute }
+  /** The workspace has no active project to open. */
+  | { view: "project-gate"; workspace: W }
+  | { view: "app"; workspace: W; project: P };
+
+export interface ResolveViewInput<W, P> {
+  route: AppRoute;
+  workspaces: readonly W[];
+  /** The projects of the workspace named by `projectsLoadedFor`, and no other. */
+  projects: readonly P[];
+  /**
+   * The workspace id `projects` belongs to, or null when none are loaded.
+   * Without it, the previous workspace's projects would be read as this
+   * one's during the render before the new list arrives.
+   */
+  projectsLoadedFor: string | null;
+}
+
+export function resolveView<
+  W extends { id: string },
+  P extends { id: string; status?: string },
+>(input: ResolveViewInput<W, P>): ViewDecision<W, P> {
+  const { route, workspaces, projects, projectsLoadedFor } = input;
+
+  if (route.kind === "home") {
+    return { view: "home" };
+  }
+
+  if (route.kind === "not-found") {
+    return { view: "not-found", reason: "address" };
+  }
+
+  const workspace = workspaces.find((item) => item.id === route.workspaceId);
+
+  if (!workspace) {
+    return { view: "not-found", reason: "workspace" };
+  }
+
+  if (projectsLoadedFor !== workspace.id) {
+    return { view: "loading" };
+  }
+
+  if (route.kind === "workspace") {
+    // A project with no status counts as active, as it always has.
+    const firstActive = projects.find((item) => item.status !== "ARCHIVED");
+
+    return firstActive
+      ? {
+          view: "redirect",
+          to: {
+            kind: "project",
+            workspaceId: workspace.id,
+            projectId: firstActive.id,
+          },
+        }
+      : { view: "project-gate", workspace };
+  }
+
+  // A project address, or a work-item address: until work items have their
+  // own screen the item part is ignored and the project opens.
+  const project = projects.find((item) => item.id === route.projectId);
+
+  return project
+    ? { view: "app", workspace, project }
+    : { view: "not-found", reason: "project" };
+}

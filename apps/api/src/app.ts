@@ -571,6 +571,7 @@ export function buildApp(
           workItemRepository,
           commentRepository,
           workItemHistoryRepository,
+          userRepository,
         },
       );
 

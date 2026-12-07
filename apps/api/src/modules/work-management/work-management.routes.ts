@@ -5,6 +5,8 @@ import type { WorkflowRepository } from "./repositories/workflow.repository.js";
 import type { WorkItemRepository } from "./repositories/work-item.repository.js";
 import type { CommentRepository } from "./repositories/comment.repository.js";
 import type { WorkItemHistoryRepository } from "./repositories/work-item-history.repository.js";
+import type { UserRepository } from "../auth/repositories/user.repository.js";
+import { withActors, withAuthors } from "./work-management.people.js";
 import {
   createWorkspaceTenantGuard,
   requireWorkspaceRole,
@@ -40,6 +42,8 @@ export interface WorkManagementRoutesOptions {
   workItemRepository: WorkItemRepository;
   commentRepository: CommentRepository;
   workItemHistoryRepository: WorkItemHistoryRepository;
+  /** Resolves comment authors and history actors to display names. */
+  userRepository: UserRepository;
 }
 
 export const workManagementRoutes: FastifyPluginAsync<
@@ -52,6 +56,7 @@ export const workManagementRoutes: FastifyPluginAsync<
     workItemRepository,
     commentRepository,
     workItemHistoryRepository,
+    userRepository,
   } = options;
 
   const requireWorkspaceMember = createWorkspaceTenantGuard(workspaceService);
@@ -344,7 +349,9 @@ export const workManagementRoutes: FastifyPluginAsync<
           request.params.workItemId,
         );
 
-        return reply.code(200).send({ data: history });
+        return reply
+          .code(200)
+          .send({ data: await withActors(userRepository, history) });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }
@@ -532,7 +539,9 @@ export const workManagementRoutes: FastifyPluginAsync<
           content: request.body.content,
         });
 
-        return reply.code(201).send({ data: comment });
+        const [withAuthor] = await withAuthors(userRepository, [comment]);
+
+        return reply.code(201).send({ data: withAuthor });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }
@@ -563,7 +572,9 @@ export const workManagementRoutes: FastifyPluginAsync<
           request.params.workItemId,
         );
 
-        return reply.code(200).send({ data: comments });
+        return reply
+          .code(200)
+          .send({ data: await withAuthors(userRepository, comments) });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }
@@ -605,7 +616,11 @@ export const workManagementRoutes: FastifyPluginAsync<
           request.body.content,
         );
 
-        return reply.code(200).send({ data: updated });
+        const [withAuthor] = updated
+          ? await withAuthors(userRepository, [updated])
+          : [updated];
+
+        return reply.code(200).send({ data: withAuthor });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

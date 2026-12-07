@@ -224,31 +224,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-[#d5d9e2] dark:border-white/[0.06] bg-[#f9f8f6] dark:bg-[#111110] text-xs font-sans select-none">
+    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line dark:border-white/[0.06] bg-surface text-xs font-sans select-none">
       {/* BRAND & ACTIVE WORKSPACE */}
-      <div className="border-b border-[#d5d9e2] dark:border-white/[0.06] p-4 bg-white dark:bg-[#111110] shrink-0">
+      <div className="border-b border-line dark:border-white/[0.06] p-4 bg-card shrink-0">
         <div className="flex items-center justify-between">
-          <span className="font-sans font-black tracking-widest text-[#0a0a0a] dark:text-white text-sm">
+          <span className="font-sans font-black tracking-widest text-ink text-sm">
             DEVFORGE
           </span>
-          <span className="text-[10px] font-sans font-normal text-[#858585] dark:text-[#6e6b66] tracking-wide">
+          <span className="text-[10px] font-sans font-normal text-ink-muted tracking-wide">
             Control Plane
           </span>
         </div>
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-[#858585] dark:text-[#6e6b66]">
+            <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-ink-muted ">
               Workspace
             </span>
-            <span className="truncate font-bold text-[#0a0a0a] dark:text-white text-xs block">
+            <span className="truncate font-bold text-ink text-xs block">
               {workspace.name}
             </span>
           </div>
           <button
             type="button"
             onClick={onSwitchWorkspace}
-            className="shrink-0 font-sans text-[11px] font-medium text-[#737373] dark:text-[#88857f] transition duration-150 hover:text-[#0a0a0a] dark:hover:text-white hover:underline underline-offset-2"
+            className="shrink-0 font-sans text-[11px] font-medium text-ink-secondary transition duration-150 hover:text-ink hover:underline underline-offset-2"
             title="Switch Workspace"
           >
             Switch
@@ -257,14 +257,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* CORE NAVIGATION */}
-      <div className="p-3 border-b border-[#d5d9e2] dark:border-white/[0.06] space-y-1 shrink-0">
-        <span className="px-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-[#858585] dark:text-[#6e6b66] block mb-1">
+      <div className="p-3 border-b border-line dark:border-white/[0.06] space-y-1 shrink-0">
+        <span className="px-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted block mb-1">
           Navigation
         </span>
 
-        <div className="flex items-center justify-between rounded-lg bg-[#f2ede5] dark:bg-[#161514] px-2.5 py-1.5 font-semibold text-[#0a0a0a] dark:text-white transition duration-150">
+        <div className="flex items-center justify-between rounded-lg bg-subtle px-2.5 py-1.5 font-semibold text-ink transition duration-150">
           <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] dark:bg-[#f2ede5]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-accent " />
             <span className="text-xs font-sans">Work Stream</span>
           </div>
         </div>
@@ -274,7 +274,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
         <div>
           <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-[#858585]">
+            <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-ink-muted">
               Projects
             </span>
             <button
@@ -283,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 setCreateError(null);
                 setIsCreatingProject((prev) => !prev);
               }}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[#d5d9e2] bg-white text-[#0a0a0a] transition duration-150 hover:border-[#0a0a0a] hover:bg-[#f2ede5] shadow-xs text-xs font-semibold"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-line bg-card text-ink transition duration-150 hover:border-focus hover:bg-hover shadow-xs text-xs font-semibold"
               title="Create Project"
             >
               +
@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {isCreatingProject && (
             <form
               onSubmit={handleCreateProject}
-              className="mb-3 space-y-2 rounded-xl border border-[#d5d9e2] bg-white p-3 shadow-xs"
+              className="mb-3 space-y-2 rounded-xl border border-line bg-card p-3 shadow-xs"
             >
               <input
                 type="text"
@@ -306,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }}
                 placeholder="Project name..."
                 disabled={isSubmitting}
-                className="w-full rounded-lg border border-[#d5d9e2] bg-[#f9f8f6] px-2.5 py-1.5 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none focus:border-[#0a0a0a] focus:bg-white font-sans transition duration-150"
+                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none focus:border-focus focus:bg-input font-sans transition duration-150"
               />
               {createError && (
                 <p className="text-[10px] font-medium text-rose-700">
@@ -322,14 +322,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     setCreateError(null);
                   }}
                   disabled={isSubmitting}
-                  className="px-2 py-1 text-[11px] font-medium text-[#737373] hover:text-[#0a0a0a] transition duration-150"
+                  className="px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink transition duration-150"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !newProjectName.trim()}
-                  className="rounded-lg bg-[#0a0a0a] px-3.5 py-1 text-[11px] font-semibold text-white shadow-xs hover:bg-[#262626] disabled:opacity-40 transition duration-150"
+                  className="rounded-lg bg-accent px-3.5 py-1 text-[11px] font-semibold text-accent-fg shadow-xs hover:bg-accent-hover disabled:opacity-40 transition duration-150"
                 >
                   {isSubmitting ? "Creating..." : "Create"}
                 </button>
@@ -340,14 +340,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* ACTIVE PROJECT LIST */}
           {activeProjects.length === 0 ? (
             <div className="px-1 py-4 text-center">
-              <p className="text-xs text-[#737373]">No active projects</p>
+              <p className="text-xs text-ink-secondary">No active projects</p>
               <button
                 type="button"
                 onClick={() => {
                   setCreateError(null);
                   setIsCreatingProject(true);
                 }}
-                className="mt-2 text-xs font-semibold text-[#0a0a0a] underline underline-offset-4 hover:text-[#262626] transition duration-150"
+                className="mt-2 text-xs font-semibold text-ink underline underline-offset-4 hover:text-ink transition duration-150"
               >
                 Create project
               </button>
@@ -365,8 +365,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     className={[
                       "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition duration-150",
                       isActive
-                        ? "bg-[#f2ede5] dark:bg-[#161514] font-semibold text-[#0a0a0a] dark:text-white"
-                        : "text-[#737373] dark:text-[#9e9a93] hover:bg-[#f2ede5]/40 dark:hover:bg-[#141312] hover:text-[#0a0a0a] dark:hover:text-white font-normal",
+                        ? "bg-subtle font-semibold text-ink "
+                        : "text-ink-secondary hover:bg-hover/40 hover:text-ink font-normal",
                     ].join(" ")}
                   >
                     {/* PROJECT CLICK TARGET */}
@@ -378,7 +378,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {/* PIN ICON */}
                       {isPinned && (
                         <span
-                          className="shrink-0 text-[10px] text-[#858585] dark:text-[#6e6b66] font-mono"
+                          className="shrink-0 text-[10px] text-ink-muted font-mono"
                           title="Pinned project"
                         >
                           📌
@@ -392,7 +392,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {/* ACTIONS & ACTIVE INDICATOR */}
                     <div className="flex shrink-0 items-center gap-1 ml-1.5">
                       {isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] dark:bg-[#f2ede5] shrink-0" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
                       )}
 
                       {/* ACTION MENU TRIGGER */}
@@ -406,9 +406,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         }}
                         aria-label={`Actions for ${project.name}`}
                         className={[
-                          "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-[#858585] transition hover:bg-[#d5d9e2]/50 hover:text-[#0a0a0a]",
+                          "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-ink-muted transition hover:bg-line/50 hover:text-ink",
                           isMenuOpen
-                            ? "opacity-100 bg-[#d5d9e2]/50 text-[#0a0a0a]"
+                            ? "opacity-100 bg-line/50 text-ink"
                             : "opacity-0 group-hover:opacity-100 focus:opacity-100",
                         ].join(" ")}
                         title="Project actions"
@@ -421,12 +421,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     {isMenuOpen && (
                       <div
                         ref={menuRef}
-                        className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-[#d5d9e2] bg-white p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
+                        className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-line bg-card p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
                       >
                         <button
                           type="button"
                           onClick={(e) => handleTogglePin(project.id, e)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#0a0a0a] font-medium transition hover:bg-[#f2ede5]"
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
                         >
                           <span className="text-[11px]">
                             {isPinned ? "✕" : "📌"}
@@ -437,13 +437,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleArchiveProject(project, e)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#0a0a0a] font-medium transition hover:bg-[#f2ede5]"
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
                         >
                           <span className="text-[11px]">📦</span>
                           <span>Archive project</span>
                         </button>
 
-                        <div className="my-1 border-t border-[#d5d9e2]" />
+                        <div className="my-1 border-t border-line" />
 
                         <button
                           type="button"
@@ -464,11 +464,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* ARCHIVED SECTION */}
         {archivedProjects.length > 0 && (
-          <div className="border-t border-[#d5d9e2] pt-2">
+          <div className="border-t border-line pt-2">
             <button
               type="button"
               onClick={() => setIsArchivedExpanded((prev) => !prev)}
-              className="flex w-full items-center justify-between px-1 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-[#858585] hover:text-[#0a0a0a] transition"
+              className="flex w-full items-center justify-between px-1 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition"
             >
               <div className="flex items-center gap-1.5">
                 <span className="text-[9px]">
@@ -476,7 +476,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
                 <span>Archived</span>
               </div>
-              <span className="rounded-full bg-[#f2ede5] px-1.5 py-0.5 text-[9px] font-mono font-bold text-[#737373] border border-[#d5d9e2]">
+              <span className="rounded-full bg-subtle px-1.5 py-0.5 text-[9px] font-mono font-bold text-ink-secondary border border-line">
                 {archivedProjects.length}
               </span>
             </button>
@@ -493,8 +493,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className={[
                         "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition duration-150",
                         isActive
-                          ? "bg-[#f2ede5] dark:bg-[#252422] font-semibold text-[#0a0a0a]"
-                          : "text-[#858585] hover:bg-[#f2ede5]/50 dark:hover:bg-[#1c1b1a] hover:text-[#0a0a0a] font-normal",
+                          ? "bg-subtle font-semibold text-ink"
+                          : "text-ink-muted hover:bg-hover/50 hover:text-ink font-normal",
                       ].join(" ")}
                     >
                       <button
@@ -505,7 +505,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span className="block truncate font-sans">
                           {project.name}
                         </span>
-                        <span className="shrink-0 rounded bg-[#f2ede5] px-1.5 py-0.5 text-[8px] font-mono font-semibold text-[#858585] uppercase">
+                        <span className="shrink-0 rounded bg-subtle px-1.5 py-0.5 text-[8px] font-mono font-semibold text-ink-muted uppercase">
                           Archived
                         </span>
                       </button>
@@ -513,7 +513,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {/* ACTIONS & ACTIVE INDICATOR */}
                       <div className="flex shrink-0 items-center gap-1 ml-1.5">
                         {isActive && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#858585] shrink-0" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-ink-muted shrink-0" />
                         )}
 
                         {/* ACTION MENU TRIGGER */}
@@ -527,9 +527,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           }}
                           aria-label={`Actions for ${project.name}`}
                           className={[
-                            "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-[#858585] transition hover:bg-[#d5d9e2]/50 hover:text-[#0a0a0a]",
+                            "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-ink-muted transition hover:bg-line/50 hover:text-ink",
                             isMenuOpen
-                              ? "opacity-100 bg-[#d5d9e2]/50 text-[#0a0a0a]"
+                              ? "opacity-100 bg-line/50 text-ink"
                               : "opacity-0 group-hover:opacity-100 focus:opacity-100",
                           ].join(" ")}
                           title="Project actions"
@@ -542,18 +542,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {isMenuOpen && (
                         <div
                           ref={menuRef}
-                          className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-[#d5d9e2] bg-white p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
+                          className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-line bg-card p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
                         >
                           <button
                             type="button"
                             onClick={(e) => handleRestoreProject(project, e)}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-[#0a0a0a] font-medium transition hover:bg-[#f2ede5]"
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
                           >
                             <span className="text-[11px]">↩</span>
                             <span>Restore project</span>
                           </button>
 
-                          <div className="my-1 border-t border-[#d5d9e2]" />
+                          <div className="my-1 border-t border-line" />
 
                           <button
                             type="button"
@@ -575,33 +575,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* FOOTER */}
-      <div className="border-t border-[#d5d9e2] p-3.5 bg-white font-mono text-[10px] text-[#858585] flex items-center justify-between shrink-0">
+      <div className="border-t border-line p-3.5 bg-card font-mono text-[10px] text-ink-muted flex items-center justify-between shrink-0">
         <span>DevForge Control Plane</span>
         <span>v0.1</span>
       </div>
 
       {/* DESTRUCTIVE DELETION CONFIRMATION MODAL */}
       {projectToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#d5d9e2] bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-xs p-4">
+          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700 text-lg">
                 🗑
               </div>
               <div>
-                <h3 className="font-sans font-bold text-[#0a0a0a] text-sm">
+                <h3 className="font-sans font-bold text-ink text-sm">
                   Delete Project
                 </h3>
-                <p className="font-sans text-xs text-[#737373]">
+                <p className="font-sans text-xs text-ink-secondary">
                   Permanent, destructive action
                 </p>
               </div>
             </div>
 
-            <div className="space-y-3 text-xs text-[#0a0a0a] font-sans">
+            <div className="space-y-3 text-xs text-ink font-sans">
               <p>
                 Are you sure you want to permanently delete{" "}
-                <strong className="font-semibold text-[#0a0a0a]">
+                <strong className="font-semibold text-ink">
                   {projectToDelete.name}
                 </strong>
                 ?
@@ -620,14 +620,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#d5d9e2]">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
               <button
                 type="button"
                 onClick={() => {
                   if (!isDeleting) setProjectToDelete(null);
                 }}
                 disabled={isDeleting}
-                className="rounded-full border border-[#d5d9e2] bg-white px-4 py-1.5 font-medium text-[#737373] transition hover:bg-[#f9f8f6] hover:text-[#0a0a0a] disabled:opacity-50 text-xs"
+                className="rounded-full border border-line bg-card px-4 py-1.5 font-medium text-ink-secondary transition hover:bg-hover hover:text-ink disabled:opacity-50 text-xs"
               >
                 Cancel
               </button>

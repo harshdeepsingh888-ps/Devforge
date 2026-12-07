@@ -60,31 +60,31 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center bg-[#ffffff] p-4 font-sans text-xs select-none">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-[#d5d9e2] bg-[#f9f8f6] p-8 shadow-sm">
+    <div className="fixed inset-0 flex items-center justify-center bg-page p-4 font-sans text-xs select-none">
+      <div className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div className="space-y-1">
-          <div className="font-sans text-[10px] font-bold tracking-widest text-[#858585] uppercase">
+          <div className="font-sans text-[10px] font-bold tracking-widest text-ink-muted uppercase">
             DEVFORGE
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-[#0a0a0a]">
+          <h1 className="text-xl font-bold tracking-tight text-ink">
             {mode === "login" ? "Sign In" : "Create Account"}
           </h1>
 
-          <p className="text-xs text-[#858585]">
+          <p className="text-xs text-ink-muted">
             {mode === "login"
               ? "Sign in to access your engineering workspace."
               : "Register your DevForge account."}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 rounded-full border border-[#d5d9e2] bg-[#f2ede5] p-1 gap-1">
+        <div className="grid grid-cols-2 rounded-full border border-line bg-subtle p-1 gap-1">
           <button
             type="button"
             onClick={() => switchMode("login")}
             className={`rounded-full py-1.5 text-xs font-semibold transition ${
               mode === "login"
-                ? "bg-white text-[#0a0a0a] shadow-xs"
-                : "text-[#858585] hover:text-[#0a0a0a]"
+                ? "bg-card text-ink shadow-xs"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Sign In
@@ -95,8 +95,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             onClick={() => switchMode("register")}
             className={`rounded-full py-1.5 text-xs font-semibold transition ${
               mode === "register"
-                ? "bg-white text-[#0a0a0a] shadow-xs"
-                : "text-[#858585] hover:text-[#0a0a0a]"
+                ? "bg-card text-ink shadow-xs"
+                : "text-ink-muted hover:text-ink"
             }`}
           >
             Register
@@ -115,7 +115,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         >
           {mode === "register" && (
             <div>
-              <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
+              <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
                 Display Name
               </label>
 
@@ -128,13 +128,13 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   setDisplayName(event.target.value)
                 }
                 placeholder="Your name"
-                className="w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10"
+                className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10"
               />
             </div>
           )}
 
           <div>
-            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
+            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
               Email
             </label>
 
@@ -146,12 +146,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 setEmail(event.target.value)
               }
               placeholder="you@example.com"
-              className="w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10"
+              className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10"
             />
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-[#858585]">
+            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
               Password
             </label>
 
@@ -165,7 +165,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 setPassword(event.target.value)
               }
               placeholder="Minimum 8 characters"
-              className="w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10"
+              className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10"
             />
           </div>
 
@@ -178,7 +178,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               (mode === "register" &&
                 !displayName.trim())
             }
-            className="w-full rounded-full bg-[#0a0a0a] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#262626] disabled:opacity-40"
+            className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:opacity-40"
           >
             {isSubmitting
               ? "Please wait..."

@@ -66,14 +66,14 @@ export const Topbar: React.FC<TopbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-[#d5d9e2] dark:border-white/[0.06] bg-white dark:bg-[#111110] px-4 md:px-6 select-none">
+    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-line dark:border-white/[0.06] bg-card px-4 md:px-6 select-none">
       {/* LEFT: BREADCRUMB HIERARCHY */}
       <div className="flex min-w-0 items-center gap-1.5 text-xs font-sans">
         {onToggleMobileSidebar && (
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[#d5d9e2] dark:border-white/10 bg-[#f9f8f6] dark:bg-[#161514] text-[#0a0a0a] dark:text-white hover:bg-[#f2ede5] dark:hover:bg-[#1a1918] md:hidden shadow-xs transition duration-150"
+            className="mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line dark:border-white/10 bg-surface text-ink hover:bg-hover md:hidden shadow-xs transition duration-150"
             aria-label="Open sidebar"
           >
             ☰
@@ -84,7 +84,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-md px-1.5 py-0.5 font-medium text-[#737373] dark:text-[#88857f] transition duration-150 hover:bg-[#f2ede5] dark:hover:bg-[#161514] hover:text-[#0a0a0a] dark:hover:text-white"
+          className="rounded-md px-1.5 py-0.5 font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink "
           title={`Switch workspace (${workspace.name})`}
         >
           <span className="truncate max-w-[140px] sm:max-w-[200px] block">
@@ -92,7 +92,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           </span>
         </button>
 
-        <span className="text-[#858585]/40 dark:text-white/20 font-mono text-xs">/</span>
+        <span className="text-ink-muted/40 dark:text-white/20 font-mono text-xs">/</span>
 
         {/* PROJECT BREADCRUMB / DROPDOWN SELECTOR */}
         <div className="relative" ref={projectMenuRef}>
@@ -101,14 +101,14 @@ export const Topbar: React.FC<TopbarProps> = ({
             onClick={() => setIsProjectMenuOpen((prev) => !prev)}
             aria-haspopup="true"
             aria-expanded={isProjectMenuOpen}
-            className="group flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-[#0a0a0a] dark:text-white transition duration-150 hover:bg-[#f2ede5] dark:hover:bg-[#161514]"
+            className="group flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-ink transition duration-150 hover:bg-hover "
             title="Switch project"
           >
             <span className="truncate max-w-[140px] sm:max-w-[200px] block">
               {project.name}
             </span>
             {projects.length > 1 && (
-              <span className="text-[9px] text-[#858585] dark:text-[#78756f] group-hover:text-[#0a0a0a] dark:group-hover:text-white font-mono">
+              <span className="text-[9px] text-ink-muted group-hover:text-ink font-mono">
                 ▾
               </span>
             )}
@@ -116,8 +116,8 @@ export const Topbar: React.FC<TopbarProps> = ({
 
           {/* PROJECT SWITCHER DROPDOWN */}
           {isProjectMenuOpen && projects.length > 0 && (
-            <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-[#d5d9e2] dark:border-white/[0.08] bg-white dark:bg-[#1a1918] p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-2.5 py-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-[#858585] dark:text-[#6e6b66] border-b border-[#f2ede5] dark:border-white/[0.06]">
+            <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-line dark:border-white/[0.08] bg-card p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-2.5 py-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted border-b border-line-soft dark:border-white/[0.06]">
                 Switch Project
               </div>
               <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
@@ -133,13 +133,13 @@ export const Topbar: React.FC<TopbarProps> = ({
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition duration-150 ${
                         isActive
-                          ? "bg-[#f2ede5] dark:bg-[#232220] font-semibold text-[#0a0a0a] dark:text-white"
-                          : "text-[#525252] dark:text-[#9e9a93] hover:bg-[#f9f8f6] dark:hover:bg-[#141312] hover:text-[#0a0a0a] dark:hover:text-white font-normal"
+                          ? "bg-subtle font-semibold text-ink "
+                          : "text-ink-secondary hover:bg-hover hover:text-ink font-normal"
                       }`}
                     >
                       <span className="truncate">{p.name}</span>
                       {isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#0a0a0a] dark:bg-[#f2ede5] shrink-0 ml-2" />
+                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0 ml-2" />
                       )}
                     </button>
                   );
@@ -149,10 +149,10 @@ export const Topbar: React.FC<TopbarProps> = ({
           )}
         </div>
 
-        <span className="text-[#858585]/40 dark:text-white/20 font-mono text-xs">/</span>
+        <span className="text-ink-muted/40 dark:text-white/20 font-mono text-xs">/</span>
 
         {/* WORK STREAM CONTEXT LABEL */}
-        <span className="text-xs font-medium text-[#737373] dark:text-[#88857f]">
+        <span className="text-xs font-medium text-ink-secondary ">
           Work Stream
         </span>
       </div>
@@ -161,7 +161,7 @@ export const Topbar: React.FC<TopbarProps> = ({
       <div className="flex shrink-0 items-center gap-2.5">
         {/* COMPACT THEME MODE CONTROL */}
         <div
-          className="inline-flex items-center rounded-lg bg-[#ebe6dc] dark:bg-[#161514] border border-[#d5d9e2]/50 dark:border-white/[0.04] p-0.5 font-sans text-[11px]"
+          className="inline-flex items-center rounded-lg bg-subtle border border-line/50 dark:border-white/[0.04] p-0.5 font-sans text-[11px]"
           role="radiogroup"
           aria-label="Theme mode"
         >
@@ -173,8 +173,8 @@ export const Topbar: React.FC<TopbarProps> = ({
             title={`Auto mode (currently ${resolvedTheme})`}
             className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
               mode === "AUTO"
-                ? "bg-white dark:bg-[#232220] text-[#0a0a0a] dark:text-white font-semibold shadow-2xs"
-                : "text-[#737373] dark:text-[#78756f] hover:text-[#0a0a0a] dark:hover:text-white"
+                ? "bg-card text-ink font-semibold shadow-2xs"
+                : "text-ink-secondary hover:text-ink "
             }`}
           >
             <span>Auto</span>
@@ -191,8 +191,8 @@ export const Topbar: React.FC<TopbarProps> = ({
             title="Light mode"
             className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
               mode === "LIGHT"
-                ? "bg-white dark:bg-[#232220] text-[#0a0a0a] dark:text-white font-semibold shadow-2xs"
-                : "text-[#737373] dark:text-[#78756f] hover:text-[#0a0a0a] dark:hover:text-white"
+                ? "bg-card text-ink font-semibold shadow-2xs"
+                : "text-ink-secondary hover:text-ink "
             }`}
           >
             <span>☀️</span>
@@ -207,8 +207,8 @@ export const Topbar: React.FC<TopbarProps> = ({
             title="Dark mode"
             className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
               mode === "DARK"
-                ? "bg-white dark:bg-[#232220] text-[#0a0a0a] dark:text-white font-semibold shadow-2xs"
-                : "text-[#737373] dark:text-[#78756f] hover:text-[#0a0a0a] dark:hover:text-white"
+                ? "bg-card text-ink font-semibold shadow-2xs"
+                : "text-ink-secondary hover:text-ink "
             }`}
           >
             <span>🌙</span>
@@ -219,7 +219,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onOpenMembers}
-          className="rounded-lg border border-[#d5d9e2] dark:border-white/[0.08] bg-white dark:bg-[#161514] px-3 py-1 text-xs font-medium text-[#0a0a0a] dark:text-[#9e9a93] transition duration-150 hover:border-[#0a0a0a] dark:hover:border-white/20 hover:bg-[#f2ede5] dark:hover:bg-[#1a1918] hover:text-[#0a0a0a] dark:hover:text-white shadow-xs"
+          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs"
         >
           Members
         </button>
@@ -227,7 +227,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-lg border border-[#d5d9e2] dark:border-white/[0.08] bg-white dark:bg-[#161514] px-3 py-1 text-xs font-medium text-[#0a0a0a] dark:text-[#9e9a93] transition duration-150 hover:border-[#0a0a0a] dark:hover:border-white/20 hover:bg-[#f2ede5] dark:hover:bg-[#1a1918] hover:text-[#0a0a0a] dark:hover:text-white shadow-xs"
+          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs"
         >
           Switch workspace
         </button>
@@ -237,7 +237,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           onClick={handleLogout}
           disabled={isLoggingOut}
           aria-label="Log out"
-          className="rounded-lg border border-[#d5d9e2] dark:border-white/[0.08] bg-white dark:bg-[#161514] px-3 py-1 text-xs font-medium text-[#0a0a0a] dark:text-[#9e9a93] transition duration-150 hover:border-[#0a0a0a] dark:hover:border-white/20 hover:bg-[#f2ede5] dark:hover:bg-[#1a1918] hover:text-[#0a0a0a] dark:hover:text-white shadow-xs disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs disabled:cursor-wait disabled:opacity-60"
         >
           {isLoggingOut ? "Logging out…" : "Log out"}
         </button>

@@ -1,31 +1,45 @@
 /** @type {import('tailwindcss').Config} */
+
+// Every colour is a semantic token backed by a CSS variable (see src/index.css),
+// so a component says what a colour is for (`bg-surface`, `text-ink-muted`) and
+// the theme decides what it looks like. The variables hold space-separated RGB
+// channels so opacity modifiers such as `bg-subtle/50` keep working.
+const token = (name) => `rgb(var(--c-${name}) / <alpha-value>)`;
+
 export default {
   darkMode: "class",
   content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"],
   theme: {
     extend: {
       colors: {
-        page: "#ffffff",
-        surface: {
-          DEFAULT: "#f9f8f6",
-          subtle: "#f2ede5",
-          hover: "#ebe5db",
-          active: "#e2dcce",
+        // Backgrounds, from the page outward.
+        page: token("page"),
+        surface: token("surface"),
+        subtle: token("subtle"),
+        card: token("card"),
+        input: token("input"),
+        hover: token("hover"),
+        // Hairlines.
+        line: {
+          DEFAULT: token("line"),
+          subtle: token("line-subtle"),
+          soft: token("line-soft"),
         },
+        // Text.
         ink: {
-          DEFAULT: "#0a0a0a",
-          secondary: "#737373",
-          muted: "#858585",
+          DEFAULT: token("ink"),
+          secondary: token("ink-secondary"),
+          muted: token("ink-muted"),
         },
-        border: {
-          DEFAULT: "#d5d9e2",
-          subtle: "#e5e7eb",
-          strong: "#b0b7c3",
+        // The one interactive colour: primary buttons, focus and selection.
+        accent: {
+          DEFAULT: token("accent"),
+          hover: token("accent-hover"),
+          fg: token("accent-fg"),
         },
-        code: {
-          bg: "#151515",
-          text: "#f4f4f5",
-        },
+        focus: token("focus"),
+        // Dimmer behind modals. Carries its own alpha.
+        scrim: "var(--c-scrim)",
       },
       fontFamily: {
         sans: [
@@ -53,4 +67,3 @@ export default {
   },
   plugins: [],
 };
-

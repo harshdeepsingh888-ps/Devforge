@@ -49,33 +49,33 @@ const TYPE_OPTIONS: {
     value: "TASK",
     label: "Task",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
   },
   {
     value: "BUG",
     label: "Bug",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
   },
   {
     value: "FEATURE",
     label: "Feature",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
   },
   {
     value: "EPIC",
     label: "Epic",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
   },
 ];
 
@@ -90,29 +90,29 @@ const PRIORITY_OPTIONS: {
     value: "LOW",
     label: "Low",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
     badgeClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#737373]",
+      "border-line bg-surface text-ink-secondary",
   },
   {
     value: "MEDIUM",
     label: "Medium",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
     badgeClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#171717] font-semibold",
+      "border-line bg-surface text-ink font-semibold",
   },
   {
     value: "HIGH",
     label: "High",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
     badgeClass:
       "border-amber-200 bg-amber-50 text-amber-900 font-bold",
   },
@@ -120,9 +120,9 @@ const PRIORITY_OPTIONS: {
     value: "URGENT",
     label: "Urgent",
     selectedClass:
-      "border-[#0a0a0a] bg-[#0a0a0a] text-white font-bold shadow-xs",
+      "border-focus bg-accent text-accent-fg font-bold shadow-xs",
     unselectedClass:
-      "border-[#d5d9e2] bg-[#f9f8f6] text-[#0a0a0a] hover:bg-[#f2ede5] font-semibold",
+      "border-line bg-surface text-ink hover:bg-hover font-semibold",
     badgeClass:
       "border-rose-200 bg-rose-50 text-rose-900 font-bold",
   },
@@ -514,30 +514,30 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   }, [itemIsMissing, onItemNotFound]);
 
   return (
-    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[#f9f8f6] dark:bg-[#161514]">
+    <div className="flex h-full w-full min-w-0 overflow-hidden bg-surface ">
       {/* MAIN WORK STREAM AREA */}
       <main className="flex-1 min-w-0 overflow-y-auto px-5 py-6 sm:px-8 lg:px-8">
         {/* PROJECT HEADER & PROJECTION TABS */}
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-[#d5d9e2] dark:border-white/[0.06] pb-5">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line dark:border-white/[0.06] pb-5">
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
             <div className="min-w-0">
-              <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-[#858585] dark:text-[#6e6b66] mb-1">
+              <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-ink-muted mb-1">
                 PROJECT CONTROL
               </span>
-              <h1 className="truncate text-2xl font-black tracking-tight text-[#0a0a0a] dark:text-white sm:text-3xl font-sans leading-none">
+              <h1 className="truncate text-2xl font-black tracking-tight text-ink sm:text-3xl font-sans leading-none">
                 {project.name}
               </h1>
             </div>
 
             {/* PROJECTION NAVIGATION TABS */}
-            <div className="inline-flex p-0.5 rounded-lg bg-[#ebe6dc] dark:bg-[#111110] border border-[#d5d9e2]/60 dark:border-white/[0.04] shadow-xs shrink-0">
+            <div className="inline-flex p-0.5 rounded-lg bg-subtle border border-line/60 dark:border-white/[0.04] shadow-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setProjection("BOARD")}
                 className={`rounded-md px-3 py-1 font-sans text-xs transition duration-150 ${
                   projection === "BOARD"
-                    ? "bg-[#0a0a0a] dark:bg-[#f2ede5] font-bold text-white dark:text-[#0a0a0a] shadow-xs"
-                    : "font-medium text-[#737373] dark:text-[#78756f] hover:text-[#0a0a0a] dark:hover:text-white"
+                    ? "bg-accent font-bold text-accent-fg shadow-xs"
+                    : "font-medium text-ink-secondary hover:text-ink "
                 }`}
               >
                 Board
@@ -548,8 +548,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 onClick={() => setProjection("LIST")}
                 className={`rounded-md px-3 py-1 font-sans text-xs transition duration-150 ${
                   projection === "LIST"
-                    ? "bg-[#0a0a0a] dark:bg-[#f2ede5] font-bold text-white dark:text-[#0a0a0a] shadow-xs"
-                    : "font-medium text-[#737373] dark:text-[#78756f] hover:text-[#0a0a0a] dark:hover:text-white"
+                    ? "bg-accent font-bold text-accent-fg shadow-xs"
+                    : "font-medium text-ink-secondary hover:text-ink "
                 }`}
               >
                 List
@@ -561,7 +561,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
             <button
               type="button"
               onClick={handleOpenModal}
-              className="inline-flex min-h-8.5 shrink-0 items-center justify-center rounded-lg bg-[#0a0a0a] dark:bg-[#f2ede5] px-4 py-2 font-sans text-xs font-bold text-white dark:text-[#0a0a0a] shadow-xs transition duration-150 hover:bg-[#262626] dark:hover:bg-white whitespace-nowrap"
+              className="inline-flex min-h-8.5 shrink-0 items-center justify-center rounded-lg bg-accent px-4 py-2 font-sans text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover dark:hover:bg-white whitespace-nowrap"
             >
               + Create Work Item
             </button>
@@ -603,14 +603,14 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
         {/* CREATE WORK ITEM MODAL */}
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0a0a]/40 p-4 font-sans text-xs select-none backdrop-blur-xs">
-            <div className="w-full max-w-lg rounded-2xl border border-[#d5d9e2] bg-white p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[#d5d9e2] pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 font-sans text-xs select-none backdrop-blur-xs">
+            <div className="w-full max-w-lg rounded-2xl border border-line bg-card p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-line pb-3">
                 <div>
-                  <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-[#858585] block">
+                  <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-ink-muted block">
                     NEW RECORD
                   </span>
-                  <h2 className="text-lg font-bold tracking-tight text-[#0a0a0a] font-sans">
+                  <h2 className="text-lg font-bold tracking-tight text-ink font-sans">
                     Create Work Item
                   </h2>
                 </div>
@@ -618,7 +618,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                   type="button"
                   onClick={handleCloseModal}
                   disabled={isCreating}
-                  className="rounded-lg p-1 text-lg leading-none text-[#858585] transition duration-150 hover:bg-[#f9f8f6] hover:text-[#0a0a0a] disabled:opacity-50"
+                  className="rounded-lg p-1 text-lg leading-none text-ink-muted transition duration-150 hover:bg-hover hover:text-ink disabled:opacity-50"
                 >
                   ✕
                 </button>
@@ -626,7 +626,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
               <form onSubmit={handleCreateWorkItem} className="space-y-4">
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-[#737373]">
+                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-secondary">
                     Title *
                   </label>
                   <input
@@ -638,12 +638,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     maxLength={255}
                     disabled={isCreating}
                     autoFocus
-                    className="w-full rounded-xl border border-[#d5d9e2] bg-[#f9f8f6] px-3.5 py-2.5 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition duration-150 focus:border-[#0a0a0a] focus:bg-white focus:ring-1 focus:ring-[#0a0a0a]/10 disabled:opacity-60 font-sans"
+                    className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-ink placeholder:text-ink-muted outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60 font-sans"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-[#737373]">
+                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-secondary">
                     Type
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -669,12 +669,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-[#737373]">
+                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-secondary">
                     {type === "FEATURE" ? "Parent (EPIC) *" : "Parent"}
                   </label>
 
                   {type === "EPIC" ? (
-                    <div className="w-full rounded-xl border border-[#d5d9e2] bg-[#f9f8f6] px-3.5 py-2.5 text-xs text-[#858585] italic font-mono">
+                    <div className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-ink-muted italic font-mono">
                       None (EPIC cannot have parent)
                     </div>
                   ) : type === "FEATURE" ? (
@@ -683,7 +683,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                         value={parentId}
                         disabled={isCreating || candidateModalParents.length === 0}
                         onChange={(e) => setParentId(e.target.value)}
-                        className="w-full rounded-xl border border-[#d5d9e2] bg-[#f9f8f6] px-3.5 py-2.5 text-xs text-[#0a0a0a] outline-none transition duration-150 focus:border-[#0a0a0a] focus:bg-white focus:ring-1 focus:ring-[#0a0a0a]/10 disabled:opacity-60 font-mono"
+                        className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-ink outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60 font-mono"
                       >
                         <option value="" disabled>
                           {candidateModalParents.length === 0
@@ -707,7 +707,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       value={parentId}
                       disabled={isCreating}
                       onChange={(e) => setParentId(e.target.value)}
-                      className="w-full rounded-xl border border-[#d5d9e2] bg-[#f9f8f6] px-3.5 py-2.5 text-xs text-[#0a0a0a] outline-none transition duration-150 focus:border-[#0a0a0a] focus:bg-white focus:ring-1 focus:ring-[#0a0a0a]/10 disabled:opacity-60 font-mono"
+                      className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs text-ink outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60 font-mono"
                     >
                       <option value="">Not linked (Standalone)</option>
                       {candidateModalParents.map((p) => (
@@ -720,7 +720,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-[#737373]">
+                  <label className="mb-1.5 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-secondary">
                     Priority
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -745,12 +745,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#d5d9e2]">
+                <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-line">
                   <button
                     type="button"
                     onClick={handleCloseModal}
                     disabled={isCreating}
-                    className="rounded-lg border border-[#d5d9e2] bg-white px-4 py-2 text-xs font-semibold text-[#0a0a0a] shadow-xs transition duration-150 hover:bg-[#f9f8f6] disabled:opacity-50"
+                    className="rounded-lg border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition duration-150 hover:bg-hover disabled:opacity-50"
                   >
                     Cancel
                   </button>
@@ -762,7 +762,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       (type === "FEATURE" &&
                         (!parentId || candidateModalParents.length === 0))
                     }
-                    className="rounded-lg bg-[#0a0a0a] px-5 py-2 text-xs font-bold text-white shadow-xs transition duration-150 hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-40"
+                    className="rounded-lg bg-accent px-5 py-2 text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {isCreating ? "Creating..." : "Create Item"}
                   </button>
@@ -774,9 +774,9 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
         {/* DELETE CONFIRMATION MODAL */}
         {itemToDelete && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0a0a0a]/40 p-4 font-sans text-xs select-none backdrop-blur-xs">
-            <div className="w-full max-w-md space-y-4 rounded-2xl border border-[#d5d9e2] bg-white p-6 shadow-2xl">
-              <div className="flex items-center justify-between border-b border-[#d5d9e2] pb-3">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 font-sans text-xs select-none backdrop-blur-xs">
+            <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-6 shadow-2xl">
+              <div className="flex items-center justify-between border-b border-line pb-3">
                 <h2 className="text-sm font-bold uppercase tracking-wider text-rose-700 font-sans">
                   Delete work item?
                 </h2>
@@ -789,17 +789,17 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     }
                   }}
                   disabled={isDeleting}
-                  className="rounded-lg p-1 text-base leading-none text-[#858585] transition duration-150 hover:text-[#0a0a0a] disabled:opacity-50"
+                  className="rounded-lg p-1 text-base leading-none text-ink-muted transition duration-150 hover:text-ink disabled:opacity-50"
                 >
                   ✕
                 </button>
               </div>
 
-              <div className="space-y-1.5 text-[#0a0a0a]">
-                <p className="break-words text-xs font-semibold text-[#0a0a0a]">
+              <div className="space-y-1.5 text-ink">
+                <p className="break-words text-xs font-semibold text-ink">
                   &ldquo;{itemToDelete.title}&rdquo; will be permanently deleted.
                 </p>
-                <p className="text-[11px] text-[#737373]">
+                <p className="text-[11px] text-ink-secondary">
                   This action cannot be undone.
                 </p>
               </div>
@@ -813,7 +813,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#d5d9e2]">
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => {
@@ -821,7 +821,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     setDeleteError(null);
                   }}
                   disabled={isDeleting}
-                  className="rounded-lg border border-[#d5d9e2] bg-white px-4 py-2 text-xs font-semibold text-[#0a0a0a] shadow-xs transition duration-150 hover:bg-[#f9f8f6] disabled:opacity-50"
+                  className="rounded-lg border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition duration-150 hover:bg-hover disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -840,7 +840,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
         {/* PROJECTION: BOARD vs LIST */}
         {isLoading ? (
-          <div className="py-20 text-center font-mono text-xs text-[#858585]">
+          <div className="py-20 text-center font-mono text-xs text-ink-muted">
             Loading work stream…
           </div>
         ) : projection === "BOARD" ? (
@@ -848,8 +848,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           <div>
             {items.length === 0 ? (
               /* SINGLE INTENTIONAL BOARD EMPTY STATE */
-              <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-[#d5d9e2] bg-white p-8 text-center font-sans shadow-xs sm:p-10">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#d5d9e2] bg-[#f9f8f6] px-3.5 py-1 text-[11px] font-medium text-[#737373]">
+              <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-line bg-card p-8 text-center font-sans shadow-xs sm:p-10">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3.5 py-1 text-[11px] font-medium text-ink-secondary">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                   <span>
                     Workflow:{" "}
@@ -858,17 +858,17 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       : "Backlog → In Progress → Done"}
                   </span>
                 </div>
-                <h2 className="text-base font-bold text-[#0a0a0a] sm:text-lg">
+                <h2 className="text-base font-bold text-ink sm:text-lg">
                   No work items in this project
                 </h2>
-                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#858585]">
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
                   Start tracking engineering work by creating your first item. Work will flow seamlessly across your configured workflow stages.
                 </p>
                 <div className="mt-6 flex items-center justify-center">
                   <button
                     type="button"
                     onClick={handleOpenModal}
-                    className="inline-flex items-center rounded-lg bg-[#0a0a0a] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition duration-150 hover:bg-[#262626]"
+                    className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover"
                   >
                     + Create Work Item
                   </button>
@@ -901,10 +901,10 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     return (
                       <div
                         key={state.id}
-                        className="flex flex-col rounded-xl border border-transparent dark:border-white/[0.03] bg-[#f2ede5]/25 dark:bg-[#1a1918] shadow-xs min-h-[220px]"
+                        className="flex flex-col rounded-xl border border-transparent dark:border-white/[0.03] bg-subtle/25 shadow-xs min-h-[220px]"
                       >
                         {/* COLUMN HEADER */}
-                        <div className="flex items-center justify-between border-b border-[#d5d9e2]/40 dark:border-white/[0.04] px-3.5 py-2.5 bg-white/40 dark:bg-[#1e1d1b] rounded-t-xl">
+                        <div className="flex items-center justify-between border-b border-line/40 dark:border-white/[0.04] px-3.5 py-2.5 bg-card/40 rounded-t-xl">
                           <div className="flex items-center gap-2">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
@@ -912,14 +912,14 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                   ? "bg-emerald-500/80"
                                   : isInProgressState
                                   ? "bg-amber-500/80"
-                                  : "bg-[#78756f]"
+                                  : "bg-ink-muted"
                               }`}
                             />
-                            <span className="text-xs font-bold text-[#0a0a0a] dark:text-white font-sans">
+                            <span className="text-xs font-bold text-ink font-sans">
                               {state.name}
                             </span>
                           </div>
-                          <span className="text-[10px] font-mono font-medium text-[#858585] dark:text-[#78756f] px-1">
+                          <span className="text-[10px] font-mono font-medium text-ink-muted px-1">
                             {stateItems.length}
                           </span>
                         </div>
@@ -949,16 +949,16 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                 key={item.id}
                                 onClick={() => onSelectItem(item.id)}
                                 className={[
-                                  "group relative cursor-pointer rounded-xl border p-3.5 text-xs transition duration-150 bg-white dark:bg-[#232220]",
+                                  "group relative cursor-pointer rounded-xl border p-3.5 text-xs transition duration-150 bg-card ",
                                   isSelected
-                                    ? "border-[#0a0a0a] dark:border-[#f2ede5] ring-1 ring-[#0a0a0a] dark:ring-[#f2ede5]/40 shadow-xs dark:bg-[#262523]"
-                                    : "border-[#d5d9e2] dark:border-white/[0.08] hover:border-[#0a0a0a] dark:hover:border-white/[0.18] dark:hover:bg-[#282725] shadow-xs",
+                                    ? "border-focus ring-1 ring-focus shadow-xs "
+                                    : "border-line dark:border-white/[0.08] hover:border-focus dark:hover:border-white/[0.18] shadow-xs",
                                 ].join(" ")}
                               >
                                 {/* CARD TOP METADATA & ACTIONS */}
                                 <div className="mb-2 flex items-center justify-between gap-1.5 text-[10px]">
                                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                    <span className="rounded border border-[#d5d9e2]/80 dark:border-white/[0.08] bg-[#f9f8f6] dark:bg-[#181716] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#737373] dark:text-[#88857f] uppercase tracking-wider">
+                                    <span className="rounded border border-line/80 dark:border-white/[0.08] bg-surface px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink-secondary uppercase tracking-wider">
                                       {item.type || "TASK"}
                                     </span>
 
@@ -971,7 +971,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                     )}
 
                                     {item.storyPoints != null && (
-                                      <span className="rounded border border-[#d5d9e2]/80 dark:border-white/[0.08] bg-[#f9f8f6] dark:bg-[#181716] px-1.5 py-0.5 font-mono text-[9px] font-medium text-[#858585] dark:text-[#88857f]">
+                                      <span className="rounded border border-line/80 dark:border-white/[0.08] bg-surface px-1.5 py-0.5 font-mono text-[9px] font-medium text-ink-muted ">
                                         {item.storyPoints} pts
                                       </span>
                                     )}
@@ -990,7 +990,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                               : item.id,
                                           );
                                         }}
-                                        className="rounded border border-[#d5d9e2] dark:border-white/10 bg-white dark:bg-[#1a1918] px-2 py-0.5 font-sans text-[10px] font-medium text-[#737373] dark:text-[#9e9a93] transition duration-150 hover:border-[#0a0a0a] dark:hover:border-white/20 hover:text-[#0a0a0a] dark:hover:text-white disabled:opacity-50"
+                                        className="rounded border border-line dark:border-white/10 bg-card px-2 py-0.5 font-sans text-[10px] font-medium text-ink-secondary transition duration-150 hover:border-focus dark:hover:border-white/20 hover:text-ink disabled:opacity-50"
                                         title="Move work item to next state"
                                       >
                                         {isItemTransitioning
@@ -1006,7 +1006,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                         setDeleteError(null);
                                         setItemToDelete(item);
                                       }}
-                                      className="rounded border border-rose-200/80 bg-white dark:bg-[#1a1918] px-2 py-0.5 font-sans text-[10px] font-medium text-rose-600 transition duration-150 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                                      className="rounded border border-rose-200/80 bg-card px-2 py-0.5 font-sans text-[10px] font-medium text-rose-600 transition duration-150 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                                       title="Delete work item"
                                     >
                                       Delete
@@ -1016,8 +1016,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
                                 {/* MOVE STATE POPUP */}
                                 {isMoveMenuOpen && (
-                                  <div className="mb-3 rounded-xl border border-[#d5d9e2] dark:border-white/10 bg-[#f9f8f6] dark:bg-[#1a1918] p-2.5 space-y-1.5 z-10 shadow-md animate-in fade-in zoom-in-95 duration-100">
-                                    <div className="text-[9px] uppercase font-mono font-bold text-[#0a0a0a] dark:text-white tracking-wider">
+                                  <div className="mb-3 rounded-xl border border-line dark:border-white/10 bg-surface p-2.5 space-y-1.5 z-10 shadow-md animate-in fade-in zoom-in-95 duration-100">
+                                    <div className="text-[9px] uppercase font-mono font-bold text-ink tracking-wider">
                                       Move to state:
                                     </div>
                                     <div className="space-y-1">
@@ -1033,7 +1033,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                               target.id,
                                             );
                                           }}
-                                          className="w-full rounded-lg border border-[#d5d9e2] dark:border-white/10 bg-white dark:bg-[#232220] px-2.5 py-1 text-left font-mono text-[10px] font-semibold text-[#0a0a0a] dark:text-white hover:border-[#0a0a0a] dark:hover:border-white/20 hover:bg-[#f2ede5] dark:hover:bg-[#282725] transition duration-150"
+                                          className="w-full rounded-lg border border-line dark:border-white/10 bg-card px-2.5 py-1 text-left font-mono text-[10px] font-semibold text-ink hover:border-focus dark:hover:border-white/20 hover:bg-hover transition duration-150"
                                         >
                                           &rarr; {target.name}
                                         </button>
@@ -1044,11 +1044,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
                                 {/* CARD TITLE & DESCRIPTION */}
                                 <div className="font-sans">
-                                  <p className="break-words font-bold text-xs text-[#0a0a0a] dark:text-white leading-snug tracking-tight">
+                                  <p className="break-words font-bold text-xs text-ink leading-snug tracking-tight">
                                     {item.title}
                                   </p>
                                   {item.description && (
-                                    <p className="mt-1.5 break-words text-[11px] text-[#737373] dark:text-[#88857f] line-clamp-2 leading-relaxed font-sans">
+                                    <p className="mt-1.5 break-words text-[11px] text-ink-secondary line-clamp-2 leading-relaxed font-sans">
                                       {item.description}
                                     </p>
                                   )}
@@ -1063,7 +1063,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="py-16 text-center font-mono text-xs text-[#858585]">
+              <div className="py-16 text-center font-mono text-xs text-ink-muted">
                 No workflow defined for board layout.
               </div>
             )}
@@ -1072,25 +1072,25 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           /* LIST PROJECTION */
           <div>
             {items.length === 0 ? (
-              <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-[#d5d9e2] bg-white p-8 text-center font-sans shadow-xs sm:p-10">
-                <h2 className="text-base font-bold text-[#0a0a0a] sm:text-lg">
+              <div className="mx-auto my-8 max-w-xl rounded-2xl border border-dashed border-line bg-card p-8 text-center font-sans shadow-xs sm:p-10">
+                <h2 className="text-base font-bold text-ink sm:text-lg">
                   No work items in this project
                 </h2>
-                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-[#858585]">
+                <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-ink-muted">
                   Create your first work item to start planning and tracking engineering work in list view.
                 </p>
                 <div className="mt-6 flex items-center justify-center">
                   <button
                     type="button"
                     onClick={handleOpenModal}
-                    className="inline-flex items-center rounded-lg bg-[#0a0a0a] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition duration-150 hover:bg-[#262626]"
+                    className="inline-flex items-center rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover"
                   >
                     + Create Work Item
                   </button>
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl border border-[#d5d9e2] bg-white overflow-hidden shadow-xs divide-y divide-[#d5d9e2]">
+              <div className="rounded-xl border border-line bg-card overflow-hidden shadow-xs divide-y divide-line">
                 {items.map((item) => {
                   const priorityConfig =
                     PRIORITY_OPTIONS.find(
@@ -1110,22 +1110,22 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       className={[
                         "group flex cursor-pointer flex-col gap-2.5 py-3 px-4 sm:flex-row sm:items-center sm:justify-between transition duration-150",
                         isSelected
-                          ? "border-l-4 border-l-[#0a0a0a] dark:border-l-[#f2ede5] bg-[#f2ede5]/60 dark:bg-[#252422]"
-                          : "hover:bg-[#f9f8f6] dark:hover:bg-[#1c1b1a]",
+                          ? "border-l-4 border-l-focus bg-subtle/60 "
+                          : "hover:bg-hover ",
                       ].join(" ")}
                     >
                       <div className="flex items-start gap-3 min-w-0 flex-1">
-                        <span className="mt-0.5 shrink-0 rounded-md border border-[#d5d9e2] bg-[#f9f8f6] px-2 py-0.5 font-mono text-[9px] font-bold text-[#737373] uppercase tracking-wider">
+                        <span className="mt-0.5 shrink-0 rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-[9px] font-bold text-ink-secondary uppercase tracking-wider">
                           {item.type || "TASK"}
                         </span>
 
                         <div className="min-w-0 flex-1">
-                          <p className="break-words text-xs sm:text-sm font-bold text-[#0a0a0a] font-sans">
+                          <p className="break-words text-xs sm:text-sm font-bold text-ink font-sans">
                             {item.title}
                           </p>
 
                           {item.description && (
-                            <p className="mt-0.5 break-words text-xs text-[#737373] font-sans">
+                            <p className="mt-0.5 break-words text-xs text-ink-secondary font-sans">
                               {item.description}
                             </p>
                           )}
@@ -1134,7 +1134,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
                       <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
                         {stateObj && (
-                          <span className="rounded-md border border-[#d5d9e2] bg-[#f9f8f6] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#737373]">
+                          <span className="rounded-md border border-line bg-surface px-2.5 py-0.5 font-mono text-[10px] font-semibold text-ink-secondary">
                             {stateObj.name}
                           </span>
                         )}
@@ -1154,7 +1154,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                             setDeleteError(null);
                             setItemToDelete(item);
                           }}
-                          className="rounded-lg border border-rose-200 bg-white px-2.5 py-0.5 font-sans text-[10px] font-medium text-rose-600 transition hover:bg-rose-50"
+                          className="rounded-lg border border-rose-200 bg-card px-2.5 py-0.5 font-sans text-[10px] font-medium text-rose-600 transition hover:bg-rose-50"
                           title="Delete work item"
                         >
                           Delete
@@ -1200,9 +1200,9 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
               type="button"
               aria-label="Close inspector"
               onClick={onCloseItem}
-              className="fixed inset-0 bg-[#0a0a0a]/40 backdrop-blur-xs"
+              className="fixed inset-0 bg-scrim backdrop-blur-xs"
             />
-            <div className="relative ml-auto flex w-[380px] max-w-[85%] flex-col bg-white border-l border-[#d5d9e2] shadow-2xl h-full">
+            <div className="relative ml-auto flex w-[380px] max-w-[85%] flex-col bg-card border-l border-line shadow-2xl h-full">
               <WorkItemInspector
                 item={selectedItem}
                 workspace={workspace}

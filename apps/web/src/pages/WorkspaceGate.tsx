@@ -81,8 +81,8 @@ const JoinByInvitation: React.FC<{
   };
 
   return (
-    <div className="border-t border-[#d5d9e2] pt-6">
-      <h2 className="text-xs font-semibold text-[#0a0a0a] font-mono uppercase tracking-wider">
+    <div className="border-t border-line pt-6">
+      <h2 className="text-xs font-semibold text-ink font-mono uppercase tracking-wider">
         Join by invitation
       </h2>
 
@@ -102,12 +102,12 @@ const JoinByInvitation: React.FC<{
           autoComplete="off"
           spellCheck={false}
           disabled={isLookingUp || isAccepting}
-          className="w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10 font-mono select-text"
+          className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-mono select-text"
         />
         <button
           type="submit"
           disabled={isLookingUp || isAccepting || !input.trim()}
-          className="shrink-0 rounded-full border border-[#d5d9e2] bg-white px-4 py-2 text-xs font-semibold text-[#0a0a0a] shadow-xs transition hover:border-[#0a0a0a] hover:bg-[#f2ede5] disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:border-focus hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLookingUp ? "Checking…" : "Check"}
         </button>
@@ -125,13 +125,13 @@ const JoinByInvitation: React.FC<{
       {preview && (
         <div
           role="status"
-          className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#d5d9e2] bg-white px-4 py-3 shadow-xs"
+          className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-xs"
         >
           <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-[#0a0a0a]">
+            <div className="truncate text-sm font-semibold text-ink">
               {preview.workspace.name}
             </div>
-            <div className="text-[11px] text-[#858585]">
+            <div className="text-[11px] text-ink-muted">
               Join as {preview.role} · invitation for {preview.email}
             </div>
           </div>
@@ -139,7 +139,7 @@ const JoinByInvitation: React.FC<{
             type="button"
             onClick={() => void handleAccept()}
             disabled={isAccepting}
-            className="shrink-0 rounded-full bg-[#0a0a0a] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-40"
+            className="shrink-0 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             {isAccepting ? "Joining…" : "Accept"}
           </button>
@@ -190,16 +190,16 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
    */
   if (workspaces.length === 0) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#ffffff] p-6 text-[#0a0a0a] font-sans select-none">
-        <section className="w-full max-w-md space-y-6 rounded-2xl border border-[#d5d9e2] bg-[#f9f8f6] p-8 shadow-sm">
+      <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
+        <section className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
           <div>
-            <div className="text-[10px] font-sans font-bold tracking-widest text-[#858585] uppercase">
+            <div className="text-[10px] font-sans font-bold tracking-widest text-ink-muted uppercase">
               DEVFORGE
             </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0a0a0a]">
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
               Create Workspace
             </h1>
-            <p className="mt-1 text-xs text-[#858585]">
+            <p className="mt-1 text-xs text-ink-muted">
               Create your first workspace to start using DevForge.
             </p>
           </div>
@@ -208,7 +208,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
             <div>
               <label
                 htmlFor="workspace-name"
-                className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-[#858585]"
+                className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-ink-muted"
               >
                 Workspace name *
               </label>
@@ -226,7 +226,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
                 autoComplete="off"
                 autoFocus
                 disabled={isSubmitting}
-                className="mt-1.5 w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10 font-sans"
+                className="mt-1.5 w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-sans"
               />
             </div>
 
@@ -242,7 +242,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || !name.trim()}
-              className="w-full rounded-full bg-[#0a0a0a] px-4 py-2.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-40"
+              className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isSubmitting ? "Creating..." : "Create Workspace"}
             </button>
@@ -261,16 +261,16 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
    * WORKSPACES EXIST: SELECT WORKSPACE
    */
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#ffffff] p-6 text-[#0a0a0a] font-sans select-none">
-      <section className="w-full max-w-lg space-y-6 rounded-2xl border border-[#d5d9e2] bg-[#f9f8f6] p-8 shadow-sm">
+    <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
+      <section className="w-full max-w-lg space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div>
-          <div className="text-[10px] font-sans font-bold tracking-widest text-[#858585] uppercase">
+          <div className="text-[10px] font-sans font-bold tracking-widest text-ink-muted uppercase">
             DEVFORGE
           </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-[#0a0a0a]">
+          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
             Select Workspace
           </h1>
-          <p className="mt-1 text-xs text-[#858585]">
+          <p className="mt-1 text-xs text-ink-muted">
             Choose the workspace you want to open.
           </p>
         </div>
@@ -281,18 +281,18 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               key={workspace.id}
               type="button"
               onClick={() => onSelectWorkspace(workspace)}
-              className="flex w-full items-center justify-between rounded-xl border border-[#d5d9e2] bg-white px-4 py-3 text-left transition hover:border-[#0a0a0a] hover:bg-[#f2ede5]/40 shadow-xs"
+              className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-focus hover:bg-hover/40 shadow-xs"
             >
-              <span className="font-semibold text-sm text-[#0a0a0a]">
+              <span className="font-semibold text-sm text-ink">
                 {workspace.name}
               </span>
-              <span className="font-mono text-xs text-[#858585]">Open &rarr;</span>
+              <span className="font-mono text-xs text-ink-muted">Open &rarr;</span>
             </button>
           ))}
         </div>
 
-        <div className="border-t border-[#d5d9e2] pt-6">
-          <h2 className="text-xs font-semibold text-[#0a0a0a] font-mono uppercase tracking-wider">
+        <div className="border-t border-line pt-6">
+          <h2 className="text-xs font-semibold text-ink font-mono uppercase tracking-wider">
             Create another workspace
           </h2>
 
@@ -307,7 +307,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               placeholder="Workspace name"
               autoComplete="off"
               disabled={isSubmitting}
-              className="w-full rounded-lg border border-[#d5d9e2] bg-white px-3.5 py-2 text-xs text-[#0a0a0a] placeholder:text-[#858585] outline-none transition focus:border-[#0a0a0a] focus:ring-1 focus:ring-[#0a0a0a]/10 font-sans"
+              className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-sans"
             />
 
             {error && (
@@ -322,7 +322,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
             <button
               type="submit"
               disabled={isSubmitting || !name.trim()}
-              className="rounded-full bg-[#0a0a0a] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[#262626] disabled:cursor-not-allowed disabled:opacity-40"
+              className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
               {isSubmitting ? "Creating..." : "Create Workspace"}
             </button>

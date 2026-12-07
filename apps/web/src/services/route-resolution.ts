@@ -79,8 +79,8 @@ export function resolveView<
       : { view: "project-gate", workspace };
   }
 
-  // A project address, or a work-item address: until work items have their
-  // own screen the item part is ignored and the project opens.
+  // A project address, or a work-item address. Both open the project; the
+  // item part is looked up later, against the project's own items.
   const project = projects.find((item) => item.id === route.projectId);
 
   return project

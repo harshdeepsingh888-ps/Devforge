@@ -94,6 +94,31 @@ function isValidationError(
   );
 }
 
+const CLIENT_ERROR_RESPONSES = new Map<
+  number,
+  { error: string; message: string }
+>([
+  [
+    400,
+    {
+      error: "BAD_REQUEST",
+      message: "The request could not be understood.",
+    },
+  ],
+  [
+    415,
+    {
+      error: "UNSUPPORTED_MEDIA_TYPE",
+      message: "Unsupported content type.",
+    },
+  ],
+]);
+
+const GENERIC_CLIENT_ERROR_RESPONSE = {
+  error: "CLIENT_ERROR",
+  message: "The request could not be processed.",
+};
+
 function isHttpError(
   error: unknown,
 ): error is {
@@ -413,7 +438,15 @@ export function buildApp(
 
   app.setErrorHandler(
     (error, request, reply) => {
-      request.log.error(
+      // Client mistakes (4xx) are expected traffic, so they are logged below
+      // error level; anything else is a genuine server fault.
+      const isClientError =
+        isValidationError(error) ||
+        (isHttpError(error) &&
+          error.statusCode >= 400 &&
+          error.statusCode <= 499);
+
+      request.log[isClientError ? "warn" : "error"](
         {
           err: error,
           requestId: request.id,
@@ -452,6 +485,26 @@ export function buildApp(
           error: "RATE_LIMIT_EXCEEDED",
           message:
             "Too many requests. Please try again later.",
+          requestId: request.id,
+        });
+      }
+
+      // Other client mistakes Fastify already classifies as 4xx (empty or
+      // malformed JSON body, unsupported media type, ...). Only the status
+      // is reused: the body is generic and never echoes request content or
+      // the underlying error text.
+      if (
+        isHttpError(error) &&
+        error.statusCode >= 400 &&
+        error.statusCode <= 499
+      ) {
+        const clientError =
+          CLIENT_ERROR_RESPONSES.get(error.statusCode) ??
+          GENERIC_CLIENT_ERROR_RESPONSE;
+
+        return reply.code(error.statusCode).send({
+          error: clientError.error,
+          message: clientError.message,
           requestId: request.id,
         });
       }

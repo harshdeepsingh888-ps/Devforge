@@ -13,6 +13,10 @@ import {
   onAuthRevoked,
 } from "./services/api-client";
 
+import {
+  openedFromProjectState,
+  wasOpenedFromProject,
+} from "./services/history-state";
 import { readInvitationTokenFromSearch } from "./services/invitations";
 import { resolveView } from "./services/route-resolution";
 import { buildPath, parseRoute } from "./services/routes";
@@ -87,6 +91,19 @@ export const App: React.FC = () => {
     route.kind === "project" || route.kind === "work-item"
       ? route.projectId
       : null;
+
+  const routeItemId =
+    route.kind === "work-item" ? route.itemId : null;
+
+  /*
+   * Set while a close is in flight (see closeItem); cleared when the open
+   * item changes, which is how a close shows up.
+   */
+  const closingItemRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    closingItemRef.current = false;
+  }, [routeItemId]);
 
   /*
    * AUTHENTICATION
@@ -443,6 +460,75 @@ export const App: React.FC = () => {
   };
 
   /*
+   * WORK ITEM SELECTION
+   *
+   * Opening an item from the project adds a history entry, marked so that
+   * closing it can go back. Switching from one open item to another replaces
+   * the entry instead: browsing related items should not pile up history,
+   * and closing should still return to the project.
+   */
+  const selectItem = (
+    workspaceId: string,
+    projectId: string,
+    itemId: string,
+  ): void => {
+    const to = {
+      kind: "work-item",
+      workspaceId,
+      projectId,
+      itemId,
+    } as const;
+
+    if (routeItemId) {
+      navigate(to, { replace: true });
+    } else {
+      navigate(to, { state: openedFromProjectState() });
+    }
+  };
+
+  /*
+   * Closing goes back when the app pushed the item from the project, so the
+   * back button does not return to the item that was just closed. An item
+   * reached from a shared link has nothing of ours below it, and going back
+   * would leave the app: there it replaces the entry with the project's.
+   */
+  const closeItem = (
+    workspaceId: string,
+    projectId: string,
+  ): void => {
+    // Going back is not safe to repeat, and a repeat is easy to trigger: the
+    // work stream keeps a desktop and a mobile inspector mounted at once and
+    // both listen for Escape, so one keypress closes twice. Ignore every
+    // close after the first until the address has actually changed.
+    if (closingItemRef.current) {
+      return;
+    }
+
+    closingItemRef.current = true;
+
+    if (wasOpenedFromProject(window.history.state)) {
+      window.history.back();
+    } else {
+      dropItem(workspaceId, projectId);
+    }
+  };
+
+  /*
+   * The address names an item that is not there (an unknown id, or one that
+   * was just deleted). Replacing, never going back, so it is safe to call
+   * more than once.
+   */
+  const dropItem = (
+    workspaceId: string,
+    projectId: string,
+  ): void => {
+    navigate(
+      { kind: "project", workspaceId, projectId },
+      { replace: true },
+    );
+  };
+
+  /*
    * PROJECT CREATED
    */
   const handleProjectCreated = (
@@ -758,6 +844,12 @@ export const App: React.FC = () => {
       <WorkStream
         workspace={workspace}
         project={project}
+        selectedItemId={routeItemId}
+        onSelectItem={(itemId) =>
+          selectItem(workspace.id, project.id, itemId)
+        }
+        onCloseItem={() => closeItem(workspace.id, project.id)}
+        onItemNotFound={() => dropItem(workspace.id, project.id)}
       />
     </AppShell>
   );

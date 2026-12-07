@@ -134,7 +134,7 @@ test("@devforge/web: Route resolution — a project that is not in this workspac
   );
 });
 
-test("@devforge/web: Route resolution — until work items have a screen, a work-item address opens its project", () => {
+test("@devforge/web: Route resolution — a work-item address opens its project (the item is checked against the project's own items later)", () => {
   assert.deepEqual(
     resolve({
       kind: "work-item",

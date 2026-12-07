@@ -6,6 +6,7 @@ import React, {
 
 import { api } from "../api/api";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
+import { resolveSelectedItem } from "../services/work-item-selection";
 
 import type {
   Project,
@@ -22,6 +23,20 @@ import type {
 interface WorkStreamProps {
   workspace: Workspace;
   project: Project;
+  /**
+   * The work item named by the address, or null. The address owns this: the
+   * screen only reads it and asks for changes through the callbacks below.
+   */
+  selectedItemId: string | null;
+  /** Open this item (or switch to it, if one is already open). */
+  onSelectItem: (itemId: string) => void;
+  /** Close the open item. */
+  onCloseItem: () => void;
+  /**
+   * The address names an item this project does not have, or no longer has
+   * (it was just deleted). Replace it with the project's own address.
+   */
+  onItemNotFound: () => void;
 }
 
 const TYPE_OPTIONS: {
@@ -116,10 +131,18 @@ const PRIORITY_OPTIONS: {
 export const WorkStream: React.FC<WorkStreamProps> = ({
   workspace,
   project,
+  selectedItemId,
+  onSelectItem,
+  onCloseItem,
+  onItemNotFound,
 }) => {
   // SHARED WORK ITEMS STATE
   const [items, setItems] = useState<WorkItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Which project `items` belongs to. This screen stays mounted when the
+  // project changes, so the list can briefly be the previous project's.
+  const [itemsLoadedFor, setItemsLoadedFor] = useState<string | null>(null);
 
   // WORKFLOW STATE & TRANSITIONS
   const [workflowDetails, setWorkflowDetails] =
@@ -156,11 +179,6 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       isMounted = false;
     };
   }, [workspace.id]);
-
-  // SELECTED WORK ITEM INSPECTOR STATE
-  const [selectedWorkItemId, setSelectedWorkItemId] = useState<string | null>(
-    null,
-  );
 
   // Creation Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -226,11 +244,14 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
   const [error, setError] = useState<string | null>(null);
 
-  // RESET SELECTION & LOAD WORK ITEMS & WORKFLOW DETAILS ON PROJECT CHANGE
+  // LOAD WORK ITEMS & WORKFLOW DETAILS ON PROJECT CHANGE
+  //
+  // The open item is not reset here: it comes from the address, and a new
+  // project arrives with its own address.
   const loadData = useCallback(async (): Promise<void> => {
     setIsLoading(true);
     setError(null);
-    setSelectedWorkItemId(null);
+    setItemsLoadedFor(null);
 
     try {
       // 1. Load project work items
@@ -239,6 +260,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         project.id,
       );
       setItems(workItemsData);
+      setItemsLoadedFor(project.id);
 
       // 2. Load workspace workflows
       const workflows = await api.getWorkflows(workspace.id);
@@ -381,8 +403,13 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         current.filter((item) => item.id !== targetId),
       );
 
-      if (selectedWorkItemId === targetId) {
-        setSelectedWorkItemId(null);
+      // The item no longer exists, so drop it from the address the same way
+      // an unknown id is dropped. Not onCloseItem: that may go back in
+      // history, which is asynchronous, while the removed item already reads
+      // as missing here, so the two would both navigate and back would
+      // overshoot.
+      if (selectedItemId === targetId) {
+        onItemNotFound();
       }
 
       setItemToDelete(null);
@@ -466,7 +493,25 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     });
   };
 
-  const selectedItem = items.find((i) => i.id === selectedWorkItemId);
+  const selection = resolveSelectedItem({
+    selectedItemId,
+    items,
+    itemsLoadedFor,
+    projectId: project.id,
+  });
+
+  const selectedItem =
+    selection.state === "open" ? selection.item : undefined;
+
+  // An address naming an item this project does not have: ask for it to be
+  // dropped from the address instead of leaving an empty panel behind.
+  const itemIsMissing = selection.state === "missing";
+
+  useEffect(() => {
+    if (itemIsMissing) {
+      onItemNotFound();
+    }
+  }, [itemIsMissing, onItemNotFound]);
 
   return (
     <div className="flex h-full w-full min-w-0 overflow-hidden bg-[#f9f8f6] dark:bg-[#161514]">
@@ -897,12 +942,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                               transitioningId === item.id;
 
                             const isSelected =
-                              selectedWorkItemId === item.id;
+                              selectedItemId === item.id;
 
                             return (
                               <div
                                 key={item.id}
-                                onClick={() => setSelectedWorkItemId(item.id)}
+                                onClick={() => onSelectItem(item.id)}
                                 className={[
                                   "group relative cursor-pointer rounded-xl border p-3.5 text-xs transition duration-150 bg-white dark:bg-[#232220]",
                                   isSelected
@@ -1056,12 +1101,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     (s) => s.id === item.workflowStateId,
                   );
 
-                  const isSelected = selectedWorkItemId === item.id;
+                  const isSelected = selectedItemId === item.id;
 
                   return (
                     <div
                       key={item.id}
-                      onClick={() => setSelectedWorkItemId(item.id)}
+                      onClick={() => onSelectItem(item.id)}
                       className={[
                         "group flex cursor-pointer flex-col gap-2.5 py-3 px-4 sm:flex-row sm:items-center sm:justify-between transition duration-150",
                         isSelected
@@ -1137,7 +1182,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
               allItems={items}
               members={members}
               teams={teams}
-              onClose={() => setSelectedWorkItemId(null)}
+              onClose={onCloseItem}
               onItemUpdated={handleItemUpdated}
               onTransitionState={handleTransitionState}
               onDeleteRequest={(item) => {
@@ -1145,7 +1190,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 setItemToDelete(item);
               }}
               onTeamCreated={handleTeamCreated}
-              onSelectItem={(target) => setSelectedWorkItemId(target.id)}
+              onSelectItem={(target) => onSelectItem(target.id)}
             />
           </div>
 
@@ -1154,7 +1199,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
             <button
               type="button"
               aria-label="Close inspector"
-              onClick={() => setSelectedWorkItemId(null)}
+              onClick={onCloseItem}
               className="fixed inset-0 bg-[#0a0a0a]/40 backdrop-blur-xs"
             />
             <div className="relative ml-auto flex w-[380px] max-w-[85%] flex-col bg-white border-l border-[#d5d9e2] shadow-2xl h-full">
@@ -1166,7 +1211,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 allItems={items}
                 members={members}
                 teams={teams}
-                onClose={() => setSelectedWorkItemId(null)}
+                onClose={onCloseItem}
                 onItemUpdated={handleItemUpdated}
                 onTransitionState={handleTransitionState}
                 onDeleteRequest={(item) => {
@@ -1174,7 +1219,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                   setItemToDelete(item);
                 }}
                 onTeamCreated={handleTeamCreated}
-                onSelectItem={(target) => setSelectedWorkItemId(target.id)}
+                onSelectItem={(target) => onSelectItem(target.id)}
               />
             </div>
           </div>

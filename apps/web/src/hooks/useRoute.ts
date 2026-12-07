@@ -5,6 +5,12 @@ import { buildPath, parseRoute, type AppRoute } from "../services/routes";
 export interface NavigateOptions {
   /** Replace the current history entry instead of adding one (redirects, corrections). */
   replace?: boolean;
+  /**
+   * State to store on the new entry. A push without it stores none. A replace
+   * without it keeps the state the entry already had, so correcting an
+   * address does not erase what the app recorded about how it was reached.
+   */
+  state?: unknown;
 }
 
 /**
@@ -40,8 +46,15 @@ export function useRoute(): {
       // Going where we already are would add a history entry that does
       // nothing, and the back button would appear to be broken.
       if (target !== window.location.pathname) {
+        const state =
+          options.state !== undefined
+            ? options.state
+            : options.replace
+              ? window.history.state
+              : null;
+
         window.history[options.replace ? "replaceState" : "pushState"](
-          null,
+          state,
           "",
           target,
         );

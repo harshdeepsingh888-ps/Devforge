@@ -1,5 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../../api/api";
+import {
+  describeHistoryAction,
+  formatWhen,
+  personLabel,
+} from "../../services/activity-labels";
 import type {
   Comment,
   Project,
@@ -105,6 +110,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const role = workspace.membership?.role;
+  const currentUserId = workspace.membership?.userId;
   const isViewer = role === "VIEWER";
   const canCreateTeam = role === "OWNER" || role === "ADMIN";
 
@@ -981,10 +987,21 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                       key={c.id}
                       className="rounded-xl border border-[#d5d9e2] bg-[#f9f8f6] p-3 font-sans shadow-xs"
                     >
-                      <p className="text-xs text-[#0a0a0a] leading-relaxed">{c.content}</p>
-                      <span className="mt-1.5 block font-mono text-[9px] text-[#858585]">
-                        {new Date(c.createdAt).toLocaleString()}
-                      </span>
+                      <div className="mb-1 flex items-baseline justify-between gap-2">
+                        <span className="min-w-0 truncate text-[11px] font-semibold text-[#0a0a0a]">
+                          {personLabel({
+                            person: c.author,
+                            userId: c.authorUserId,
+                            currentUserId,
+                          })}
+                        </span>
+                        <span className="shrink-0 font-mono text-[9px] text-[#858585]">
+                          {formatWhen(c.createdAt)}
+                        </span>
+                      </div>
+                      <p className="whitespace-pre-wrap break-words text-xs text-[#0a0a0a] leading-relaxed">
+                        {c.content}
+                      </p>
                     </div>
                   ))}
                 </div>
@@ -1027,10 +1044,25 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   {history.map((h) => (
                     <div
                       key={h.id}
-                      className="flex items-center justify-between text-[10px] text-[#858585] py-1 border-b border-[#f2ede5] last:border-b-0 font-mono"
+                      className="flex items-baseline justify-between gap-2 text-[10px] text-[#858585] py-1 border-b border-[#f2ede5] last:border-b-0"
                     >
-                      <span className="font-semibold text-[#0a0a0a]">{h.action}</span>
-                      <span>{new Date(h.createdAt).toLocaleDateString()}</span>
+                      <span className="min-w-0 break-words">
+                        <span className="font-semibold text-[#0a0a0a]">
+                          {personLabel({
+                            person: h.actor,
+                            userId: h.actorUserId,
+                            currentUserId,
+                          })}
+                        </span>{" "}
+                        {describeHistoryAction(h, {
+                          currentUserId,
+                          states: workflowDetails?.states ?? [],
+                          members,
+                        })}
+                      </span>
+                      <span className="shrink-0 font-mono text-[9px]">
+                        {formatWhen(h.createdAt)}
+                      </span>
                     </div>
                   ))}
                 </div>

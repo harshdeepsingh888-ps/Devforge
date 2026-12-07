@@ -113,11 +113,19 @@ export interface WorkItem {
   updatedAt?: string;
 }
 
+/** The only facts about a person that comments and history carry. */
+export interface PersonRef {
+  id: string;
+  displayName: string;
+}
+
 export interface Comment {
   id: string;
   workspaceId: string;
   workItemId: string;
   authorUserId: string;
+  /** Null when the user can no longer be found; absent from an older API. */
+  author?: PersonRef | null;
   content: string;
   createdAt: string;
   updatedAt?: string;
@@ -128,6 +136,8 @@ export interface WorkItemHistory {
   workspaceId: string;
   workItemId: string;
   actorUserId: string;
+  /** Null when the user can no longer be found; absent from an older API. */
+  actor?: PersonRef | null;
   action: string;
   fromStateId?: string | null;
   toStateId?: string | null;

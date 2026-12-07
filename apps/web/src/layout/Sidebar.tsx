@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { Brand } from "../components/Brand";
 import { api } from "../api/api";
 import type { Project, Workspace } from "../types/api.types";
 
@@ -224,13 +225,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line dark:border-white/[0.06] bg-surface text-xs font-sans select-none">
+    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line bg-surface text-xs font-sans select-none">
       {/* BRAND & ACTIVE WORKSPACE */}
-      <div className="border-b border-line dark:border-white/[0.06] p-4 bg-card shrink-0">
+      <div className="border-b border-line p-4 bg-card shrink-0">
         <div className="flex items-center justify-between">
-          <span className="font-sans font-black tracking-widest text-ink text-sm">
-            DEVFORGE
-          </span>
+          <Brand className="text-xl" />
           <span className="text-[10px] font-sans font-normal text-ink-muted tracking-wide">
             Control Plane
           </span>
@@ -257,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* CORE NAVIGATION */}
-      <div className="p-3 border-b border-line dark:border-white/[0.06] space-y-1 shrink-0">
+      <div className="p-3 border-b border-line space-y-1 shrink-0">
         <span className="px-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted block mb-1">
           Navigation
         </span>
@@ -283,7 +282,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 setCreateError(null);
                 setIsCreatingProject((prev) => !prev);
               }}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-line bg-card text-ink transition duration-150 hover:border-focus hover:bg-hover shadow-xs text-xs font-semibold"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-line bg-card text-ink transition duration-150 hover:border-line-strong hover:bg-hover shadow-xs text-xs font-semibold"
               title="Create Project"
             >
               +

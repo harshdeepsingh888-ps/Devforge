@@ -53,7 +53,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
           <span className="font-mono text-[10px] font-semibold text-ink-muted uppercase tracking-wider">
             Workspace: {workspace.name}
           </span>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-ink">
+          <h1 className="mt-1 font-display text-4xl font-normal tracking-tight text-ink">
             {activeProjects.length === 0 ? "Create Project" : "Select Project"}
           </h1>
           <p className="mt-1 text-xs text-ink-muted">
@@ -70,7 +70,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
                 key={project.id}
                 type="button"
                 onClick={() => onSelectProject(project)}
-                className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-focus hover:bg-hover/40 shadow-xs"
+                className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover/40 shadow-xs"
               >
                 <span className="font-semibold text-sm text-ink">
                   {project.name}

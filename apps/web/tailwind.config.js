@@ -24,6 +24,7 @@ export default {
           DEFAULT: token("line"),
           subtle: token("line-subtle"),
           soft: token("line-soft"),
+          strong: token("line-strong"),
         },
         // Text.
         ink: {
@@ -43,21 +44,24 @@ export default {
       },
       fontFamily: {
         sans: [
-          "Inter",
+          "Geist",
+          "ui-sans-serif",
+          "system-ui",
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",
-          "Roboto",
           "sans-serif",
         ],
         mono: [
-          "JetBrains Mono",
-          "Fira Code",
+          "Geist Mono",
+          "ui-monospace",
           "Menlo",
           "Monaco",
           "Consolas",
           "monospace",
         ],
+        // Page titles and the wordmark.
+        display: ['"Instrument Serif"', "Georgia", "serif"],
       },
       boxShadow: {
         xs: "0 1px 2px 0 rgba(0, 0, 0, 0.03)",

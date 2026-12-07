@@ -518,19 +518,19 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       {/* MAIN WORK STREAM AREA */}
       <main className="flex-1 min-w-0 overflow-y-auto px-5 py-6 sm:px-8 lg:px-8">
         {/* PROJECT HEADER & PROJECTION TABS */}
-        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line dark:border-white/[0.06] pb-5">
+        <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line pb-5">
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
             <div className="min-w-0">
               <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-ink-muted mb-1">
                 PROJECT CONTROL
               </span>
-              <h1 className="truncate text-2xl font-black tracking-tight text-ink sm:text-3xl font-sans leading-none">
+              <h1 className="truncate font-display text-3xl font-normal tracking-tight text-ink sm:text-5xl leading-none">
                 {project.name}
               </h1>
             </div>
 
             {/* PROJECTION NAVIGATION TABS */}
-            <div className="inline-flex p-0.5 rounded-lg bg-subtle border border-line/60 dark:border-white/[0.04] shadow-xs shrink-0">
+            <div className="inline-flex p-0.5 rounded-lg bg-subtle border border-line/60 shadow-xs shrink-0">
               <button
                 type="button"
                 onClick={() => setProjection("BOARD")}
@@ -561,7 +561,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
             <button
               type="button"
               onClick={handleOpenModal}
-              className="inline-flex min-h-8.5 shrink-0 items-center justify-center rounded-lg bg-accent px-4 py-2 font-sans text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover dark:hover:bg-white whitespace-nowrap"
+              className="inline-flex min-h-8.5 shrink-0 items-center justify-center rounded-lg bg-accent px-4 py-2 font-sans text-xs font-bold text-accent-fg shadow-xs transition duration-150 hover:bg-accent-hover whitespace-nowrap"
             >
               + Create Work Item
             </button>
@@ -901,10 +901,10 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     return (
                       <div
                         key={state.id}
-                        className="flex flex-col rounded-xl border border-transparent dark:border-white/[0.03] bg-subtle/25 shadow-xs min-h-[220px]"
+                        className="flex flex-col rounded-xl border border-transparent bg-subtle/25 shadow-xs min-h-[220px]"
                       >
                         {/* COLUMN HEADER */}
-                        <div className="flex items-center justify-between border-b border-line/40 dark:border-white/[0.04] px-3.5 py-2.5 bg-card/40 rounded-t-xl">
+                        <div className="flex items-center justify-between border-b border-line/40 px-3.5 py-2.5 bg-card/40 rounded-t-xl">
                           <div className="flex items-center gap-2">
                             <span
                               className={`h-1.5 w-1.5 rounded-full ${
@@ -952,13 +952,13 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                   "group relative cursor-pointer rounded-xl border p-3.5 text-xs transition duration-150 bg-card ",
                                   isSelected
                                     ? "border-focus ring-1 ring-focus shadow-xs "
-                                    : "border-line dark:border-white/[0.08] hover:border-focus dark:hover:border-white/[0.18] shadow-xs",
+                                    : "border-line hover:border-line-strong shadow-xs",
                                 ].join(" ")}
                               >
                                 {/* CARD TOP METADATA & ACTIONS */}
                                 <div className="mb-2 flex items-center justify-between gap-1.5 text-[10px]">
                                   <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
-                                    <span className="rounded border border-line/80 dark:border-white/[0.08] bg-surface px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink-secondary uppercase tracking-wider">
+                                    <span className="rounded border border-line/80 bg-surface px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink-secondary uppercase tracking-wider">
                                       {item.type || "TASK"}
                                     </span>
 
@@ -971,7 +971,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                     )}
 
                                     {item.storyPoints != null && (
-                                      <span className="rounded border border-line/80 dark:border-white/[0.08] bg-surface px-1.5 py-0.5 font-mono text-[9px] font-medium text-ink-muted ">
+                                      <span className="rounded border border-line/80 bg-surface px-1.5 py-0.5 font-mono text-[9px] font-medium text-ink-muted ">
                                         {item.storyPoints} pts
                                       </span>
                                     )}
@@ -990,7 +990,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                               : item.id,
                                           );
                                         }}
-                                        className="rounded border border-line dark:border-white/10 bg-card px-2 py-0.5 font-sans text-[10px] font-medium text-ink-secondary transition duration-150 hover:border-focus dark:hover:border-white/20 hover:text-ink disabled:opacity-50"
+                                        className="rounded border border-line bg-card px-2 py-0.5 font-sans text-[10px] font-medium text-ink-secondary transition duration-150 hover:border-line-strong hover:text-ink disabled:opacity-50"
                                         title="Move work item to next state"
                                       >
                                         {isItemTransitioning
@@ -1016,7 +1016,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
                                 {/* MOVE STATE POPUP */}
                                 {isMoveMenuOpen && (
-                                  <div className="mb-3 rounded-xl border border-line dark:border-white/10 bg-surface p-2.5 space-y-1.5 z-10 shadow-md animate-in fade-in zoom-in-95 duration-100">
+                                  <div className="mb-3 rounded-xl border border-line bg-surface p-2.5 space-y-1.5 z-10 shadow-md animate-in fade-in zoom-in-95 duration-100">
                                     <div className="text-[9px] uppercase font-mono font-bold text-ink tracking-wider">
                                       Move to state:
                                     </div>
@@ -1033,7 +1033,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                               target.id,
                                             );
                                           }}
-                                          className="w-full rounded-lg border border-line dark:border-white/10 bg-card px-2.5 py-1 text-left font-mono text-[10px] font-semibold text-ink hover:border-focus dark:hover:border-white/20 hover:bg-hover transition duration-150"
+                                          className="w-full rounded-lg border border-line bg-card px-2.5 py-1 text-left font-mono text-[10px] font-semibold text-ink hover:border-line-strong hover:bg-hover transition duration-150"
                                         >
                                           &rarr; {target.name}
                                         </button>

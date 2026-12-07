@@ -498,11 +498,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     : null;
 
   return (
-    <aside className="flex h-full w-full flex-col border-l border-line dark:border-white/[0.06] bg-card font-sans text-xs text-ink select-none">
+    <aside className="flex h-full w-full flex-col border-l border-line bg-card font-sans text-xs text-ink select-none">
       {/* HEADER BAR */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line dark:border-white/[0.06] bg-card px-5">
+      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-card px-5">
         <div className="flex items-center gap-2.5">
-          <span className="rounded-md border border-line dark:border-white/10 bg-subtle px-2 py-0.5 text-[10px] font-mono font-bold text-ink uppercase tracking-wider">
+          <span className="rounded-md border border-line bg-subtle px-2 py-0.5 text-[10px] font-mono font-bold text-ink uppercase tracking-wider">
             {item.type || "TASK"}
           </span>
 
@@ -531,7 +531,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
       {/* CONTENT SCROLL AREA */}
       <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-surface ">
         {/* TOP SECTION: TITLE & DESCRIPTION */}
-        <div className="rounded-2xl border border-line dark:border-white/[0.06] bg-card p-4 shadow-xs space-y-3.5">
+        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3.5">
           {/* TITLE FIELD */}
           <div>
             <label className="mb-1 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-muted">
@@ -568,7 +568,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         </div>
 
         {/* PROPERTIES CARD */}
-        <div className="rounded-2xl border border-line dark:border-white/[0.06] bg-card p-4 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
           <div className="text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted ">
             Properties
           </div>
@@ -898,7 +898,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         </div>
 
         {/* CHILDREN SECTION */}
-        <div className="rounded-2xl border border-line dark:border-white/[0.06] bg-card p-4 shadow-xs space-y-3">
+        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted ">
               Children ({directChildren.length})
@@ -917,9 +917,9 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   <div
                     key={child.id}
                     onClick={() => onSelectItem && onSelectItem(child)}
-                    className={`group flex items-center justify-between rounded-xl border border-line dark:border-white/10 bg-surface p-2.5 transition duration-150 shadow-xs ${
+                    className={`group flex items-center justify-between rounded-xl border border-line bg-surface p-2.5 transition duration-150 shadow-xs ${
                       onSelectItem
-                        ? "cursor-pointer hover:border-focus dark:hover:border-white/20 hover:bg-card "
+                        ? "cursor-pointer hover:border-line-strong hover:bg-card "
                         : ""
                     }`}
                     title={
@@ -929,7 +929,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                     }
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="shrink-0 rounded-md border border-line dark:border-white/10 bg-subtle px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink uppercase">
+                      <span className="shrink-0 rounded-md border border-line bg-subtle px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink uppercase">
                         {child.type || "TASK"}
                       </span>
                       <span className="truncate text-xs font-semibold text-ink group-hover:text-black transition font-sans">
@@ -938,7 +938,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {childState && (
-                        <span className="rounded-md border border-line dark:border-white/10 bg-card px-1.5 py-0.5 font-mono text-[9px] text-ink-muted ">
+                        <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[9px] text-ink-muted ">
                           {childState.name}
                         </span>
                       )}
@@ -956,8 +956,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         </div>
 
         {/* COMMENTS & ACTIVITY */}
-        <div className="rounded-2xl border border-line dark:border-white/[0.06] bg-card p-4 shadow-xs space-y-4">
-          <div className="flex items-center gap-4 border-b border-line-soft dark:border-white/[0.06] pb-2">
+        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-4">
+          <div className="flex items-center gap-4 border-b border-line-soft pb-2">
             <button
               type="button"
               onClick={() => setActiveTab("DETAILS")}

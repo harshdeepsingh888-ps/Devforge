@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { Brand } from "../components/Brand";
 import { api } from "../api/api";
 
 interface AuthGateProps {
@@ -63,10 +64,8 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     <div className="fixed inset-0 flex items-center justify-center bg-page p-4 font-sans text-xs select-none">
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div className="space-y-1">
-          <div className="font-sans text-[10px] font-bold tracking-widest text-ink-muted uppercase">
-            DEVFORGE
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-ink">
+          <Brand className="text-xl" />
+          <h1 className="pt-2 font-display text-4xl font-normal tracking-tight text-ink">
             {mode === "login" ? "Sign In" : "Create Account"}
           </h1>
 

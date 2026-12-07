@@ -66,14 +66,14 @@ export const Topbar: React.FC<TopbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-line dark:border-white/[0.06] bg-card px-4 md:px-6 select-none">
+    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-line bg-card px-4 md:px-6 select-none">
       {/* LEFT: BREADCRUMB HIERARCHY */}
       <div className="flex min-w-0 items-center gap-1.5 text-xs font-sans">
         {onToggleMobileSidebar && (
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line dark:border-white/10 bg-surface text-ink hover:bg-hover md:hidden shadow-xs transition duration-150"
+            className="mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-hover md:hidden shadow-xs transition duration-150"
             aria-label="Open sidebar"
           >
             ☰
@@ -92,7 +92,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           </span>
         </button>
 
-        <span className="text-ink-muted/40 dark:text-white/20 font-mono text-xs">/</span>
+        <span className="text-ink-muted/40 font-mono text-xs">/</span>
 
         {/* PROJECT BREADCRUMB / DROPDOWN SELECTOR */}
         <div className="relative" ref={projectMenuRef}>
@@ -116,8 +116,8 @@ export const Topbar: React.FC<TopbarProps> = ({
 
           {/* PROJECT SWITCHER DROPDOWN */}
           {isProjectMenuOpen && projects.length > 0 && (
-            <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-line dark:border-white/[0.08] bg-card p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-2.5 py-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted border-b border-line-soft dark:border-white/[0.06]">
+            <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-line bg-card p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
+              <div className="px-2.5 py-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted border-b border-line-soft">
                 Switch Project
               </div>
               <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
@@ -149,7 +149,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           )}
         </div>
 
-        <span className="text-ink-muted/40 dark:text-white/20 font-mono text-xs">/</span>
+        <span className="text-ink-muted/40 font-mono text-xs">/</span>
 
         {/* WORK STREAM CONTEXT LABEL */}
         <span className="text-xs font-medium text-ink-secondary ">
@@ -161,7 +161,7 @@ export const Topbar: React.FC<TopbarProps> = ({
       <div className="flex shrink-0 items-center gap-2.5">
         {/* COMPACT THEME MODE CONTROL */}
         <div
-          className="inline-flex items-center rounded-lg bg-subtle border border-line/50 dark:border-white/[0.04] p-0.5 font-sans text-[11px]"
+          className="inline-flex items-center rounded-lg bg-subtle border border-line/50 p-0.5 font-sans text-[11px]"
           role="radiogroup"
           aria-label="Theme mode"
         >
@@ -219,7 +219,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onOpenMembers}
-          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs"
+          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs"
         >
           Members
         </button>
@@ -227,7 +227,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs"
+          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs"
         >
           Switch workspace
         </button>
@@ -237,7 +237,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           onClick={handleLogout}
           disabled={isLoggingOut}
           aria-label="Log out"
-          className="rounded-lg border border-line dark:border-white/[0.08] bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-focus dark:hover:border-white/20 hover:bg-hover hover:text-ink shadow-xs disabled:cursor-wait disabled:opacity-60"
+          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs disabled:cursor-wait disabled:opacity-60"
         >
           {isLoggingOut ? "Logging out…" : "Log out"}
         </button>

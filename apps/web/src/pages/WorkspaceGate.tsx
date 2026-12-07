@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Brand } from "../components/Brand";
 import { api } from "../api/api";
 import { extractInvitationToken } from "../services/invitations";
 import type { InvitationPreview, Workspace } from "../types/api.types";
@@ -107,7 +108,7 @@ const JoinByInvitation: React.FC<{
         <button
           type="submit"
           disabled={isLookingUp || isAccepting || !input.trim()}
-          className="shrink-0 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:border-focus hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
+          className="shrink-0 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           {isLookingUp ? "Checking…" : "Check"}
         </button>
@@ -193,10 +194,8 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
       <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
         <section className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
           <div>
-            <div className="text-[10px] font-sans font-bold tracking-widest text-ink-muted uppercase">
-              DEVFORGE
-            </div>
-            <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
+            <Brand className="text-xl" />
+            <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
               Create Workspace
             </h1>
             <p className="mt-1 text-xs text-ink-muted">
@@ -264,10 +263,8 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
     <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
       <section className="w-full max-w-lg space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div>
-          <div className="text-[10px] font-sans font-bold tracking-widest text-ink-muted uppercase">
-            DEVFORGE
-          </div>
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-ink">
+          <Brand className="text-xl" />
+          <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
             Select Workspace
           </h1>
           <p className="mt-1 text-xs text-ink-muted">
@@ -281,7 +278,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               key={workspace.id}
               type="button"
               onClick={() => onSelectWorkspace(workspace)}
-              className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-focus hover:bg-hover/40 shadow-xs"
+              className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover/40 shadow-xs"
             >
               <span className="font-semibold text-sm text-ink">
                 {workspace.name}

@@ -5,38 +5,38 @@
 :root {
   /* Theme tokens. Each is space-separated RGB channels so Tailwind can apply
      an opacity (see tailwind.config.js). Components never name a colour; they
-     use the semantic classes (bg-surface, text-ink-muted, border-line ...). */
-  --c-page: 255 255 255;
-  --c-surface: 249 248 246;
-  --c-subtle: 242 237 229;
+     use the semantic classes (bg-surface, text-ink-muted, border-line ...).
+
+     Light: warm ivory paper, deep pine ink and accent. */
+  --c-page: 250 248 243;
+  --c-surface: 244 241 233;
+  --c-subtle: 238 234 224;
   --c-card: 255 255 255;
   --c-input: 255 255 255;
-  --c-hover: 242 237 229;
+  --c-hover: 236 232 221;
 
-  --c-line: 213 217 226;
-  --c-line-subtle: 229 231 235;
-  --c-line-soft: 242 237 229;
+  --c-line: 226 221 208;
+  --c-line-subtle: 234 230 219;
+  --c-line-soft: 239 235 225;
+  --c-line-strong: 190 184 168;
 
-  --c-ink: 10 10 10;
-  --c-ink-secondary: 115 115 115;
-  --c-ink-muted: 133 133 133;
+  --c-ink: 20 32 27;
+  --c-ink-secondary: 74 86 79;
+  --c-ink-muted: 88 100 93;
 
-  --c-accent: 10 10 10;
-  --c-accent-hover: 38 38 38;
+  --c-accent: 31 92 69;
+  --c-accent-hover: 23 72 58;
   --c-accent-fg: 255 255 255;
-  --c-focus: 10 10 10;
+  --c-focus: 31 92 69;
 
-  --c-scrim: rgb(10 10 10 / 0.4);
-  --c-scrollbar: rgb(213 217 226);
-  --c-scrollbar-hover: rgb(176 183 195);
-  --c-selection: 242 237 229;
-  --c-selection-fg: 10 10 10;
-
-  --df-code-bg: #151515;
-  --df-code-text: #f4f4f5;
+  --c-scrim: rgb(20 32 27 / 0.4);
+  --c-scrollbar: rgb(209 203 188);
+  --c-scrollbar-hover: rgb(176 169 150);
+  --c-selection: 214 236 216;
+  --c-selection-fg: 20 32 27;
 
   font-family:
-    Inter,
+    Geist,
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -50,36 +50,35 @@
   text-rendering: optimizeLegibility;
 }
 
+/* Dark: deep pine rather than black, with a light-green accent. */
 [data-theme="dark"],
 .dark {
-  --c-page: 10 10 9;
-  --c-surface: 17 17 16;
-  --c-subtle: 26 25 24;
-  --c-card: 35 34 32;
-  --c-input: 22 21 20;
-  --c-hover: 41 40 38;
+  --c-page: 12 21 17;
+  --c-surface: 16 28 23;
+  --c-subtle: 21 36 30;
+  --c-card: 24 42 35;
+  --c-input: 18 32 26;
+  --c-hover: 30 51 43;
 
-  --c-line: 39 38 37;
-  --c-line-subtle: 33 32 30;
-  --c-line-soft: 33 32 30;
+  --c-line: 36 56 48;
+  --c-line-subtle: 28 46 39;
+  --c-line-soft: 28 46 39;
+  --c-line-strong: 58 82 72;
 
-  --c-ink: 255 255 255;
-  --c-ink-secondary: 158 154 147;
-  --c-ink-muted: 136 133 127;
+  --c-ink: 237 242 238;
+  --c-ink-secondary: 165 181 172;
+  --c-ink-muted: 142 160 150;
 
-  --c-accent: 242 237 229;
-  --c-accent-hover: 255 255 255;
-  --c-accent-fg: 10 10 10;
-  --c-focus: 242 237 229;
+  --c-accent: 126 209 166;
+  --c-accent-hover: 152 222 185;
+  --c-accent-fg: 8 36 26;
+  --c-focus: 126 209 166;
 
-  --c-scrim: rgb(10 10 10 / 0.82);
-  --c-scrollbar: rgb(60 59 56);
-  --c-scrollbar-hover: rgb(242 237 229);
-  --c-selection: 242 237 229;
-  --c-selection-fg: 10 10 10;
-
-  --df-code-bg: #0d0d0c;
-  --df-code-text: #f2ede5;
+  --c-scrim: rgb(6 12 9 / 0.8);
+  --c-scrollbar: rgb(48 70 61);
+  --c-scrollbar-hover: rgb(126 209 166);
+  --c-selection: 45 90 71;
+  --c-selection-fg: 237 242 238;
 }
 
 * {

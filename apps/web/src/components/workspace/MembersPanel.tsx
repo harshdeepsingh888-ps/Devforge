@@ -30,13 +30,13 @@ interface MembersPanelProps {
 }
 
 const inputClass =
-  "w-full rounded-lg border border-line dark:border-white/10 bg-card px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus dark:focus:border-white/40 font-sans";
+  "w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus font-sans";
 
 const labelClass =
   "block text-[10px] font-mono font-semibold uppercase tracking-wider text-ink-muted ";
 
 const secondaryButtonClass =
-  "rounded-lg border border-line dark:border-white/[0.08] bg-card px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-focus dark:hover:border-white/20 hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40";
+  "rounded-lg border border-line bg-card px-2.5 py-1 text-[11px] font-medium text-ink transition hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40";
 
 const dangerButtonClass =
   "rounded-lg border border-rose-200 bg-card px-2.5 py-1 text-[11px] font-medium text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40";
@@ -227,7 +227,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
       className="flex h-full flex-col bg-card text-ink font-sans"
     >
       {/* HEADER */}
-      <div className="flex items-start justify-between border-b border-line dark:border-white/[0.06] px-5 py-4">
+      <div className="flex items-start justify-between border-b border-line px-5 py-4">
         <div className="min-w-0">
           <div className="text-[10px] font-mono font-semibold uppercase tracking-wider text-ink-muted ">
             {workspace.name}
@@ -269,7 +269,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
           {isLoading ? (
             <p className="mt-2 text-ink-muted">Loading…</p>
           ) : (
-            <ul className="mt-2 divide-y divide-line-soft dark:divide-white/[0.06]">
+            <ul className="mt-2 divide-y divide-line-soft">
               {members.map((member) => {
                 const isSelf = member.userId === selfUserId;
                 const options = canManage ? roleOptionsFor(role, member, members, selfUserId) : [];
@@ -365,7 +365,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
         {canManage && (
           <>
             {/* INVITE FORM */}
-            <section aria-labelledby="invite-heading" className="border-t border-line dark:border-white/[0.06] pt-4">
+            <section aria-labelledby="invite-heading" className="border-t border-line pt-4">
               <h3 id="invite-heading" className={labelClass}>
                 Invite someone
               </h3>
@@ -409,7 +409,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                   <button
                     type="submit"
                     disabled={isInviting || !inviteEmail.trim()}
-                    className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:bg-accent-hover dark:hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {isInviting ? "Inviting…" : "Invite"}
                   </button>
@@ -424,7 +424,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
               {created && (
                 <div
                   role="status"
-                  className="mt-3 rounded-lg border border-line dark:border-white/10 bg-surface p-3 space-y-2"
+                  className="mt-3 rounded-lg border border-line bg-surface p-3 space-y-2"
                 >
                   <div className="font-medium">
                     Invitation for {created.invitation.email} as {created.invitation.role}
@@ -451,7 +451,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
             </section>
 
             {/* PENDING INVITATIONS */}
-            <section aria-labelledby="pending-heading" className="border-t border-line dark:border-white/[0.06] pt-4">
+            <section aria-labelledby="pending-heading" className="border-t border-line pt-4">
               <h3 id="pending-heading" className={labelClass}>
                 Pending invitations · {pending.length}
               </h3>
@@ -463,7 +463,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
               {!isLoading && pending.length === 0 ? (
                 <p className="mt-2 text-ink-muted">No pending invitations.</p>
               ) : (
-                <ul className="mt-2 divide-y divide-line-soft dark:divide-white/[0.06]">
+                <ul className="mt-2 divide-y divide-line-soft">
                   {pending.map((invitation) => (
                     <li key={invitation.id} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
@@ -491,7 +491,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                   <summary className="cursor-pointer text-[11px] text-ink-secondary ">
                     History · {settled.length}
                   </summary>
-                  <ul className="mt-1 divide-y divide-line-soft dark:divide-white/[0.06]">
+                  <ul className="mt-1 divide-y divide-line-soft">
                     {settled.map((invitation) => (
                       <li key={invitation.id} className="flex items-center justify-between gap-3 py-1.5 text-[11px]">
                         <span className="truncate">{invitation.email}</span>
@@ -509,7 +509,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
 
         {/* LEAVE WORKSPACE */}
         {!isLoading && selfUserId && (
-          <section aria-labelledby="leave-heading" className="border-t border-line dark:border-white/[0.06] pt-4">
+          <section aria-labelledby="leave-heading" className="border-t border-line pt-4">
             <h3 id="leave-heading" className={labelClass}>
               Leave workspace
             </h3>

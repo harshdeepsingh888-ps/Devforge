@@ -33,6 +33,15 @@ test("@devforge/web: Route resolution — home is the workspace picker, never an
   assert.deepEqual(resolve({ kind: "home" }, { workspaces: [WS_A] }), { view: "home" });
 });
 
+test("@devforge/web: Route resolution — a signed-in user on an account screen is sent home", () => {
+  for (const kind of ["sign-in", "register"] as const) {
+    assert.deepEqual(resolve({ kind }), {
+      view: "redirect",
+      to: { kind: "home" },
+    });
+  }
+});
+
 test("@devforge/web: Route resolution — an unknown address is not-found", () => {
   assert.deepEqual(resolve({ kind: "not-found" }), {
     view: "not-found",

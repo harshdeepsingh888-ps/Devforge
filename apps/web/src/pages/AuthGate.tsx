@@ -4,14 +4,20 @@ import { api } from "../api/api";
 
 interface AuthGateProps {
   onAuthenticated: () => void;
+  /** Which form to open first. Defaults to sign in. */
+  initialMode?: AuthMode;
+  /** When given, a way back to the page the visitor came from. */
+  onBack?: () => void;
 }
 
-type AuthMode = "login" | "register";
+export type AuthMode = "login" | "register";
 
 export const AuthGate: React.FC<AuthGateProps> = ({
   onAuthenticated,
+  initialMode = "login",
+  onBack,
 }) => {
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(initialMode);
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -64,7 +70,29 @@ export const AuthGate: React.FC<AuthGateProps> = ({
     <div className="fixed inset-0 flex items-center justify-center bg-page p-4 font-sans text-xs select-none">
       <div className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div className="space-y-1">
-          <Brand className="text-xl" />
+          {onBack ? (
+            <a
+              href="/"
+              onClick={(event) => {
+                if (
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                ) {
+                  event.preventDefault();
+                  onBack();
+                }
+              }}
+              aria-label="DevForge home"
+              className="inline-block rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <Brand className="text-xl" />
+            </a>
+          ) : (
+            <Brand className="text-xl" />
+          )}
           <h1 className="pt-2 font-display text-4xl font-normal tracking-tight text-ink">
             {mode === "login" ? "Sign In" : "Create Account"}
           </h1>

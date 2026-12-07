@@ -193,6 +193,150 @@ test("unexpected repository errors return a safe 500 response", async (t) => {
     false,
   );
 });
+
+type ErrorBody = {
+  error: string;
+  message: string;
+  requestId: string;
+};
+
+test("an empty body with a JSON content type is a 400, not a 500", async (t) => {
+  const app = buildApp({ serverOptions: { logger: false } });
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const response = await app.inject({
+    method: "DELETE",
+    url: "/api/workspaces/ws-1/comments/comment-1",
+    headers: {
+      "content-type": "application/json",
+      "x-user-id": "user-1",
+    },
+  });
+
+  assert.equal(response.statusCode, 400);
+
+  const body = response.json<ErrorBody>();
+
+  assert.equal(body.error, "BAD_REQUEST");
+  assert.equal(
+    body.message,
+    "The request could not be understood.",
+  );
+  assert.ok(body.requestId);
+  assert.deepEqual(Object.keys(body).sort(), [
+    "error",
+    "message",
+    "requestId",
+  ]);
+  assert.equal(response.body.includes("FST_ERR"), false);
+});
+
+test("malformed JSON is a 400 that does not echo the request content", async (t) => {
+  const app = buildApp({ serverOptions: { logger: false } });
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/workspaces",
+    headers: {
+      "content-type": "application/json",
+      "x-user-id": "user-1",
+    },
+    payload: '{"name": "leaky-marker-value", oops',
+  });
+
+  assert.equal(response.statusCode, 400);
+
+  const body = response.json<ErrorBody>();
+
+  assert.equal(body.error, "BAD_REQUEST");
+  assert.ok(body.requestId);
+  assert.equal(
+    response.body.includes("leaky-marker-value"),
+    false,
+  );
+  assert.equal(response.body.includes("JSON"), false);
+  assert.equal(response.body.includes("position"), false);
+});
+
+test("an unsupported content type is a 415 that does not echo the request content", async (t) => {
+  const app = buildApp({ serverOptions: { logger: false } });
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const response = await app.inject({
+    method: "POST",
+    url: "/api/workspaces",
+    headers: {
+      "content-type": "application/x-leaky-type",
+      "x-user-id": "user-1",
+    },
+    payload: "leaky-marker-value",
+  });
+
+  assert.equal(response.statusCode, 415);
+
+  const body = response.json<ErrorBody>();
+
+  assert.equal(body.error, "UNSUPPORTED_MEDIA_TYPE");
+  assert.equal(body.message, "Unsupported content type.");
+  assert.ok(body.requestId);
+  assert.equal(
+    response.body.includes("leaky-marker-value"),
+    false,
+  );
+  assert.equal(
+    response.body.includes("x-leaky-type"),
+    false,
+  );
+});
+
+test("client errors are logged below error level and server errors at error level", async (t) => {
+  const lines: Array<{ level: number; msg?: string }> = [];
+
+  const app = buildApp({
+    serverOptions: {
+      logger: {
+        level: "info",
+        stream: {
+          write(line: string) {
+            lines.push(JSON.parse(line));
+          },
+        },
+      },
+    },
+  });
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  await app.inject({
+    method: "DELETE",
+    url: "/api/workspaces/ws-1/comments/comment-1",
+    headers: {
+      "content-type": "application/json",
+      "x-user-id": "user-1",
+    },
+  });
+
+  const requestErrors = lines.filter(
+    (line) => line.msg === "Request error",
+  );
+
+  assert.equal(requestErrors.length, 1);
+  // pino levels: warn = 40, error = 50.
+  assert.equal(requestErrors[0]?.level, 40);
+});
+
 test("responses include defensive security headers", async (t) => {
   const app = buildApp({
     serverOptions: {

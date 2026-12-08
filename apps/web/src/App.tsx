@@ -739,7 +739,7 @@ export const App: React.FC = () => {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-page p-4 font-sans text-xs select-none">
         <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <div className="font-bold text-rose-700 text-sm font-mono uppercase tracking-wider">
+          <div className="font-bold text-rose-700 text-sm font-sans">
             DevForge could not load
           </div>
 

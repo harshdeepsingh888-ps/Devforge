@@ -1,4 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
+import {
+  ArrowLeftRight,
+  Check,
+  ChevronDown,
+  LogOut,
+  Menu,
+  Monitor,
+  Moon,
+  Sun,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import type { Project, Workspace } from "../types/api.types";
 import { useTheme } from "../context/ThemeContext";
 
@@ -12,6 +24,15 @@ interface TopbarProps {
   onOpenMembers: () => void;
   onToggleMobileSidebar?: () => void;
 }
+
+const THEME_OPTIONS: { mode: "AUTO" | "LIGHT" | "DARK"; label: string; icon: LucideIcon }[] = [
+  { mode: "AUTO", label: "Auto", icon: Monitor },
+  { mode: "LIGHT", label: "Light", icon: Sun },
+  { mode: "DARK", label: "Dark", icon: Moon },
+];
+
+const ACTION_BUTTON =
+  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle disabled:cursor-wait disabled:opacity-60";
 
 export const Topbar: React.FC<TopbarProps> = ({
   workspace,
@@ -68,15 +89,15 @@ export const Topbar: React.FC<TopbarProps> = ({
   return (
     <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between border-b border-line bg-card px-4 md:px-6 select-none">
       {/* LEFT: BREADCRUMB HIERARCHY */}
-      <div className="flex min-w-0 items-center gap-1.5 text-xs font-sans">
+      <div className="flex min-w-0 items-center gap-1.5 text-sm font-sans">
         {onToggleMobileSidebar && (
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="mr-1 inline-flex h-7 w-7 items-center justify-center rounded-lg border border-line bg-surface text-ink hover:bg-hover md:hidden shadow-xs transition duration-150"
+            className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle md:hidden"
             aria-label="Open sidebar"
           >
-            ☰
+            <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
           </button>
         )}
 
@@ -84,15 +105,17 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-md px-1.5 py-0.5 font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink "
+          className="rounded-md px-1.5 py-1 font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink"
           title={`Switch workspace (${workspace.name})`}
         >
-          <span className="truncate max-w-[140px] sm:max-w-[200px] block">
+          <span className="block max-w-[140px] truncate sm:max-w-[200px]">
             {workspace.name}
           </span>
         </button>
 
-        <span className="text-ink-muted/40 font-mono text-xs">/</span>
+        <span className="text-ink-muted/50" aria-hidden="true">
+          /
+        </span>
 
         {/* PROJECT BREADCRUMB / DROPDOWN SELECTOR */}
         <div className="relative" ref={projectMenuRef}>
@@ -101,26 +124,29 @@ export const Topbar: React.FC<TopbarProps> = ({
             onClick={() => setIsProjectMenuOpen((prev) => !prev)}
             aria-haspopup="true"
             aria-expanded={isProjectMenuOpen}
-            className="group flex items-center gap-1 rounded-md px-1.5 py-0.5 font-semibold text-ink transition duration-150 hover:bg-hover "
-            title="Switch project"
+            className="group flex items-center gap-1 rounded-md px-1.5 py-1 font-semibold text-ink transition duration-150 hover:bg-hover"
+            title={projects.length > 1 ? "Switch project" : undefined}
           >
-            <span className="truncate max-w-[140px] sm:max-w-[200px] block">
+            <span className="block max-w-[140px] truncate sm:max-w-[200px]">
               {project.name}
             </span>
             {projects.length > 1 && (
-              <span className="text-[9px] text-ink-muted group-hover:text-ink font-mono">
-                ▾
-              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-ink-muted transition-transform duration-150 group-hover:text-ink ${
+                  isProjectMenuOpen ? "rotate-180" : ""
+                }`}
+                aria-hidden="true"
+              />
             )}
           </button>
 
           {/* PROJECT SWITCHER DROPDOWN */}
           {isProjectMenuOpen && projects.length > 0 && (
-            <div className="absolute top-full left-0 mt-1 w-56 rounded-xl border border-line bg-card p-1.5 shadow-xl z-50 animate-in fade-in zoom-in-95 duration-100">
-              <div className="px-2.5 py-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted border-b border-line-soft">
-                Switch Project
+            <div className="absolute left-0 top-full z-50 mt-1 w-60 rounded-xl border border-line bg-card p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100">
+              <div className="border-b border-line-soft px-2.5 pb-1.5 pt-1 text-xs font-medium text-ink-muted">
+                Switch project
               </div>
-              <div className="mt-1 space-y-0.5 max-h-56 overflow-y-auto">
+              <div className="mt-1 max-h-56 space-y-0.5 overflow-y-auto">
                 {projects.map((p) => {
                   const isActive = p.id === project.id;
                   return (
@@ -131,15 +157,18 @@ export const Topbar: React.FC<TopbarProps> = ({
                         if (onSelectProject) onSelectProject(p);
                         setIsProjectMenuOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-xs transition duration-150 ${
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-sm transition duration-150 ${
                         isActive
-                          ? "bg-subtle font-semibold text-ink "
-                          : "text-ink-secondary hover:bg-hover hover:text-ink font-normal"
+                          ? "bg-subtle font-semibold text-ink"
+                          : "font-normal text-ink-secondary hover:bg-hover hover:text-ink"
                       }`}
                     >
                       <span className="truncate">{p.name}</span>
                       {isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0 ml-2" />
+                        <Check
+                          className="ml-2 h-4 w-4 shrink-0 text-accent"
+                          aria-hidden="true"
+                        />
                       )}
                     </button>
                   );
@@ -149,97 +178,82 @@ export const Topbar: React.FC<TopbarProps> = ({
           )}
         </div>
 
-        <span className="text-ink-muted/40 font-mono text-xs">/</span>
+        <span className="hidden text-ink-muted/50 sm:inline" aria-hidden="true">
+          /
+        </span>
 
         {/* WORK STREAM CONTEXT LABEL */}
-        <span className="text-xs font-medium text-ink-secondary ">
-          Work Stream
+        <span className="hidden text-sm font-medium text-ink-secondary sm:inline">
+          Work stream
         </span>
       </div>
 
       {/* RIGHT: THEME CONTROL & WORKSPACE ACTIONS */}
-      <div className="flex shrink-0 items-center gap-2.5">
-        {/* COMPACT THEME MODE CONTROL */}
+      <div className="flex shrink-0 items-center gap-1.5">
+        {/* THEME MODE: three icon buttons, the name is the tooltip and the accessible label */}
         <div
-          className="inline-flex items-center rounded-lg bg-subtle border border-line/50 p-0.5 font-sans text-[11px]"
+          className="inline-flex items-center rounded-lg bg-subtle p-0.5"
           role="radiogroup"
-          aria-label="Theme mode"
+          aria-label="Theme"
         >
-          <button
-            type="button"
-            onClick={() => setMode("AUTO")}
-            role="radio"
-            aria-checked={mode === "AUTO"}
-            title={`Auto mode (currently ${resolvedTheme})`}
-            className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
-              mode === "AUTO"
-                ? "bg-card text-ink font-semibold shadow-2xs"
-                : "text-ink-secondary hover:text-ink "
-            }`}
-          >
-            <span>Auto</span>
-            {mode === "AUTO" && (
-              <span className="h-1 w-1 rounded-full bg-current" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMode("LIGHT")}
-            role="radio"
-            aria-checked={mode === "LIGHT"}
-            title="Light mode"
-            className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
-              mode === "LIGHT"
-                ? "bg-card text-ink font-semibold shadow-2xs"
-                : "text-ink-secondary hover:text-ink "
-            }`}
-          >
-            <span>☀️</span>
-            <span className="hidden sm:inline">Light</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMode("DARK")}
-            role="radio"
-            aria-checked={mode === "DARK"}
-            title="Dark mode"
-            className={`flex items-center gap-1 rounded-md px-2 py-0.5 transition duration-150 ${
-              mode === "DARK"
-                ? "bg-card text-ink font-semibold shadow-2xs"
-                : "text-ink-secondary hover:text-ink "
-            }`}
-          >
-            <span>🌙</span>
-            <span className="hidden sm:inline">Dark</span>
-          </button>
+          {THEME_OPTIONS.map(({ mode: optionMode, label, icon: Icon }) => {
+            const selected = mode === optionMode;
+            return (
+              <button
+                key={optionMode}
+                type="button"
+                onClick={() => setMode(optionMode)}
+                role="radio"
+                aria-checked={selected}
+                aria-label={label}
+                title={
+                  optionMode === "AUTO"
+                    ? `Auto (follows your system, currently ${resolvedTheme})`
+                    : label
+                }
+                className={`inline-flex h-7 w-7 items-center justify-center rounded-md transition duration-150 ${
+                  selected
+                    ? "bg-card text-ink shadow-2xs"
+                    : "text-ink-muted hover:text-ink"
+                }`}
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </button>
+            );
+          })}
         </div>
 
-        <button
-          type="button"
-          onClick={onOpenMembers}
-          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs"
-        >
-          Members
+        <span className="mx-1 hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
+
+        <button type="button" onClick={onOpenMembers} className={ACTION_BUTTON}>
+          <Users className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden sm:inline">Members</span>
+          <span className="sr-only sm:hidden">Members</span>
         </button>
 
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs"
+          className={ACTION_BUTTON}
+          title="Switch workspace"
         >
-          Switch workspace
+          <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden lg:inline">Switch workspace</span>
+          <span className="sr-only lg:hidden">Switch workspace</span>
         </button>
 
         <button
           type="button"
           onClick={handleLogout}
           disabled={isLoggingOut}
-          aria-label="Log out"
-          className="rounded-lg border border-line bg-card px-3 py-1 text-xs font-medium text-ink transition duration-150 hover:border-line-strong hover:bg-hover hover:text-ink shadow-xs disabled:cursor-wait disabled:opacity-60"
+          className={ACTION_BUTTON}
+          title="Log out"
         >
-          {isLoggingOut ? "Logging out…" : "Log out"}
+          <LogOut className="h-4 w-4" aria-hidden="true" />
+          <span className="hidden lg:inline">
+            {isLoggingOut ? "Logging out…" : "Log out"}
+          </span>
+          <span className="sr-only lg:hidden">Log out</span>
         </button>
       </div>
     </header>

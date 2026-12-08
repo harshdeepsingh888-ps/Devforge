@@ -42,9 +42,17 @@ export default {
         // Dimmer behind modals. Carries its own alpha.
         scrim: "var(--c-scrim)",
       },
+      // Mercury-style in-between weights: nothing reads as bold. Inter and
+      // Instrument Sans are variable, so these values render as written.
+      fontWeight: {
+        normal: "400",
+        medium: "450",
+        semibold: "500",
+        bold: "540",
+      },
       fontFamily: {
         sans: [
-          "Geist",
+          "Inter",
           "ui-sans-serif",
           "system-ui",
           "-apple-system",
@@ -60,8 +68,8 @@ export default {
           "Consolas",
           "monospace",
         ],
-        // Page titles and the wordmark.
-        display: ['"Instrument Serif"', "Georgia", "serif"],
+        // Page titles and the wordmark, at weight 480 (see .font-display in index.css).
+        display: ['"Instrument Sans"', "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         xs: "0 1px 2px 0 rgba(0, 0, 0, 0.03)",

@@ -23,7 +23,7 @@ interface LandingProps {
  * parts that exist only in the API are labelled as such.
  */
 
-const DISPLAY = "font-display font-normal tracking-[-0.02em]";
+const DISPLAY = "font-display";
 
 /**
  * A real link that still navigates inside the app. Modified clicks (new tab,
@@ -386,7 +386,7 @@ const ScrollStatement: React.FC = () => {
     <section ref={boxRef} className="bg-page pb-[130px]">
       <div className="lp-wrap">
         <p
-          className={`${DISPLAY} max-w-[980px] text-[clamp(32px,4.6vw,60px)] leading-[1.14] text-ink`}
+          className={`${DISPLAY} max-w-[980px] text-[clamp(26px,3.6vw,46px)] leading-[1.14] text-ink`}
         >
           {words.map((word, index) => (
             <React.Fragment key={index}>
@@ -529,7 +529,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
 
             <div className="relative z-[3] max-w-[640px] pb-[100px] pt-14 sm:pb-[140px] sm:pt-24">
               <h1
-                className={`${DISPLAY} mb-[26px] text-[clamp(52px,7vw,92px)] leading-[0.98] [text-wrap:balance]`}
+                className={`${DISPLAY} mb-[26px] text-[clamp(40px,5.4vw,72px)] leading-[0.98] [text-wrap:balance]`}
               >
                 From ticket to deploy, on{" "}
                 <em className="text-[#BFE56E]">one thread</em>.
@@ -582,7 +582,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
         <div className="lp-wrap lp-rails">
           <Reveal className="mb-16 grid items-start gap-5 md:grid-cols-2 md:gap-0">
             <h2
-              className={`${DISPLAY} max-w-[520px] text-[clamp(38px,4.8vw,62px)] leading-[1.04] [text-wrap:balance] md:pr-10`}
+              className={`${DISPLAY} max-w-[520px] text-[clamp(30px,3.8vw,48px)] leading-[1.04] [text-wrap:balance] md:pr-10`}
             >
               Built for teams that need to know what happened, and{" "}
               <em>why</em>.
@@ -618,7 +618,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
         <div className="lp-wrap lp-rails">
           <Reveal className="mx-auto mb-16 max-w-[700px] text-center">
             <h2
-              className={`${DISPLAY} mb-4 text-[clamp(38px,4.6vw,58px)] leading-[1.04] [text-wrap:balance]`}
+              className={`${DISPLAY} mb-4 text-[clamp(30px,3.6vw,46px)] leading-[1.04] [text-wrap:balance]`}
             >
               Small, careful foundations
             </h2>
@@ -638,7 +638,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 }`}
               >
                 <b
-                  className={`${DISPLAY} block text-[68px] leading-none`}
+                  className={`${DISPLAY} block text-[54px] leading-none`}
                 >
                   {stat.value}
                   {stat.unit && (
@@ -661,7 +661,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
         <div className="lp-wrap">
           <Reveal className="relative overflow-hidden rounded-[26px] bg-[#13211B] px-[26px] py-12 text-[#F1F4EE] sm:rounded-[36px] sm:px-14 sm:pb-16 sm:pt-[70px]">
             <h2
-              className={`${DISPLAY} mb-3.5 max-w-[560px] text-[clamp(38px,4.6vw,58px)] leading-[1.04] [text-wrap:balance]`}
+              className={`${DISPLAY} mb-3.5 max-w-[560px] text-[clamp(30px,3.6vw,46px)] leading-[1.04] [text-wrap:balance]`}
             >
               One line from the first ticket to the{" "}
               <em className="text-[#BFE56E]">last deploy</em>.
@@ -697,7 +697,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                   />
                   <div>
                     <strong
-                      className={`${DISPLAY} mb-2 block text-[28px] leading-[1.1]`}
+                      className={`${DISPLAY} mb-2 block text-[24px] leading-[1.15]`}
                     >
                       {step.name}
                     </strong>
@@ -705,7 +705,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                       {step.text}
                     </p>
                     <span
-                      className={`inline-block rounded-lg border px-[9px] py-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] ${
+                      className={`inline-block rounded-lg border px-[9px] py-1 font-mono text-xs font-medium ${
                         step.live
                           ? "border-[#BFE56E] text-[#BFE56E]"
                           : "border-white/[0.28] text-[#9DB0A5]"
@@ -726,7 +726,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
         <div className="lp-wrap lp-rails">
           <Reveal className="mx-auto mb-10 max-w-[700px] text-center">
             <h2
-              className={`${DISPLAY} text-[clamp(38px,4.6vw,58px)] leading-[1.04]`}
+              className={`${DISPLAY} text-[clamp(30px,3.6vw,46px)] leading-[1.04]`}
             >
               Straight answers
             </h2>
@@ -739,7 +739,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 className="border-b border-[var(--lp-line)]"
               >
                 <summary
-                  className={`${DISPLAY} flex cursor-pointer items-center justify-between gap-5 py-6 text-[26px] leading-tight tracking-[-0.01em]`}
+                  className={`${DISPLAY} flex cursor-pointer items-center justify-between gap-5 py-6 text-[22px] leading-tight`}
                 >
                   {item.q}
                 </summary>
@@ -757,7 +757,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
         <div className="lp-wrap">
           <Reveal className="lp-grad rounded-[26px] px-6 py-[72px] text-center sm:rounded-[36px] sm:px-10 sm:py-[100px]">
             <h2
-              className={`${DISPLAY} mb-4 text-[clamp(42px,5.4vw,72px)] leading-none [text-wrap:balance]`}
+              className={`${DISPLAY} mb-4 text-[clamp(34px,4.2vw,56px)] leading-none [text-wrap:balance]`}
             >
               Start with a <em>workspace</em>.
             </h2>

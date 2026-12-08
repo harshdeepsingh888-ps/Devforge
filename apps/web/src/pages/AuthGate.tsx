@@ -93,7 +93,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           ) : (
             <Brand className="text-xl" />
           )}
-          <h1 className="pt-2 font-display text-4xl font-normal tracking-tight text-ink">
+          <h1 className="pt-2 font-display text-3xl text-ink">
             {mode === "login" ? "Sign in" : "Create account"}
           </h1>
 

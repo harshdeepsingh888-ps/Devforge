@@ -527,7 +527,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         {/* PROJECT HEADER & PROJECTION TABS */}
         <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-line pb-5">
           <div className="flex flex-wrap items-center gap-4 sm:gap-6 min-w-0">
-            <h1 className="min-w-0 truncate font-display text-3xl font-normal tracking-tight text-ink sm:text-5xl leading-none">
+            <h1 className="min-w-0 truncate font-display text-3xl text-ink sm:text-4xl leading-none">
               {project.name}
             </h1>
 

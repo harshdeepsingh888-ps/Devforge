@@ -196,7 +196,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
         <section className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
           <div>
             <Brand className="text-xl" />
-            <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
+            <h1 className="mt-3 font-display text-3xl text-ink">
               Create workspace
             </h1>
             <p className="mt-1 text-sm text-ink-muted">
@@ -265,7 +265,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
       <section className="w-full max-w-lg space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div>
           <Brand className="text-xl" />
-          <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
+          <h1 className="mt-3 font-display text-3xl text-ink">
             Select workspace
           </h1>
           <p className="mt-1 text-sm text-ink-muted">

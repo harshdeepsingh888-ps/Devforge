@@ -54,7 +54,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
           <span className="font-sans text-xs font-semibold text-ink-muted">
             Workspace: {workspace.name}
           </span>
-          <h1 className="mt-1 font-display text-4xl font-normal tracking-tight text-ink">
+          <h1 className="mt-1 font-display text-3xl text-ink">
             {activeProjects.length === 0 ? "Create project" : "Select project"}
           </h1>
           <p className="mt-1 text-sm text-ink-muted">

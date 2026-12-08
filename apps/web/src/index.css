@@ -36,7 +36,7 @@
   --c-selection-fg: 20 32 27;
 
   font-family:
-    Geist,
+    Inter,
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -50,35 +50,36 @@
   text-rendering: optimizeLegibility;
 }
 
-/* Dark: deep pine rather than black, with a light-green accent. */
+/* Dark: graphite with a faint blue cast (not black, not green), ivory text and the
+   brand mint as the one accent. Neutral surfaces keep the mint reading as colour. */
 [data-theme="dark"],
 .dark {
-  --c-page: 12 21 17;
-  --c-surface: 16 28 23;
-  --c-subtle: 21 36 30;
-  --c-card: 24 42 35;
-  --c-input: 18 32 26;
-  --c-hover: 30 51 43;
+  --c-page: 23 23 33;
+  --c-surface: 26 26 37;
+  --c-subtle: 39 39 53;
+  --c-card: 30 30 42;
+  --c-input: 26 26 37;
+  --c-hover: 44 44 60;
 
-  --c-line: 36 56 48;
-  --c-line-subtle: 28 46 39;
-  --c-line-soft: 28 46 39;
-  --c-line-strong: 58 82 72;
+  --c-line: 47 47 64;
+  --c-line-subtle: 38 38 52;
+  --c-line-soft: 38 38 52;
+  --c-line-strong: 78 78 98;
 
-  --c-ink: 237 242 238;
-  --c-ink-secondary: 165 181 172;
-  --c-ink-muted: 142 160 150;
+  --c-ink: 237 237 243;
+  --c-ink-secondary: 195 195 204;
+  --c-ink-muted: 154 154 168;
 
   --c-accent: 126 209 166;
   --c-accent-hover: 152 222 185;
-  --c-accent-fg: 8 36 26;
+  --c-accent-fg: 11 36 24;
   --c-focus: 126 209 166;
 
-  --c-scrim: rgb(6 12 9 / 0.8);
-  --c-scrollbar: rgb(48 70 61);
+  --c-scrim: rgb(8 8 14 / 0.8);
+  --c-scrollbar: rgb(62 62 82);
   --c-scrollbar-hover: rgb(126 209 166);
-  --c-selection: 45 90 71;
-  --c-selection-fg: 237 242 238;
+  --c-selection: 48 74 92;
+  --c-selection-fg: 237 237 243;
 }
 
 * {
@@ -174,3 +175,11 @@ button:disabled {
   color: #fda4af !important;
 }
 
+
+/* Titles and the wordmark: Instrument Sans at weight 480, a touch of positive
+   tracking. Declared after the utilities so it wins over font-normal and
+   tracking-tight on the headings that use font-display. */
+.font-display {
+  font-weight: 480;
+  letter-spacing: 0.005em;
+}

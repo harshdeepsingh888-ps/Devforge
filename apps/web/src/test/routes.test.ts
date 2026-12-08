@@ -26,6 +26,20 @@ test("@devforge/web: Routes — each address shape parses to its route", () => {
   });
 });
 
+test("@devforge/web: Routes — the account screens have their own addresses", () => {
+  assert.deepEqual(parseRoute("/sign-in"), { kind: "sign-in" });
+  assert.deepEqual(parseRoute("/register"), { kind: "register" });
+  assert.deepEqual(parseRoute("/sign-in/"), { kind: "sign-in" });
+
+  assert.equal(buildPath({ kind: "sign-in" }), "/sign-in");
+  assert.equal(buildPath({ kind: "register" }), "/register");
+
+  // Only these exact words: nothing nested, nothing close.
+  for (const pathname of ["/sign-in/x", "/signin", "/Sign-In", "/register/x", "/login"]) {
+    assert.deepEqual(parseRoute(pathname), NOT_FOUND, `"${pathname}" should be not-found`);
+  }
+});
+
 test("@devforge/web: Routes — real id formats (cuid and uuid) are accepted", () => {
   const cuid = "cmgx1k2l30000abcd1234efgh";
   const uuid = "3f2b8c1e-9a4d-4e7b-8c55-0d6f1a2b3c4d";
@@ -40,6 +54,8 @@ test("@devforge/web: Routes — real id formats (cuid and uuid) are accepted", (
 test("@devforge/web: Routes — build and parse round-trip", () => {
   const routes: AppRoute[] = [
     { kind: "home" },
+    { kind: "sign-in" },
+    { kind: "register" },
     { kind: "workspace", workspaceId: "ws_1" },
     { kind: "project", workspaceId: "ws_1", projectId: "pr-2" },
     { kind: "work-item", workspaceId: "ws_1", projectId: "pr-2", itemId: "IT3" },

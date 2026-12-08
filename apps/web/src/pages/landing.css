@@ -1,0 +1,224 @@
+/*
+ * Styles for the landing page that Tailwind utilities do not express well:
+ * the side rails, the hero stream, scroll reveals and the FAQ markers.
+ * Everything is prefixed lp- so nothing leaks into the app. Colours that
+ * belong to the page (not the theme) are the fixed "night" pine values; the
+ * rest come from the same tokens as the app, so dark mode follows for free.
+ */
+
+.lp {
+  --lp-night: #0e1814;
+  --lp-night-2: #13211b;
+  --lp-on-night: #f1f4ee;
+  --lp-on-night-2: #9db0a5;
+  --lp-lime: #bfe56e;
+  --lp-line: rgb(var(--c-ink) / 0.12);
+  --lp-grad: linear-gradient(
+    115deg,
+    #daebdc 0%,
+    #eaf0d6 30%,
+    #f5ecd8 62%,
+    #f4e2d2 100%
+  );
+  scroll-behavior: smooth;
+}
+
+.dark .lp {
+  --lp-line: rgb(var(--c-ink) / 0.14);
+  --lp-grad: linear-gradient(
+    115deg,
+    #12251c 0%,
+    #172a20 32%,
+    #1d2a1f 64%,
+    #26291f 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp {
+    scroll-behavior: auto;
+  }
+}
+
+.lp-grad {
+  background: var(--lp-grad);
+}
+
+.lp-wrap {
+  position: relative;
+  margin: 0 auto;
+  max-width: 1200px;
+  padding: 0 40px;
+}
+
+@media (max-width: 720px) {
+  .lp-wrap {
+    padding: 0 22px;
+  }
+}
+
+/* Thin vertical rules down both sides of the content column. */
+.lp-rails::before,
+.lp-rails::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--lp-line);
+}
+.lp-rails::before {
+  left: 0;
+}
+.lp-rails::after {
+  right: 0;
+}
+.lp-night .lp-rails::before,
+.lp-night .lp-rails::after {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* Focus rings: the theme's focus colour on the page, lime on the dark hero
+   (lime would be invisible on the ivory sections). */
+:where(.lp) :focus-visible {
+  outline: 2px solid rgb(var(--c-focus));
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.lp-night :focus-visible {
+  outline-color: var(--lp-lime);
+}
+
+/* Hero stream: work items drifting up a diagonal, sharp at the top right and
+   soft and dim far away. Sizes are in px scaled by --k so small screens
+   shrink them; positions are percentages of the stream's own box. */
+.lp-stream {
+  --k: 1;
+  position: absolute;
+  inset: -84px -40px 0 -40px;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  .lp-stream {
+    --k: 0.8;
+  }
+}
+.lp-stream::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--lp-night) 0,
+      var(--lp-night) 24%,
+      rgb(14 24 20 / 0.82) 42%,
+      rgb(14 24 20 / 0) 70%
+    ),
+    linear-gradient(0deg, var(--lp-night) 0, rgb(14 24 20 / 0) 22%);
+}
+@media (max-width: 980px) {
+  .lp-stream::after {
+    background:
+      linear-gradient(
+        90deg,
+        rgb(14 24 20 / 0.92) 0,
+        rgb(14 24 20 / 0.7) 60%,
+        rgb(14 24 20 / 0.45) 100%
+      ),
+      linear-gradient(0deg, var(--lp-night) 0, rgb(14 24 20 / 0) 22%);
+  }
+}
+.lp-sc {
+  position: absolute;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 0.55em;
+  background: #1b2a23;
+  padding: 0.7em 0.8em;
+  line-height: 1.3;
+  color: #dde3de;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+}
+.lp-sc small {
+  display: block;
+  margin-bottom: 0.45em;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 0.78em;
+  letter-spacing: 0.04em;
+  color: #8b968f;
+}
+.lp-sc i {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.5em;
+  border-radius: 2px;
+  vertical-align: 0.02em;
+}
+
+/* Scroll reveal. Content is visible without JavaScript or with reduced
+   motion; the class is only added by the script that also reveals it. */
+.lp-rv-ready {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-rv-ready.lp-in {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-rv-ready {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* The statement that lights up word by word as it scrolls into view. */
+.lp-w {
+  opacity: 0.2;
+  transition: opacity 0.5s;
+}
+.lp-w.lp-on {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-w {
+    opacity: 1;
+    transition: none;
+  }
+}
+
+/* FAQ markers. */
+.lp-faq summary {
+  list-style: none;
+}
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+.lp-faq summary::after {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background:
+    linear-gradient(rgb(var(--c-ink-secondary)), rgb(var(--c-ink-secondary)))
+      center / 100% 1px no-repeat,
+    linear-gradient(rgb(var(--c-ink-secondary)), rgb(var(--c-ink-secondary)))
+      center / 1px 100% no-repeat;
+  transition: transform 0.3s;
+}
+.lp-faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+/* Roadmap thread: the line sits behind the dots on wide screens only. */
+@media (max-width: 720px) {
+  .lp-thread-line {
+    display: none;
+  }
+}

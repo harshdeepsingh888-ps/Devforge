@@ -49,6 +49,12 @@ export function resolveView<
     return { view: "home" };
   }
 
+  // The account screens are for people who are not signed in. Someone who
+  // is, and lands on one (signing in from it, an old bookmark), goes home.
+  if (route.kind === "sign-in" || route.kind === "register") {
+    return { view: "redirect", to: { kind: "home" } };
+  }
+
   if (route.kind === "not-found") {
     return { view: "not-found", reason: "address" };
   }

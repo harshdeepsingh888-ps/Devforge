@@ -24,6 +24,7 @@ import { useRoute } from "./hooks/useRoute";
 
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
+import { Landing } from "./pages/Landing";
 import { ProjectGate } from "./pages/ProjectGate";
 import { RouteNotFound } from "./pages/RouteNotFound";
 import { WorkStream } from "./pages/WorkStream";
@@ -364,8 +365,12 @@ export const App: React.FC = () => {
     projectsLoadedFor,
   });
 
+  // Only for a signed-in user: the resolver knows nothing about sign-in, and
+  // a visitor who is signed out must be able to stay on /sign-in and /register.
   const redirectPath =
-    decision.view === "redirect" ? buildPath(decision.to) : null;
+    isAuthenticated && decision.view === "redirect"
+      ? buildPath(decision.to)
+      : null;
 
   useEffect(() => {
     if (redirectPath) {
@@ -687,12 +692,36 @@ export const App: React.FC = () => {
   /*
    * GATE 0 — AUTHENTICATION
    *
-   * The address is left alone: after signing in, the user lands on the
-   * address they came for.
+   * Signed out, the bare address "/" is the landing page, unless an invite
+   * link is waiting: someone who followed one needs the account screen, not
+   * a sales page.
+   *
+   * Every other address is left alone and shows the account screen, so after
+   * signing in the user lands on the address they came for. "/sign-in" and
+   * "/register" are the account screen's own addresses; signing in from
+   * either goes home (see resolveView).
    */
   if (!isAuthenticated) {
+    if (route.kind === "home" && !pendingInvitationToken) {
+      return (
+        <Landing
+          onSignIn={() => navigate({ kind: "sign-in" })}
+          onRegister={() => navigate({ kind: "register" })}
+        />
+      );
+    }
+
+    const onAccountScreen =
+      route.kind === "sign-in" || route.kind === "register";
+
     return (
       <AuthGate
+        initialMode={route.kind === "register" ? "register" : "login"}
+        onBack={
+          onAccountScreen
+            ? () => navigate({ kind: "home" })
+            : undefined
+        }
         onAuthenticated={
           handleAuthenticated
         }

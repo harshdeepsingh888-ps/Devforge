@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Brand } from "../components/Brand";
 import { api } from "../api/api";
 import { extractInvitationToken } from "../services/invitations";
@@ -83,7 +84,7 @@ const JoinByInvitation: React.FC<{
 
   return (
     <div className="border-t border-line pt-6">
-      <h2 className="text-xs font-semibold text-ink font-mono uppercase tracking-wider">
+      <h2 className="text-xs font-semibold text-ink font-sans">
         Join by invitation
       </h2>
 
@@ -132,7 +133,7 @@ const JoinByInvitation: React.FC<{
             <div className="truncate text-sm font-semibold text-ink">
               {preview.workspace.name}
             </div>
-            <div className="text-[11px] text-ink-muted">
+            <div className="text-xs text-ink-muted">
               Join as {preview.role} · invitation for {preview.email}
             </div>
           </div>
@@ -196,9 +197,9 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
           <div>
             <Brand className="text-xl" />
             <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
-              Create Workspace
+              Create workspace
             </h1>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-sm text-ink-muted">
               Create your first workspace to start using DevForge.
             </p>
           </div>
@@ -207,7 +208,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
             <div>
               <label
                 htmlFor="workspace-name"
-                className="block text-[10px] font-mono font-semibold uppercase tracking-wider text-ink-muted"
+                className="block text-xs font-sans font-semibold text-ink-muted"
               >
                 Workspace name *
               </label>
@@ -243,7 +244,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               disabled={isSubmitting || !name.trim()}
               className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {isSubmitting ? "Creating..." : "Create Workspace"}
+              {isSubmitting ? "Creating…" : "Create workspace"}
             </button>
           </form>
 
@@ -265,9 +266,9 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
         <div>
           <Brand className="text-xl" />
           <h1 className="mt-3 font-display text-4xl font-normal tracking-tight text-ink">
-            Select Workspace
+            Select workspace
           </h1>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-sm text-ink-muted">
             Choose the workspace you want to open.
           </p>
         </div>
@@ -283,13 +284,13 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               <span className="font-semibold text-sm text-ink">
                 {workspace.name}
               </span>
-              <span className="font-mono text-xs text-ink-muted">Open &rarr;</span>
+              <span className="inline-flex items-center gap-1 text-xs text-ink-muted">Open<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
             </button>
           ))}
         </div>
 
         <div className="border-t border-line pt-6">
-          <h2 className="text-xs font-semibold text-ink font-mono uppercase tracking-wider">
+          <h2 className="text-xs font-semibold text-ink font-sans">
             Create another workspace
           </h2>
 
@@ -321,7 +322,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
               disabled={isSubmitting || !name.trim()}
               className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
             >
-              {isSubmitting ? "Creating..." : "Create Workspace"}
+              {isSubmitting ? "Creating…" : "Create workspace"}
             </button>
           </form>
         </div>

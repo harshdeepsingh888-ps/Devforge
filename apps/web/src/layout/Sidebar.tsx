@@ -1,4 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
+import {
+  Archive,
+  ArchiveRestore,
+  ChevronRight,
+  KanbanSquare,
+  MoreHorizontal,
+  Pin,
+  PinOff,
+  Plus,
+  Trash2,
+  ArrowLeftRight,
+} from "lucide-react";
 import { Brand } from "../components/Brand";
 import { api } from "../api/api";
 import type { Project, Workspace } from "../types/api.types";
@@ -15,6 +27,11 @@ interface SidebarProps {
 }
 
 const PINNED_STORAGE_KEY_PREFIX = "devforge_pinned_";
+
+const MENU_ITEM =
+  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition duration-150 hover:bg-hover active:bg-subtle";
+const MENU_ITEM_DANGER =
+  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-rose-600 transition duration-150 hover:bg-rose-50 hover:text-rose-700 active:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300";
 
 function getStoredPinnedIds(workspaceId: string): string[] {
   try {
@@ -225,67 +242,57 @@ export const Sidebar: React.FC<SidebarProps> = ({
   ];
 
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line bg-surface text-xs font-sans select-none">
+    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line bg-surface text-sm font-sans select-none">
       {/* BRAND & ACTIVE WORKSPACE */}
-      <div className="border-b border-line p-4 bg-card shrink-0">
-        <div className="flex items-center justify-between">
-          <Brand className="text-xl" />
-          <span className="text-[10px] font-sans font-normal text-ink-muted tracking-wide">
-            Control Plane
-          </span>
-        </div>
+      <div className="shrink-0 border-b border-line bg-card p-4">
+        <Brand className="text-xl" />
 
         <div className="mt-3 flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <span className="block text-[9px] font-sans font-medium uppercase tracking-widest text-ink-muted ">
-              Workspace
-            </span>
-            <span className="truncate font-bold text-ink text-xs block">
+            <span className="block text-xs text-ink-muted">Workspace</span>
+            <span className="block truncate text-sm font-semibold text-ink">
               {workspace.name}
             </span>
           </div>
           <button
             type="button"
             onClick={onSwitchWorkspace}
-            className="shrink-0 font-sans text-[11px] font-medium text-ink-secondary transition duration-150 hover:text-ink hover:underline underline-offset-2"
-            title="Switch Workspace"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
+            title="Switch workspace"
+            aria-label="Switch workspace"
           >
-            Switch
+            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </div>
 
       {/* CORE NAVIGATION */}
-      <div className="p-3 border-b border-line space-y-1 shrink-0">
-        <span className="px-1 text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted block mb-1">
-          Navigation
-        </span>
-
-        <div className="flex items-center justify-between rounded-lg bg-subtle px-2.5 py-1.5 font-semibold text-ink transition duration-150">
-          <div className="flex items-center gap-2">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent " />
-            <span className="text-xs font-sans">Work Stream</span>
-          </div>
+      <nav aria-label="Main" className="shrink-0 space-y-0.5 border-b border-line p-3">
+        <div
+          aria-current="page"
+          className="flex items-center gap-2 rounded-lg bg-subtle px-2.5 py-2 text-sm font-semibold text-ink"
+        >
+          <KanbanSquare className="h-4 w-4 text-accent" aria-hidden="true" />
+          Work stream
         </div>
-      </div>
+      </nav>
 
       {/* PROJECTS SECTION */}
       <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
         <div>
-          <div className="mb-2 flex items-center justify-between px-1">
-            <span className="text-[10px] font-sans font-medium uppercase tracking-wider text-ink-muted">
-              Projects
-            </span>
+          <div className="mb-1.5 flex items-center justify-between px-1">
+            <span className="text-xs font-medium text-ink-muted">Projects</span>
             <button
               type="button"
               onClick={() => {
                 setCreateError(null);
                 setIsCreatingProject((prev) => !prev);
               }}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-line bg-card text-ink transition duration-150 hover:border-line-strong hover:bg-hover shadow-xs text-xs font-semibold"
-              title="Create Project"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
+              title="Create project"
+              aria-label="Create project"
             >
-              +
+              <Plus className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
 
@@ -303,12 +310,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   setNewProjectName(e.target.value);
                   if (createError) setCreateError(null);
                 }}
-                placeholder="Project name..."
+                placeholder="Project name"
+                aria-label="Project name"
                 disabled={isSubmitting}
-                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none focus:border-focus focus:bg-input font-sans transition duration-150"
+                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted outline-none focus:border-focus focus:bg-input font-sans transition duration-150"
               />
               {createError && (
-                <p className="text-[10px] font-medium text-rose-700">
+                <p className="text-xs font-medium text-rose-700 dark:text-rose-400">
                   {createError}
                 </p>
               )}
@@ -321,16 +329,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     setCreateError(null);
                   }}
                   disabled={isSubmitting}
-                  className="px-2 py-1 text-[11px] font-medium text-ink-secondary hover:text-ink transition duration-150"
+                  className="rounded-lg px-2.5 py-1 text-xs font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || !newProjectName.trim()}
-                  className="rounded-lg bg-accent px-3.5 py-1 text-[11px] font-semibold text-accent-fg shadow-xs hover:bg-accent-hover disabled:opacity-40 transition duration-150"
+                  className="rounded-lg bg-accent px-3.5 py-1 text-xs font-semibold text-accent-fg transition duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-40"
                 >
-                  {isSubmitting ? "Creating..." : "Create"}
+                  {isSubmitting ? "Creating…" : "Create"}
                 </button>
               </div>
             </form>
@@ -339,14 +347,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {/* ACTIVE PROJECT LIST */}
           {activeProjects.length === 0 ? (
             <div className="px-1 py-4 text-center">
-              <p className="text-xs text-ink-secondary">No active projects</p>
+              <p className="text-sm text-ink-secondary">No active projects</p>
               <button
                 type="button"
                 onClick={() => {
                   setCreateError(null);
                   setIsCreatingProject(true);
                 }}
-                className="mt-2 text-xs font-semibold text-ink underline underline-offset-4 hover:text-ink transition duration-150"
+                className="mt-2 text-sm font-semibold text-ink underline underline-offset-4 transition duration-150 hover:text-accent"
               >
                 Create project
               </button>
@@ -362,83 +370,78 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <div
                     key={project.id}
                     className={[
-                      "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition duration-150",
+                      "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition duration-150",
                       isActive
-                        ? "bg-subtle font-semibold text-ink "
-                        : "text-ink-secondary hover:bg-hover/40 hover:text-ink font-normal",
+                        ? "bg-subtle font-semibold text-ink"
+                        : "text-ink-secondary hover:bg-hover hover:text-ink font-normal",
                     ].join(" ")}
                   >
                     {/* PROJECT CLICK TARGET */}
                     <button
                       type="button"
                       onClick={() => onSelectProject(project)}
-                      className="flex flex-1 min-w-0 items-center gap-1.5 text-left py-0.5"
+                      aria-current={isActive ? "page" : undefined}
+                      className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
                     >
-                      {/* PIN ICON */}
                       {isPinned && (
-                        <span
-                          className="shrink-0 text-[10px] text-ink-muted font-mono"
-                          title="Pinned project"
-                        >
-                          📌
-                        </span>
+                        <Pin
+                          className="h-3 w-3 shrink-0 text-ink-muted"
+                          aria-label="Pinned"
+                        />
                       )}
                       <span className="block truncate font-sans">
                         {project.name}
                       </span>
                     </button>
 
-                    {/* ACTIONS & ACTIVE INDICATOR */}
-                    <div className="flex shrink-0 items-center gap-1 ml-1.5">
-                      {isActive && (
-                        <span className="h-1.5 w-1.5 rounded-full bg-accent shrink-0" />
-                      )}
-
-                      {/* ACTION MENU TRIGGER */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpenMenuProjectId((prev) =>
-                            prev === project.id ? null : project.id,
-                          );
-                        }}
-                        aria-label={`Actions for ${project.name}`}
-                        className={[
-                          "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-ink-muted transition hover:bg-line/50 hover:text-ink",
-                          isMenuOpen
-                            ? "opacity-100 bg-line/50 text-ink"
-                            : "opacity-0 group-hover:opacity-100 focus:opacity-100",
-                        ].join(" ")}
-                        title="Project actions"
-                      >
-                        ···
-                      </button>
-                    </div>
+                    {/* ACTION MENU TRIGGER */}
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setOpenMenuProjectId((prev) =>
+                          prev === project.id ? null : project.id,
+                        );
+                      }}
+                      aria-label={`Actions for ${project.name}`}
+                      aria-haspopup="true"
+                      aria-expanded={isMenuOpen}
+                      className={[
+                        "ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-line/50 hover:text-ink",
+                        isMenuOpen
+                          ? "bg-line/50 text-ink opacity-100"
+                          : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
+                      ].join(" ")}
+                      title="Project actions"
+                    >
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    </button>
 
                     {/* PROJECT ACTION DROPDOWN */}
                     {isMenuOpen && (
                       <div
                         ref={menuRef}
-                        className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-line bg-card p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
+                        className="absolute right-0 top-full z-50 mt-1 w-48 rounded-xl border border-line bg-card p-1.5 font-sans text-sm shadow-xl animate-in fade-in zoom-in-95 duration-100"
                       >
                         <button
                           type="button"
                           onClick={(e) => handleTogglePin(project.id, e)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
+                          className={MENU_ITEM}
                         >
-                          <span className="text-[11px]">
-                            {isPinned ? "✕" : "📌"}
-                          </span>
+                          {isPinned ? (
+                            <PinOff className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                          ) : (
+                            <Pin className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+                          )}
                           <span>{isPinned ? "Unpin project" : "Pin project"}</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={(e) => handleArchiveProject(project, e)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
+                          className={MENU_ITEM}
                         >
-                          <span className="text-[11px]">📦</span>
+                          <Archive className="h-4 w-4 text-ink-muted" aria-hidden="true" />
                           <span>Archive project</span>
                         </button>
 
@@ -447,10 +450,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleOpenDeleteModal(project, e)}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-rose-600 font-medium transition hover:bg-rose-50 hover:text-rose-700"
+                          className={MENU_ITEM_DANGER}
                         >
-                          <span className="text-[11px]">🗑</span>
-                          <span>Delete project...</span>
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                          <span>Delete project…</span>
                         </button>
                       </div>
                     )}
@@ -467,15 +470,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <button
               type="button"
               onClick={() => setIsArchivedExpanded((prev) => !prev)}
-              className="flex w-full items-center justify-between px-1 py-1 text-[10px] font-mono font-bold uppercase tracking-wider text-ink-muted hover:text-ink transition"
+              aria-expanded={isArchivedExpanded}
+              className="flex w-full items-center justify-between rounded-md px-1 py-1 text-xs font-medium text-ink-muted transition duration-150 hover:text-ink"
             >
-              <div className="flex items-center gap-1.5">
-                <span className="text-[9px]">
-                  {isArchivedExpanded ? "▼" : "▶"}
-                </span>
+              <div className="flex items-center gap-1">
+                <ChevronRight
+                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                    isArchivedExpanded ? "rotate-90" : ""
+                  }`}
+                  aria-hidden="true"
+                />
                 <span>Archived</span>
               </div>
-              <span className="rounded-full bg-subtle px-1.5 py-0.5 text-[9px] font-mono font-bold text-ink-secondary border border-line">
+              <span className="text-xs tabular-nums text-ink-muted">
                 {archivedProjects.length}
               </span>
             </button>
@@ -490,65 +497,58 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div
                       key={project.id}
                       className={[
-                        "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-xs transition duration-150",
+                        "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition duration-150",
                         isActive
                           ? "bg-subtle font-semibold text-ink"
-                          : "text-ink-muted hover:bg-hover/50 hover:text-ink font-normal",
+                          : "text-ink-muted hover:bg-hover hover:text-ink font-normal",
                       ].join(" ")}
                     >
                       <button
                         type="button"
                         onClick={() => onSelectProject(project)}
-                        className="flex flex-1 min-w-0 items-center gap-1.5 text-left py-0.5"
+                        aria-current={isActive ? "page" : undefined}
+                        className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
                       >
                         <span className="block truncate font-sans">
                           {project.name}
                         </span>
-                        <span className="shrink-0 rounded bg-subtle px-1.5 py-0.5 text-[8px] font-mono font-semibold text-ink-muted uppercase">
-                          Archived
-                        </span>
                       </button>
 
-                      {/* ACTIONS & ACTIVE INDICATOR */}
-                      <div className="flex shrink-0 items-center gap-1 ml-1.5">
-                        {isActive && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-ink-muted shrink-0" />
-                        )}
-
-                        {/* ACTION MENU TRIGGER */}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setOpenMenuProjectId((prev) =>
-                              prev === project.id ? null : project.id,
-                            );
-                          }}
-                          aria-label={`Actions for ${project.name}`}
-                          className={[
-                            "inline-flex h-5 w-5 items-center justify-center rounded-md text-[11px] font-mono text-ink-muted transition hover:bg-line/50 hover:text-ink",
-                            isMenuOpen
-                              ? "opacity-100 bg-line/50 text-ink"
-                              : "opacity-0 group-hover:opacity-100 focus:opacity-100",
-                          ].join(" ")}
-                          title="Project actions"
-                        >
-                          ···
-                        </button>
-                      </div>
+                      {/* ACTION MENU TRIGGER */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setOpenMenuProjectId((prev) =>
+                            prev === project.id ? null : project.id,
+                          );
+                        }}
+                        aria-label={`Actions for ${project.name}`}
+                        aria-haspopup="true"
+                        aria-expanded={isMenuOpen}
+                        className={[
+                          "ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-line/50 hover:text-ink",
+                          isMenuOpen
+                            ? "bg-line/50 text-ink opacity-100"
+                            : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
+                        ].join(" ")}
+                        title="Project actions"
+                      >
+                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                      </button>
 
                       {/* ARCHIVED PROJECT ACTION DROPDOWN */}
                       {isMenuOpen && (
                         <div
                           ref={menuRef}
-                          className="absolute right-0 top-full mt-1 z-50 w-44 rounded-xl border border-line bg-card p-1.5 shadow-xl font-sans text-xs animate-in fade-in zoom-in-95 duration-100"
+                          className="absolute right-0 top-full z-50 mt-1 w-48 rounded-xl border border-line bg-card p-1.5 font-sans text-sm shadow-xl animate-in fade-in zoom-in-95 duration-100"
                         >
                           <button
                             type="button"
                             onClick={(e) => handleRestoreProject(project, e)}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-ink font-medium transition hover:bg-hover"
+                            className={MENU_ITEM}
                           >
-                            <span className="text-[11px]">↩</span>
+                            <ArchiveRestore className="h-4 w-4 text-ink-muted" aria-hidden="true" />
                             <span>Restore project</span>
                           </button>
 
@@ -557,10 +557,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <button
                             type="button"
                             onClick={(e) => handleOpenDeleteModal(project, e)}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs text-rose-600 font-medium transition hover:bg-rose-50 hover:text-rose-700"
+                            className={MENU_ITEM_DANGER}
                           >
-                            <span className="text-[11px]">🗑</span>
-                            <span>Delete project...</span>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            <span>Delete project…</span>
                           </button>
                         </div>
                       )}
@@ -573,60 +573,61 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* FOOTER */}
-      <div className="border-t border-line p-3.5 bg-card font-mono text-[10px] text-ink-muted flex items-center justify-between shrink-0">
-        <span>DevForge Control Plane</span>
-        <span>v0.1</span>
-      </div>
-
       {/* DESTRUCTIVE DELETION CONFIRMATION MODAL */}
       {projectToDelete && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-xs p-4">
-          <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-project-title"
+            className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+          >
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-rose-100 text-rose-700 text-lg">
-                🗑
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400">
+                <Trash2 className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-sans font-bold text-ink text-sm">
-                  Delete Project
+                <h3
+                  id="delete-project-title"
+                  className="font-sans text-base font-semibold text-ink"
+                >
+                  Delete project
                 </h3>
-                <p className="font-sans text-xs text-ink-secondary">
-                  Permanent, destructive action
+                <p className="font-sans text-sm text-ink-secondary">
+                  This cannot be undone.
                 </p>
               </div>
             </div>
 
-            <div className="space-y-3 text-xs text-ink font-sans">
+            <div className="space-y-3 font-sans text-sm text-ink">
               <p>
-                Are you sure you want to permanently delete{" "}
+                Permanently delete{" "}
                 <strong className="font-semibold text-ink">
                   {projectToDelete.name}
                 </strong>
                 ?
               </p>
 
-              <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-rose-900 text-[11px] leading-relaxed">
-                <strong>Warning:</strong> All work items, workflows, technical
-                specifications, and pipelines associated with this project will
-                be permanently deleted. This action cannot be undone.
+              <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs leading-relaxed text-rose-900 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-200">
+                All work items, workflows, technical specifications and
+                pipelines in this project will be deleted with it.
               </div>
 
               {deleteError && (
-                <div className="rounded-lg border border-rose-300 bg-rose-100 p-2.5 text-rose-800 text-[11px] font-medium">
+                <div className="rounded-lg border border-rose-300 bg-rose-100 p-2.5 text-xs font-medium text-rose-800 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
                   {deleteError}
                 </div>
               )}
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-line">
+            <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
               <button
                 type="button"
                 onClick={() => {
                   if (!isDeleting) setProjectToDelete(null);
                 }}
                 disabled={isDeleting}
-                className="rounded-full border border-line bg-card px-4 py-1.5 font-medium text-ink-secondary transition hover:bg-hover hover:text-ink disabled:opacity-50 text-xs"
+                className="rounded-full border border-line bg-card px-4 py-1.5 text-sm font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -634,9 +635,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 onClick={handleConfirmDelete}
                 disabled={isDeleting}
-                className="rounded-full bg-rose-600 px-4 py-1.5 font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50 text-xs"
+                className="rounded-full bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white transition duration-150 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50"
               >
-                {isDeleting ? "Deleting..." : "Delete Project"}
+                {isDeleting ? "Deleting…" : "Delete project"}
               </button>
             </div>
           </div>

@@ -116,6 +116,25 @@ button:disabled {
   cursor: not-allowed;
 }
 
+/* Keyboard focus. One visible ring for anything focusable, shown only for
+   keyboard users (not on mouse click). :where() keeps this at zero specificity,
+   so a field that draws its own focus border (outline-none) still wins. */
+:where(a, button, summary, select, input, textarea, [role="button"], [tabindex]):focus-visible {
+  outline: 2px solid rgb(var(--c-focus));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 ::selection {
   background: rgb(var(--c-selection));
   color: rgb(var(--c-selection-fg));

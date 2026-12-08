@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { api } from "../api/api";
 import type { Project, Workspace } from "../types/api.types";
 
@@ -50,16 +51,16 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
     <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
       <section className="w-full max-w-lg space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
         <div>
-          <span className="font-mono text-[10px] font-semibold text-ink-muted uppercase tracking-wider">
+          <span className="font-sans text-xs font-semibold text-ink-muted">
             Workspace: {workspace.name}
           </span>
           <h1 className="mt-1 font-display text-4xl font-normal tracking-tight text-ink">
-            {activeProjects.length === 0 ? "Create Project" : "Select Project"}
+            {activeProjects.length === 0 ? "Create project" : "Select project"}
           </h1>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-sm text-ink-muted">
             {activeProjects.length === 0
               ? "Projects organize engineering work inside this workspace."
-              : "Select a project to open its Work Stream."}
+              : "Select a project to open its work stream."}
           </p>
         </div>
 
@@ -75,7 +76,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
                 <span className="font-semibold text-sm text-ink">
                   {project.name}
                 </span>
-                <span className="font-mono text-xs text-ink-muted">Open &rarr;</span>
+                <span className="inline-flex items-center gap-1 text-xs text-ink-muted">Open<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
               </button>
             ))}
           </div>
@@ -85,7 +86,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
           <div>
             <label
               htmlFor="project-name"
-              className="block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted"
+              className="block font-sans text-xs font-semibold text-ink-muted"
             >
               {activeProjects.length === 0 ? "Project name *" : "Create another project"}
             </label>
@@ -121,7 +122,7 @@ export const ProjectGate: React.FC<ProjectGateProps> = ({
             disabled={isSubmitting || !name.trim()}
             className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {isSubmitting ? "Creating..." : "Create Project"}
+            {isSubmitting ? "Creating…" : "Create project"}
           </button>
         </form>
       </section>

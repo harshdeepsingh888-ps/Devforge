@@ -94,7 +94,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             <Brand className="text-xl" />
           )}
           <h1 className="pt-2 font-display text-4xl font-normal tracking-tight text-ink">
-            {mode === "login" ? "Sign In" : "Create Account"}
+            {mode === "login" ? "Sign in" : "Create account"}
           </h1>
 
           <p className="text-xs text-ink-muted">
@@ -114,7 +114,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 : "text-ink-muted hover:text-ink"
             }`}
           >
-            Sign In
+            Sign in
           </button>
 
           <button
@@ -142,7 +142,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         >
           {mode === "register" && (
             <div>
-              <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+              <label className="mb-1 block font-sans text-xs font-semibold text-ink-muted">
                 Display Name
               </label>
 
@@ -161,7 +161,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           )}
 
           <div>
-            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            <label className="mb-1 block font-sans text-xs font-semibold text-ink-muted">
               Email
             </label>
 
@@ -178,7 +178,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
           </div>
 
           <div>
-            <label className="mb-1 block font-mono text-[10px] font-semibold uppercase tracking-wider text-ink-muted">
+            <label className="mb-1 block font-sans text-xs font-semibold text-ink-muted">
               Password
             </label>
 
@@ -208,10 +208,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:opacity-40"
           >
             {isSubmitting
-              ? "Please wait..."
+              ? "Please wait…"
               : mode === "login"
-                ? "Sign In"
-                : "Create Account"}
+                ? "Sign in"
+                : "Create account"}
           </button>
         </form>
       </div>

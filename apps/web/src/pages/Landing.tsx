@@ -705,7 +705,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                       {step.text}
                     </p>
                     <span
-                      className={`inline-block rounded-lg border px-[9px] py-1 font-mono text-[11px] font-medium uppercase tracking-[0.06em] ${
+                      className={`inline-block rounded-lg border px-[9px] py-1 font-mono text-xs font-medium ${
                         step.live
                           ? "border-[#BFE56E] text-[#BFE56E]"
                           : "border-white/[0.28] text-[#9DB0A5]"

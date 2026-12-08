@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from "react";
+import { ArrowRight, Trash2, X } from "lucide-react";
 import { api } from "../../api/api";
+import { Avatar } from "../ui/Avatar";
+import { TypeMark } from "../ui/WorkItemMarks";
 import {
   describeHistoryAction,
   formatWhen,
@@ -501,23 +504,16 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     <aside className="flex h-full w-full flex-col border-l border-line bg-card font-sans text-xs text-ink select-none">
       {/* HEADER BAR */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-card px-5">
-        <div className="flex items-center gap-2.5">
-          <span className="rounded-md border border-line bg-subtle px-2 py-0.5 text-[10px] font-mono font-bold text-ink uppercase tracking-wider">
-            {item.type || "TASK"}
-          </span>
-
-          <span className="text-[9px] font-sans font-semibold tracking-widest text-ink-muted uppercase">
-            INSPECTOR
-          </span>
-        </div>
+        <TypeMark type={item.type} className="text-sm" />
 
         <button
           type="button"
           onClick={onClose}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-lg leading-none text-ink-muted hover:bg-hover hover:text-ink transition duration-150"
-          title="Close Inspector (Esc)"
+          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
+          title="Close (Esc)"
+          aria-label="Close details"
         >
-          &times;
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
 
@@ -534,7 +530,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3.5">
           {/* TITLE FIELD */}
           <div>
-            <label className="mb-1 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-muted">
+            <label className="mb-1 block text-xs font-sans font-bold text-ink-muted">
               Title
             </label>
             <input
@@ -552,7 +548,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
           {/* DESCRIPTION FIELD */}
           <div>
-            <label className="mb-1 block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-muted">
+            <label className="mb-1 block text-xs font-sans font-bold text-ink-muted">
               Description
             </label>
             <textarea
@@ -560,7 +556,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               onBlur={handleSaveDescription}
-              placeholder="No description provided. Click to add details..."
+              placeholder="No description provided. Click to add details…"
               disabled={isSavingDesc || isViewer}
               className="w-full rounded-xl border border-line bg-surface p-3 font-sans text-xs leading-relaxed text-ink placeholder:text-ink-muted outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60"
             />
@@ -569,13 +565,13 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
         {/* PROPERTIES CARD */}
         <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
-          <div className="text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted ">
+          <div className="text-xs font-sans font-semibold text-ink-muted ">
             Properties
           </div>
 
           {/* STATUS ROW */}
           <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-[11px] font-sans font-medium text-ink-secondary">Status</span>
+            <span className="text-xs font-sans font-medium text-ink-secondary">Status</span>
             {allowedTargetStates.length > 0 && !isViewer ? (
               <select
                 value={item.workflowStateId || ""}
@@ -588,12 +584,12 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 </option>
                 {allowedTargetStates.map((s) => (
                   <option key={s.id} value={s.id}>
-                    &rarr; {s.name}
+                    Move to {s.name}
                   </option>
                 ))}
               </select>
             ) : (
-              <span className="rounded-md border border-line bg-subtle px-2.5 py-0.5 text-xs text-ink font-mono font-medium">
+              <span className="text-sm font-medium text-ink">
                 {currentStateObj ? currentStateObj.name : "Unknown"}
               </span>
             )}
@@ -601,7 +597,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
           {/* PRIORITY ROW */}
           <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-[11px] font-sans font-medium text-ink-secondary">Priority</span>
+            <span className="text-xs font-sans font-medium text-ink-secondary">Priority</span>
             <select
               value={item.priority || "MEDIUM"}
               disabled={isSavingPriority || isViewer}
@@ -620,15 +616,13 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
           {/* TYPE ROW */}
           <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-[11px] font-sans font-medium text-ink-secondary">Type</span>
-            <span className="rounded-md border border-line bg-subtle px-2 py-0.5 text-xs text-ink font-mono font-bold uppercase">
-              {item.type || "TASK"}
-            </span>
+            <span className="text-xs font-sans font-medium text-ink-secondary">Type</span>
+            <TypeMark type={item.type} className="text-sm" />
           </div>
 
           {/* STORY POINTS ROW (EDITABLE) */}
           <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-[11px] font-sans font-medium text-ink-secondary">Story points</span>
+            <span className="text-xs font-sans font-medium text-ink-secondary">Story points</span>
             <input
               type="number"
               min={0}
@@ -647,7 +641,20 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
           {/* ASSIGNEE ROW */}
           <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-[11px] font-sans font-medium text-ink-secondary">Assignee</span>
+            <span className="text-xs font-sans font-medium text-ink-secondary">Assignee</span>
+            <div className="flex items-center gap-2">
+            {item.assigneeUserId &&
+              (() => {
+                const assignee = members.find(
+                  (m) => m.userId === item.assigneeUserId,
+                );
+                return assignee ? (
+                  <Avatar
+                    name={assignee.user?.displayName || assignee.user?.email}
+                    tone={assignee.userId}
+                  />
+                ) : null;
+              })()}
             <select
               value={item.assigneeUserId || ""}
               disabled={isSavingAssignee || isViewer}
@@ -669,12 +676,13 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   </option>
                 )}
             </select>
+            </div>
           </div>
 
           {/* TEAM ROW */}
           <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-sans font-medium text-ink-secondary">Team</span>
+              <span className="text-xs font-sans font-medium text-ink-secondary">Team</span>
               {teams.length === 0 ? (
                 !isCreatingTeam ? (
                   <div className="flex items-center gap-2">
@@ -687,7 +695,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                           setTeamError(null);
                           setIsCreatingTeam(true);
                         }}
-                        className="text-[10px] font-sans font-bold text-ink hover:underline transition"
+                        className="text-xs font-sans font-bold text-ink hover:underline transition"
                       >
                         + Create team
                       </button>
@@ -752,13 +760,13 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                       setTeamError(null);
                     }
                   }}
-                  placeholder="Team name..."
+                  placeholder="Team name…"
                   disabled={isSubmittingTeam}
                   autoFocus
                   className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none focus:border-focus disabled:opacity-60 font-sans"
                 />
                 {teamError && (
-                  <p className="text-[10px] font-medium text-rose-700 font-sans">{teamError}</p>
+                  <p className="text-xs font-medium text-rose-700 font-sans">{teamError}</p>
                 )}
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -768,7 +776,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                       setTeamError(null);
                     }}
                     disabled={isSubmittingTeam}
-                    className="rounded-lg border border-line px-2.5 py-0.5 text-[10px] font-semibold text-ink-muted hover:text-ink disabled:opacity-50 transition"
+                    className="rounded-lg border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-muted hover:text-ink disabled:opacity-50 transition"
                   >
                     Cancel
                   </button>
@@ -776,9 +784,9 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                     type="button"
                     onClick={() => void handleCreateTeamSubmit()}
                     disabled={isSubmittingTeam || !newTeamName.trim()}
-                    className="rounded-lg bg-accent px-3 py-0.5 text-[10px] font-bold text-accent-fg hover:bg-accent-hover disabled:opacity-40 transition"
+                    className="rounded-lg bg-accent px-3 py-0.5 text-xs font-bold text-accent-fg hover:bg-accent-hover disabled:opacity-40 transition"
                   >
-                    {isSubmittingTeam ? "Creating..." : "Create"}
+                    {isSubmittingTeam ? "Creating…" : "Create"}
                   </button>
                 </div>
               </div>
@@ -788,7 +796,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           {/* PARENT ROW */}
           {itemType === "EPIC" ? (
             <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-              <span className="text-[11px] font-sans font-medium text-ink-secondary">Parent</span>
+              <span className="text-xs font-sans font-medium text-ink-secondary">Parent</span>
               <span className="text-xs text-ink-muted italic font-mono">
                 None (EPIC cannot have parent)
               </span>
@@ -796,7 +804,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           ) : itemType === "FEATURE" ? (
             <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-sans font-medium text-ink-secondary">Parent (EPIC)</span>
+                <span className="text-xs font-sans font-medium text-ink-secondary">Parent epic</span>
                 <select
                   value={item.parentId || ""}
                   disabled={isSavingParent || isViewer || candidateParents.length === 0}
@@ -828,7 +836,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 </select>
               </div>
               {candidateParents.length === 0 && !item.parentId && (
-                <p className="text-[10px] text-amber-700 font-sans">
+                <p className="text-xs text-amber-700 font-sans">
                   No Epics available in this project.
                 </p>
               )}
@@ -837,7 +845,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectItem(parentItem)}
-                    className="text-[10px] font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
+                    className="text-xs font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
                     title={`Jump to parent: ${parentItem.title}`}
                   >
                     <span>&uarr; Jump to parent</span>
@@ -851,7 +859,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           ) : (
             <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-sans font-medium text-ink-secondary">Parent</span>
+                <span className="text-xs font-sans font-medium text-ink-secondary">Parent</span>
                 <select
                   value={item.parentId || ""}
                   disabled={isSavingParent || isViewer}
@@ -883,7 +891,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectItem(parentItem)}
-                    className="text-[10px] font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
+                    className="text-xs font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
                     title={`Jump to parent: ${parentItem.title}`}
                   >
                     <span>&uarr; Jump to parent</span>
@@ -900,13 +908,13 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         {/* CHILDREN SECTION */}
         <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-[9px] font-sans font-semibold uppercase tracking-widest text-ink-muted ">
+            <span className="text-xs font-sans font-semibold text-ink-muted ">
               Children ({directChildren.length})
             </span>
           </div>
 
           {directChildren.length === 0 ? (
-            <p className="text-[11px] text-ink-muted font-sans">No child items linked.</p>
+            <p className="text-xs text-ink-muted font-sans">No child items linked.</p>
           ) : (
             <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
               {directChildren.map((child) => {
@@ -929,23 +937,22 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                     }
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <span className="shrink-0 rounded-md border border-line bg-subtle px-1.5 py-0.5 font-mono text-[9px] font-bold text-ink uppercase">
-                        {child.type || "TASK"}
-                      </span>
-                      <span className="truncate text-xs font-semibold text-ink group-hover:text-black transition font-sans">
+                      <TypeMark type={child.type} className="[&>span]:sr-only" />
+                      <span className="truncate text-xs font-semibold text-ink transition font-sans">
                         {child.title}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0 ml-2">
                       {childState && (
-                        <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[9px] text-ink-muted ">
+                        <span className="text-xs text-ink-muted">
                           {childState.name}
                         </span>
                       )}
                       {onSelectItem && (
-                        <span className="text-[10px] text-ink-muted group-hover:text-ink font-mono font-bold">
-                          &rarr;
-                        </span>
+                        <ArrowRight
+                          className="h-3.5 w-3.5 text-ink-muted group-hover:text-ink"
+                          aria-hidden="true"
+                        />
                       )}
                     </div>
                   </div>
@@ -961,41 +968,41 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab("DETAILS")}
-              className={`text-[10px] font-sans font-bold uppercase tracking-wider ${
+              className={`text-xs font-sans font-bold ${
                 activeTab === "DETAILS" ? "text-ink " : "text-ink-muted "
               }`}
             >
-              Activity & Comments
+              Activity and comments
             </button>
           </div>
 
           <div className="space-y-4 font-sans">
             {/* COMMENTS SECTION */}
             <div>
-              <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-muted mb-2">
+              <span className="block text-xs font-sans font-bold text-ink-muted mb-2">
                 Comments ({comments.length})
               </span>
 
               {isLoadingComments ? (
-                <p className="text-[11px] text-ink-muted">Loading comments...</p>
+                <p className="text-xs text-ink-muted">Loading comments…</p>
               ) : comments.length === 0 ? (
-                <p className="text-[11px] text-ink-muted">No comments yet.</p>
+                <p className="text-xs text-ink-muted">No comments yet.</p>
               ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                <div className="space-y-2">
                   {comments.map((c) => (
                     <div
                       key={c.id}
                       className="rounded-xl border border-line bg-surface p-3 font-sans shadow-xs"
                     >
                       <div className="mb-1 flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 truncate text-[11px] font-semibold text-ink">
+                        <span className="min-w-0 truncate text-xs font-semibold text-ink">
                           {personLabel({
                             person: c.author,
                             userId: c.authorUserId,
                             currentUserId,
                           })}
                         </span>
-                        <span className="shrink-0 font-mono text-[9px] text-ink-muted">
+                        <span className="shrink-0 font-mono text-xs text-ink-muted">
                           {formatWhen(c.createdAt)}
                         </span>
                       </div>
@@ -1013,7 +1020,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   type="text"
                   value={newCommentContent}
                   onChange={(e) => setNewCommentContent(e.target.value)}
-                  placeholder="Write a comment..."
+                  placeholder="Write a comment…"
                   disabled={isAddingComment || isViewer}
                   className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-sans text-xs text-ink placeholder:text-ink-muted outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60"
                 />
@@ -1021,9 +1028,9 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   <button
                     type="submit"
                     disabled={isAddingComment || !newCommentContent.trim() || isViewer}
-                    className="rounded-lg bg-accent px-4 py-1.5 text-[10px] font-bold text-accent-fg shadow-xs hover:bg-accent-hover disabled:opacity-40 transition duration-150"
+                    className="rounded-lg bg-accent px-4 py-1.5 text-xs font-bold text-accent-fg shadow-xs hover:bg-accent-hover disabled:opacity-40 transition duration-150"
                   >
-                    {isAddingComment ? "Posting..." : "Comment"}
+                    {isAddingComment ? "Posting…" : "Comment"}
                   </button>
                 </div>
               </form>
@@ -1031,20 +1038,20 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
 
             {/* HISTORY LOG SECTION */}
             <div className="border-t border-line-soft pt-3">
-              <span className="block text-[10px] font-sans font-bold uppercase tracking-wider text-ink-muted mb-2">
-                History Log ({history.length})
+              <span className="block text-xs font-sans font-bold text-ink-muted mb-2">
+                History ({history.length})
               </span>
 
               {isLoadingHistory ? (
-                <p className="text-[11px] text-ink-muted">Loading history...</p>
+                <p className="text-xs text-ink-muted">Loading history…</p>
               ) : history.length === 0 ? (
-                <p className="text-[11px] text-ink-muted">No history recorded.</p>
+                <p className="text-xs text-ink-muted">No history recorded.</p>
               ) : (
                 <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
                   {history.map((h) => (
                     <div
                       key={h.id}
-                      className="flex items-baseline justify-between gap-2 text-[10px] text-ink-muted py-1 border-b border-line-soft last:border-b-0"
+                      className="flex items-baseline justify-between gap-2 text-xs text-ink-muted py-1 border-b border-line-soft last:border-b-0"
                     >
                       <span className="min-w-0 break-words">
                         <span className="font-semibold text-ink">
@@ -1060,7 +1067,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                           members,
                         })}
                       </span>
-                      <span className="shrink-0 font-mono text-[9px]">
+                      <span className="shrink-0 font-mono text-xs">
                         {formatWhen(h.createdAt)}
                       </span>
                     </div>
@@ -1078,9 +1085,10 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           <button
             type="button"
             onClick={() => onDeleteRequest(item)}
-            className="w-full rounded-lg border border-rose-200 bg-card py-2 font-sans text-xs font-bold text-rose-600 hover:bg-rose-50 hover:border-rose-300 transition duration-150 shadow-xs"
+            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-card py-2 font-sans text-sm font-medium text-rose-600 transition duration-150 hover:border-rose-300 hover:bg-rose-50 active:bg-rose-100 dark:border-rose-400/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
           >
-            Delete Work Item
+            <Trash2 className="h-4 w-4" aria-hidden="true" />
+            Delete work item
           </button>
         </div>
       )}

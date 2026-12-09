@@ -2,16 +2,16 @@
  * Styles for the landing page that Tailwind utilities do not express well:
  * the side rails, the hero stream, scroll reveals and the FAQ markers.
  * Everything is prefixed lp- so nothing leaks into the app. Colours that
- * belong to the page (not the theme) are the fixed "night" pine values; the
+ * belong to the page (not the theme) are the fixed "night" graphite values (same family as the app dark theme); the
  * rest come from the same tokens as the app, so dark mode follows for free.
  */
 
 .lp {
-  --lp-night: #0e1814;
-  --lp-night-2: #13211b;
-  --lp-on-night: #f1f4ee;
-  --lp-on-night-2: #9db0a5;
-  --lp-lime: #bfe56e;
+  --lp-night: #171721;
+  --lp-night-2: #1E1E2A;
+  --lp-on-night: #EDEDF3;
+  --lp-on-night-2: #C3C3CC;
+  --lp-lime: #7ED1A6;
   --lp-line: rgb(var(--c-ink) / 0.12);
   --lp-grad: linear-gradient(
     115deg,
@@ -27,10 +27,10 @@
   --lp-line: rgb(var(--c-ink) / 0.14);
   --lp-grad: linear-gradient(
     115deg,
-    #12251c 0%,
-    #172a20 32%,
-    #1d2a1f 64%,
-    #26291f 100%
+    #1a1a25 0%,
+    #1e1e2a 32%,
+    #222233 64%,
+    #272735 100%
   );
 }
 
@@ -112,21 +112,21 @@
       90deg,
       var(--lp-night) 0,
       var(--lp-night) 24%,
-      rgb(14 24 20 / 0.82) 42%,
-      rgb(14 24 20 / 0) 70%
+      rgb(23 23 33 / 0.82) 42%,
+      rgb(23 23 33 / 0) 70%
     ),
-    linear-gradient(0deg, var(--lp-night) 0, rgb(14 24 20 / 0) 22%);
+    linear-gradient(0deg, var(--lp-night) 0, rgb(23 23 33 / 0) 22%);
 }
 @media (max-width: 980px) {
   .lp-stream::after {
     background:
       linear-gradient(
         90deg,
-        rgb(14 24 20 / 0.92) 0,
-        rgb(14 24 20 / 0.7) 60%,
-        rgb(14 24 20 / 0.45) 100%
+        rgb(23 23 33 / 0.92) 0,
+        rgb(23 23 33 / 0.7) 60%,
+        rgb(23 23 33 / 0.45) 100%
       ),
-      linear-gradient(0deg, var(--lp-night) 0, rgb(14 24 20 / 0) 22%);
+      linear-gradient(0deg, var(--lp-night) 0, rgb(23 23 33 / 0) 22%);
   }
 }
 .lp-sc {
@@ -134,10 +134,10 @@
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.1);
   border-radius: 0.55em;
-  background: #1b2a23;
+  background: #272735;
   padding: 0.7em 0.8em;
   line-height: 1.3;
-  color: #dde3de;
+  color: #ededf3;
   box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
 }
 .lp-sc small {
@@ -146,7 +146,7 @@
   font-family: "Geist Mono", ui-monospace, monospace;
   font-size: 0.78em;
   letter-spacing: 0.04em;
-  color: #8b968f;
+  color: #9a9aa8;
 }
 .lp-sc i {
   display: inline-block;

@@ -53,8 +53,8 @@ const inApp =
 
 const btnBase =
   "inline-flex items-center gap-2 rounded-full border px-[22px] py-3 text-[15px] font-medium transition active:translate-y-px";
-const btnOnNight = `${btnBase} border-white/30 text-[#F1F4EE] hover:bg-white/10`;
-const btnSolidOnNight = `${btnBase} border-white bg-white text-[#111] hover:bg-[#e9ece6]`;
+const btnOnNight = `${btnBase} border-white/30 text-[#EDEDF3] hover:bg-white/10`;
+const btnSolidOnNight = `${btnBase} border-white bg-white text-[#111] hover:bg-[#DCDCE6]`;
 const btnOnPage = `${btnBase} border-line-strong text-ink hover:bg-ink/5`;
 const btnSolidOnPage = `${btnBase} border-accent bg-accent text-accent-fg hover:bg-accent-hover`;
 
@@ -475,7 +475,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
       </a>
 
       {/* Hero */}
-      <div className="lp-night relative overflow-hidden bg-[#0E1814] text-[#F1F4EE]">
+      <div className="lp-night relative overflow-hidden bg-[#171721] text-[#EDEDF3]">
         <div className="lp-wrap lp-rails">
           <nav
             aria-label="Main"
@@ -485,7 +485,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
               href="/"
               className="flex items-center gap-2.5 font-display text-[26px] tracking-[-0.01em]"
             >
-              <BrandMark className="h-6 w-6 text-[#BFE56E]" />
+              <BrandMark className="h-6 w-6 text-[#7ED1A6]" />
               DevForge
             </a>
 
@@ -499,7 +499,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 <a
                   key={label}
                   href={href}
-                  className="rounded-full px-3.5 py-2 text-[#9DB0A5] transition hover:bg-white/[0.07] hover:text-[#F1F4EE]"
+                  className="rounded-full px-3.5 py-2 text-[#C3C3CC] transition hover:bg-white/[0.07] hover:text-[#EDEDF3]"
                 >
                   {label}
                 </a>
@@ -510,7 +510,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
               <a
                 href="/sign-in"
                 onClick={inApp(onSignIn)}
-                className="hidden px-3.5 py-2 text-[14.5px] text-[#9DB0A5] hover:text-[#F1F4EE] sm:block"
+                className="hidden px-3.5 py-2 text-[14.5px] text-[#C3C3CC] hover:text-[#EDEDF3] sm:block"
               >
                 Sign in
               </a>
@@ -532,10 +532,10 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 className={`${DISPLAY} mb-[26px] text-[clamp(40px,5.4vw,72px)] leading-[0.98] [text-wrap:balance]`}
               >
                 From ticket to deploy, on{" "}
-                <em className="text-[#BFE56E]">one thread</em>.
+                <em className="text-[#7ED1A6]">one thread</em>.
               </h1>
 
-              <p className="mb-[34px] max-w-[500px] text-[18.5px] text-[#9DB0A5] [text-wrap:pretty]">
+              <p className="mb-[34px] max-w-[500px] text-[18.5px] text-[#C3C3CC] [text-wrap:pretty]">
                 DevForge keeps your work, your decisions and your delivery
                 history together, so context stops going missing somewhere
                 between the board and production.
@@ -556,7 +556,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
               </div>
             </div>
 
-            <div className="absolute bottom-14 right-0 z-[4] hidden w-[300px] rounded-[20px] border border-white/[0.14] bg-[rgb(40_46_42/0.62)] p-4 text-[13.5px] backdrop-blur-[16px] lg:block">
+            <div className="absolute bottom-14 right-0 z-[4] hidden w-[300px] rounded-[20px] border border-white/[0.14] bg-[rgb(46_46_62/0.62)] p-4 text-[13.5px] backdrop-blur-[16px] lg:block">
               <div className="flex items-start gap-[11px] leading-[1.45]">
                 <span className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full bg-[#1F5C45] text-[11px] font-semibold text-white">
                   PN
@@ -564,12 +564,12 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 <div>
                   <b className="font-medium">Priya Nair</b> moved it from
                   Backlog to In Progress
-                  <small className="mt-[3px] block text-xs text-[#9DB0A5]">
+                  <small className="mt-[3px] block text-xs text-[#C3C3CC]">
                     Promo code ignored on guest orders
                   </small>
                 </div>
               </div>
-              <div className="mt-3.5 border-t border-white/[0.12] pt-3 text-[12.5px] text-[#9DB0A5]">
+              <div className="mt-3.5 border-t border-white/[0.12] pt-3 text-[12.5px] text-[#C3C3CC]">
                 Every change names the person who made it.
               </div>
             </div>
@@ -659,14 +659,14 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
       {/* Roadmap */}
       <section id="roadmap" className="bg-page pb-[84px] sm:pb-[120px]">
         <div className="lp-wrap">
-          <Reveal className="relative overflow-hidden rounded-[26px] bg-[#13211B] px-[26px] py-12 text-[#F1F4EE] sm:rounded-[36px] sm:px-14 sm:pb-16 sm:pt-[70px]">
+          <Reveal className="relative overflow-hidden rounded-[26px] bg-[#1E1E2A] px-[26px] py-12 text-[#EDEDF3] sm:rounded-[36px] sm:px-14 sm:pb-16 sm:pt-[70px]">
             <h2
               className={`${DISPLAY} mb-3.5 max-w-[560px] text-[clamp(30px,3.6vw,46px)] leading-[1.04] [text-wrap:balance]`}
             >
               One line from the first ticket to the{" "}
-              <em className="text-[#BFE56E]">last deploy</em>.
+              <em className="text-[#7ED1A6]">last deploy</em>.
             </h2>
-            <p className="max-w-[500px] text-[#9DB0A5]">
+            <p className="max-w-[500px] text-[#C3C3CC]">
               Work is live today. The rest of the line already exists in the
               API and is on its way to the screen.
             </p>
@@ -679,7 +679,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 className="lp-thread-line pointer-events-none absolute left-0 top-[6px] hidden h-1 w-full overflow-visible md:block"
               >
                 <line x1="0" y1="2" x2="1000" y2="2" stroke="rgb(255 255 255 / 0.18)" />
-                <line x1="0" y1="2" x2="190" y2="2" stroke="#BFE56E" />
+                <line x1="0" y1="2" x2="190" y2="2" stroke="#7ED1A6" />
               </svg>
 
               {THREAD.map((step) => (
@@ -691,8 +691,8 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                     aria-hidden="true"
                     className={`relative z-[2] mt-1.5 block h-[15px] w-[15px] rounded-full border md:mb-14 md:mt-0 ${
                       step.live
-                        ? "border-[#BFE56E] bg-[#BFE56E] shadow-[0_0_0_6px_rgb(191_229_110/0.16)]"
-                        : "border-[#6B766F] bg-[#13211B]"
+                        ? "border-[#7ED1A6] bg-[#7ED1A6] shadow-[0_0_0_6px_rgb(126_209_166/0.16)]"
+                        : "border-[#70707D] bg-[#1E1E2A]"
                     }`}
                   />
                   <div>
@@ -701,14 +701,14 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                     >
                       {step.name}
                     </strong>
-                    <p className="mb-4 text-sm leading-[1.5] text-[#9DB0A5]">
+                    <p className="mb-4 text-sm leading-[1.5] text-[#C3C3CC]">
                       {step.text}
                     </p>
                     <span
                       className={`inline-block rounded-lg border px-[9px] py-1 font-mono text-xs font-medium ${
                         step.live
-                          ? "border-[#BFE56E] text-[#BFE56E]"
-                          : "border-white/[0.28] text-[#9DB0A5]"
+                          ? "border-[#7ED1A6] text-[#7ED1A6]"
+                          : "border-white/[0.28] text-[#C3C3CC]"
                       }`}
                     >
                       {step.live ? "Available now" : "API ready"}

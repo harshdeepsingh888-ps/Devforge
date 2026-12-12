@@ -85,6 +85,24 @@ test("GET /ready answers 503 within the timeout when the database never answers"
   assert.ok(elapsedMs < 5_000, `took ${elapsedMs}ms, expected about 50ms`);
 });
 
+test("GET /ready waits long enough for a database that is waking from idle", async (t) => {
+  // A serverless database (Neon) scales to zero, and its first connection after
+  // a quiet spell took a little over 2 seconds on the live demo. The old 2
+  // second default answered 503 for that; the next call, once it was awake,
+  // answered 200. No timeout is passed here on purpose: this is the default.
+  const app = createApp({
+    readinessCheck: () => new Promise<void>((resolve) => setTimeout(resolve, 2_300)),
+  });
+  t.after(async () => {
+    await app.close();
+  });
+
+  const response = await app.inject({ method: "GET", url: "/ready" });
+
+  assert.equal(response.statusCode, 200);
+  assert.deepEqual(response.json(), { status: "ready" });
+});
+
 test("a fast successful check does not leave its timeout timer running", async (t) => {
   // If the timer were not cleared, this 60 second timeout would keep the test
   // process alive for a minute after the last test finished. The suite finishing

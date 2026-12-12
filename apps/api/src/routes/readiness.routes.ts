@@ -1,6 +1,10 @@
 import type { FastifyPluginAsync } from "fastify";
 
-const DEFAULT_TIMEOUT_MS = 2_000;
+// Matches the connection timeout of the database pool (prisma.ts). A serverless
+// database such as Neon scales to zero when idle, and the first connection after
+// a quiet spell can take longer than 2 seconds. A shorter limit made the first
+// /ready after idle answer 503 on the live demo, then 200 on the next call.
+export const DEFAULT_READINESS_TIMEOUT_MS = 5_000;
 
 export interface ReadinessRoutesOptions {
   /**
@@ -48,7 +52,7 @@ async function runWithTimeout(
 export const readinessRoutes: FastifyPluginAsync<
   ReadinessRoutesOptions
 > = async (app, options) => {
-  const { checkDatabase, timeoutMs = DEFAULT_TIMEOUT_MS } = options;
+  const { checkDatabase, timeoutMs = DEFAULT_READINESS_TIMEOUT_MS } = options;
 
   app.get(
     "/ready",

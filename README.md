@@ -152,15 +152,20 @@ It runs on Render's free plan, which has consequences:
 
 - **It sleeps after 15 minutes without a request.** The first visit afterwards
   can take 30 to 60 seconds to wake it.
-- **The database is free-tier PostgreSQL**, which expires on a schedule and has
-  no backups. Treat everything in it as disposable, and do not store anything
-  you care about or anything private.
+- **The database is a free Neon PostgreSQL project.** No backups are set up, and
+  free tiers can change or be reset. Treat everything in it as disposable, and do
+  not store anything you care about or anything private.
 - **Anyone can register.** Accounts are not verified or moderated.
 
 Every commit that reaches `main` and passes CI is deployed automatically. How it
 is set up, and how to check a deployment, is in [docs/DEPLOY.md](docs/DEPLOY.md).
 
-## Contributing
+## Contributing and security
+
+This is a personal learning project: issues are welcome, outside pull requests
+are not being accepted for now. See [CONTRIBUTING.md](CONTRIBUTING.md). To report
+a vulnerability, see [SECURITY.md](SECURITY.md). The code is under the
+[MIT licence](LICENSE).
 
 Work goes through pull requests. `npm run ship` pushes your branch, opens a pull
 request and turns on auto-merge, so it lands once CI is green. It needs

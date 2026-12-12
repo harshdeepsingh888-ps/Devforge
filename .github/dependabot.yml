@@ -1,0 +1,44 @@
+# Weekly update pull requests. Each one runs the same `verify` check as any
+# other change, so nothing lands unless the tests and builds still pass.
+#
+# Minor and patch updates are grouped into one pull request per ecosystem, to
+# keep the noise low. Major updates come one at a time, because they are the
+# ones that can break something and deserve their own look.
+version: 2
+
+updates:
+  # Both apps share one lockfile at the root, so one entry covers them.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The Node base images in the Dockerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+
+  # actions/checkout, actions/setup-node and friends in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      actions:
+        patterns: ["*"]

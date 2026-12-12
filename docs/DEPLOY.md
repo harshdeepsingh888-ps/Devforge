@@ -110,12 +110,113 @@ check the logs.
 
 - **The free database is deleted 30 days after it is created** (with a 14 day
   grace period). Note the date in your calendar. Before anything you want to
-  keep, upgrade the database's plan in the dashboard. There are no backups on
-  the free plan.
+  keep, upgrade the database's plan in the dashboard, or
+  [move to a free database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
+  There are no backups on the free plan; see [Backups](#backups).
 - **The free web service sleeps after 15 minutes without traffic** and takes
-  about a minute to wake. The first visit after a quiet spell is slow.
+  about a minute to wake. The first visit after a quiet spell is slow. A
+  [scheduled ping](#keeping-the-service-awake) can keep it awake.
 - **Free instance hours are limited** per month across all free services. If
   they run out, free services are suspended until the next month.
+
+## Moving the database to Neon (free, does not expire)
+
+Render's free database is deleted after 30 days. Neon's free PostgreSQL has no
+expiry date, so the demo can keep running. The web service stays on Render; only
+`DATABASE_URL` changes.
+
+What the free Neon plan gave when this was written (2026-12-12, check
+<https://neon.com/pricing> before relying on it): 1 GB of storage per project,
+100 compute hours a month, and the database goes idle after 5 minutes without
+queries and wakes on the next one. Writes fail if the 1 GB is full. For a demo
+with a few users that is plenty.
+
+**Your existing data cannot be copied over.** `render.yaml` sets `ipAllowList: []`,
+which blocks every connection from outside Render, and the free plan has no
+shell. So the new database starts empty: accounts and workspaces made on the live
+demo have to be created again. Nothing in the demo is meant to be kept.
+
+Steps:
+
+1. **Create a Neon account and a project.** Choose the region closest to Render's
+   Singapore region (the demo's visitors then wait less per query) and PostgreSQL
+   16, the version CI tests against.
+2. **Copy the connection string** from the project's **Connect** panel. Use the
+   **direct** one (the host has no `-pooler` in it), because `prisma migrate deploy`
+   takes a lock that a transaction pooler can break. It ends in
+   `?sslmode=require`. If it also has `channel_binding=require`, remove that part
+   unless you have tested it with this app.
+3. **Try it from your own machine first.** In a PowerShell window, set the
+   variable for that window only (do not put it in a file in the repository) and
+   apply the migrations:
+
+   ```powershell
+   $env:DATABASE_URL = "paste the Neon connection string here"
+   npm run db:migrate
+   ```
+
+   Look for `All migrations have been successfully applied.` An error about TLS or
+   certificates, or about a lock, means stop and fix that before touching Render.
+   A set environment variable wins over `apps/api/.env`, so this does not touch
+   your local database. Close the window afterwards.
+4. **Point Render at it.** In the Render dashboard open the `devforge` service,
+   **Environment**, and replace the value of `DATABASE_URL` with the Neon string.
+   Save. Render redeploys, runs the migrations against Neon on start (see
+   `RUN_MIGRATIONS_ON_START`) and serves from it.
+5. **Check it:** run the smoke test above, then register an account on the live
+   site and sign in with it.
+6. **Make `render.yaml` match.** `render.yaml` still links `DATABASE_URL` to the
+   Render database, so the next time Render applies the Blueprint it may put that
+   link back. After the move, change `DATABASE_URL` there to `sync: false` and
+   remove the `databases` block, then confirm in the dashboard that the variable
+   still holds the Neon string. Delete the old Render database by hand when you
+   are sure.
+
+Two things behave differently afterwards. The first request after a quiet spell
+can take a second or two longer while Neon wakes. And `/health` still does not
+touch the database, so the keep-warm ping below does not use up Neon's hours;
+never point the ping at `/ready`, which does.
+
+## Backups
+
+The free Render database has none, and the free Neon plan only keeps a short
+history for restoring (check how long on their pricing page). For a demo the data
+is disposable, so a backup is something you take by hand before a risky change.
+
+With Docker installed, from a PowerShell window and with the connection string set
+as above, this writes a plain SQL file to your own computer:
+
+```powershell
+docker run --rm postgres:16 pg_dump "$env:DATABASE_URL" > devforge-backup.sql
+```
+
+To load it into an empty database:
+
+```powershell
+Get-Content devforge-backup.sql | docker run --rm -i postgres:16 psql "$env:DATABASE_URL"
+```
+
+Keep the file out of the repository and never attach it to a GitHub Actions run or
+a release. The repository is public, and a dump holds email addresses and
+password hashes.
+
+Try a restore once into a scratch Neon project or a local database, so you know it
+works before you need it.
+
+## Keeping the service awake
+
+`.github/workflows/keep-warm.yml` calls `/health` every 5 minutes so the free web
+service does not sleep. Things to know:
+
+- A service that never sleeps uses about 744 of the 750 free hours in a 31-day
+  month, so one always-on free service fits. If the hours run out, Render
+  suspends free services until the next month, which would take the demo down.
+  Render's own guidance discourages keeping free services awake artificially;
+  delete the workflow if you would rather accept the one-minute wake-up.
+- GitHub may delay a scheduled run, so a gap longer than 15 minutes can still let
+  the service sleep now and then.
+- GitHub turns scheduled workflows off after 60 days without any repository
+  activity. Re-enable it from the Actions tab.
 
 ## Writing migrations that are safe to deploy
 

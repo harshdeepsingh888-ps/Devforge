@@ -1,8 +1,9 @@
 # Deploying DevForge to Render
 
-One web service (the API and the web app, built from the `Dockerfile`) and one
-Postgres database, both described in [`render.yaml`](../render.yaml). Every
-commit that reaches `main` and passes CI is deployed automatically.
+One web service (the API and the web app, built from the `Dockerfile`) described
+in [`render.yaml`](../render.yaml), and a free Neon PostgreSQL project that is
+set up by hand (see [Moving the database to Neon](#moving-the-database-to-neon-free-does-not-expire)).
+Every commit that reaches `main` and passes CI is deployed automatically.
 
 Menu names in the Render dashboard change from time to time. If a label below
 does not match, look for the closest one.
@@ -15,7 +16,10 @@ does not match, look for the closest one.
    `Devforge` repository needs access.
 3. **Create the Blueprint.** In the dashboard choose **New > Blueprint**, pick
    the `Devforge` repository and the `main` branch, and apply it. Render reads
-   `render.yaml` and creates the database and the web service.
+   `render.yaml` and creates the web service. It asks for the value of
+   `DATABASE_URL`: create the Neon project first (steps 1 to 2 of
+   [Moving the database to Neon](#moving-the-database-to-neon-free-does-not-expire))
+   and paste the direct connection string there.
 4. **Wait for the first deploy.** The first build takes several minutes. In the
    service's **Logs** you should see, in this order:
    - `Applying database migrations before starting the API.`
@@ -131,10 +135,15 @@ What the free Neon plan gave when this was written (2026-12-12, check
 queries and wakes on the next one. Writes fail if the 1 GB is full. For a demo
 with a few users that is plenty.
 
-**Your existing data cannot be copied over.** `render.yaml` sets `ipAllowList: []`,
-which blocks every connection from outside Render, and the free plan has no
-shell. So the new database starts empty: accounts and workspaces made on the live
-demo have to be created again. Nothing in the demo is meant to be kept.
+**Your existing data cannot be copied over.** The old Render database was created
+with `ipAllowList: []`, which blocks every connection from outside Render, and
+the free plan has no shell. So the new database starts empty: accounts and
+workspaces made on the live demo have to be created again. Nothing in the demo
+is meant to be kept.
+
+This is how the live demo was moved on 2026-12-12. `render.yaml` no longer
+contains a database, and `DATABASE_URL` is `sync: false`, so Render never
+overwrites the value you set.
 
 Steps:
 
@@ -144,8 +153,10 @@ Steps:
 2. **Copy the connection string** from the project's **Connect** panel. Use the
    **direct** one (the host has no `-pooler` in it), because `prisma migrate deploy`
    takes a lock that a transaction pooler can break. It ends in
-   `?sslmode=require`. If it also has `channel_binding=require`, remove that part
-   unless you have tested it with this app.
+   `?sslmode=require`. Change that to `sslmode=verify-full`: the `pg` driver treats
+   `require` as `verify-full` already and prints a warning about it, so this says
+   what really happens. If the string also has `channel_binding=require`, remove
+   that part unless you have tested it with this app.
 3. **Try it from your own machine first.** In a PowerShell window, set the
    variable for that window only (do not put it in a file in the repository) and
    apply the migrations:
@@ -159,18 +170,23 @@ Steps:
    certificates, or about a lock, means stop and fix that before touching Render.
    A set environment variable wins over `apps/api/.env`, so this does not touch
    your local database. Close the window afterwards.
+
+   Prisma's `P1001: Can't reach database server` is different: on one Windows
+   machine it appeared even though the app's own driver (`pg`) connected to the
+   same string in about a second. If that happens to you, the step is not worth
+   fighting. Go on to step 4: Render applies the migrations itself on start, and a
+   failed deploy leaves the previous version running.
 4. **Point Render at it.** In the Render dashboard open the `devforge` service,
    **Environment**, and replace the value of `DATABASE_URL` with the Neon string.
    Save. Render redeploys, runs the migrations against Neon on start (see
    `RUN_MIGRATIONS_ON_START`) and serves from it.
 5. **Check it:** run the smoke test above, then register an account on the live
    site and sign in with it.
-6. **Make `render.yaml` match.** `render.yaml` still links `DATABASE_URL` to the
-   Render database, so the next time Render applies the Blueprint it may put that
-   link back. After the move, change `DATABASE_URL` there to `sync: false` and
-   remove the `databases` block, then confirm in the dashboard that the variable
-   still holds the Neon string. Delete the old Render database by hand when you
-   are sure.
+6. **Clean up.** After the first sync of the new `render.yaml`, open
+   **Environment** once more and confirm `DATABASE_URL` still holds the Neon
+   string. Then delete the old `devforge-db` database in the Render dashboard
+   yourself, once you are sure nothing in it is needed (Render may also offer to
+   remove it when it applies the Blueprint; accept only if the Neon check passed).
 
 Two things behave differently afterwards. The first request after a quiet spell
 can take a second or two longer while Neon wakes. And `/health` still does not

@@ -129,7 +129,11 @@ if ($existing) {
 else {
   $createArgs = @("pr", "create", "--base", "main", "--head", $branch)
   if ($Title) { $createArgs += @("--title", $Title) } else { $createArgs += "--fill" }
-  if ($BodyFile) { $createArgs += @("--body-file", $BodyFile) } elseif ($Title) { $createArgs += @("--body", "") }
+  # With a title but no body file the description is left empty. That is passed as an
+  # empty file read from stdin, not as `--body ""`: Windows PowerShell 5.1 drops an
+  # empty string when it builds the command line, so gh saw `--body` with no value.
+  $emptyBody = $false
+  if ($BodyFile) { $createArgs += @("--body-file", $BodyFile) } elseif ($Title) { $createArgs += @("--body-file", "-"); $emptyBody = $true }
 
   Step "Opening a pull request"
   if ($DryRun) {
@@ -138,8 +142,13 @@ else {
     $url = "<url>"
   }
   else {
-    $url = (gh @createArgs | Select-Object -Last 1).Trim()
-    if ($LASTEXITCODE -ne 0 -or -not $url) { Fail "could not open the pull request." }
+    # Check the exit code before touching the output: when gh fails there is no URL, and
+    # calling a method on nothing hid gh's own error behind a PowerShell one.
+    if ($emptyBody) { $created = "" | gh @createArgs } else { $created = gh @createArgs }
+    if ($LASTEXITCODE -ne 0) { Fail "could not open the pull request." }
+    $url = ($created | Select-Object -Last 1)
+    if (-not $url) { Fail "gh did not print the pull request address." }
+    $url = $url.Trim()
     $number = ($url -split "/")[-1]
     Write-Host "    opened #$number $url"
   }

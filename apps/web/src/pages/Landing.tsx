@@ -52,7 +52,7 @@ const inApp =
 /* ------------------------------------------------------------------ */
 
 const btnBase =
-  "inline-flex items-center gap-2 rounded-full border px-[22px] py-3 text-[15px] font-medium transition active:translate-y-px";
+  "group inline-flex items-center gap-2 rounded-full border px-[22px] py-3 text-[15px] font-medium transition hover:-translate-y-0.5 active:translate-y-px";
 const btnOnNight = `${btnBase} border-white/30 text-[#EDEDF3] hover:bg-white/10`;
 const btnSolidOnNight = `${btnBase} border-white bg-white text-[#111] hover:bg-[#DCDCE6]`;
 const btnOnPage = `${btnBase} border-line-strong text-ink hover:bg-ink/5`;
@@ -61,7 +61,7 @@ const btnSolidOnPage = `${btnBase} border-accent bg-accent text-accent-fg hover:
 const ArrowUpRight: React.FC = () => (
   <svg
     viewBox="0 0 14 14"
-    className="h-[13px] w-[13px]"
+    className="h-[13px] w-[13px] transition-transform group-hover:-translate-y-[2px] group-hover:translate-x-[2px]"
     fill="none"
     stroke="currentColor"
     strokeWidth="1.5"
@@ -158,22 +158,183 @@ const STREAM_CARDS = STREAM_ROWS.flatMap((y, rowIndex) =>
         fontSize: `calc(${(size / 11).toFixed(2)}px * var(--k))`,
         opacity: 0.12 + 0.88 * Math.pow(t, 1.25),
         filter: `blur(${((1 - t) * 3.2).toFixed(2)}px)`,
+        "--d": t.toFixed(3),
+        "--fl": `${(5 + ((i + rowIndex) % 4)).toFixed(0)}s`,
+        "--fd": `${(-(i * 0.9 + rowIndex * 1.7)).toFixed(1)}s`,
       } as React.CSSProperties,
     };
   }),
 );
 
-const HeroStream: React.FC = () => (
-  <div className="lp-stream" aria-hidden="true">
-    {STREAM_CARDS.map((card) => (
-      <div key={card.key} className="lp-sc" style={card.style}>
-        <small>{card.kind.toUpperCase()}</small>
-        <i style={{ background: card.color }} />
-        {card.title}
+/**
+ * The stream follows the pointer: nearer (bigger) cards shift more than far
+ * ones, and a soft glow tracks the cursor. Off for touch screens and for
+ * people who asked for reduced motion; the cards still drift gently on their
+ * own in CSS unless reduced motion is on.
+ */
+const HeroStream: React.FC = () => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    const host = el?.parentElement;
+
+    if (
+      !el ||
+      !host ||
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      !window.matchMedia("(hover: hover)").matches
+    ) {
+      return;
+    }
+
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frame = 0;
+
+    const tick = () => {
+      currentX += (targetX - currentX) * 0.08;
+      currentY += (targetY - currentY) * 0.08;
+      el.style.setProperty("--mx", currentX.toFixed(3));
+      el.style.setProperty("--my", currentY.toFixed(3));
+
+      frame =
+        Math.abs(targetX - currentX) > 0.002 ||
+        Math.abs(targetY - currentY) > 0.002
+          ? requestAnimationFrame(tick)
+          : 0;
+    };
+
+    const start = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    const onMove = (event: PointerEvent) => {
+      const box = host.getBoundingClientRect();
+
+      targetX = ((event.clientX - box.left) / box.width - 0.5) * 2;
+      targetY = ((event.clientY - box.top) / box.height - 0.5) * 2;
+      el.style.setProperty("--gx", `${event.clientX - box.left}px`);
+      el.style.setProperty("--gy", `${event.clientY - box.top}px`);
+      el.dataset.active = "true";
+      start();
+    };
+
+    const onLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      el.dataset.active = "false";
+      start();
+    };
+
+    host.addEventListener("pointermove", onMove);
+    host.addEventListener("pointerleave", onLeave);
+
+    return () => {
+      host.removeEventListener("pointermove", onMove);
+      host.removeEventListener("pointerleave", onLeave);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <div ref={ref} className="lp-stream" aria-hidden="true">
+      <div className="lp-glow" />
+      {STREAM_CARDS.map((card) => (
+        <div key={card.key} className="lp-sc" style={card.style}>
+          <small>{card.kind.toUpperCase()}</small>
+          <i style={{ background: card.color }} />
+          {card.title}
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/* Activity shown in the hero card, one after another. Made-up people. */
+const ACTIVITY: ReadonlyArray<{
+  initials: string;
+  tone: string;
+  who: string;
+  what: string;
+  item: string;
+}> = [
+  {
+    initials: "PN",
+    tone: "#1F5C45",
+    who: "Priya Nair",
+    what: "moved it from Backlog to In Progress",
+    item: "Promo code ignored on guest orders",
+  },
+  {
+    initials: "MO",
+    tone: "#4B7A9A",
+    who: "Marcus Osei",
+    what: "raised the priority to Urgent",
+    item: "Refund total off by one cent",
+  },
+  {
+    initials: "AT",
+    tone: "#B8553F",
+    who: "Ana Torres",
+    what: "assigned it to Priya Nair",
+    item: "Audit log for role changes",
+  },
+];
+
+/** The hero card: cycles through recent activity, or stays on the first
+ * entry when motion is reduced. */
+const ActivityCard: React.FC = () => {
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      return;
+    }
+
+    const timer = window.setInterval(
+      () => setIndex((current) => (current + 1) % ACTIVITY.length),
+      4600,
+    );
+
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const entry = ACTIVITY[index];
+
+  return (
+    <div className="absolute bottom-14 right-0 z-[4] hidden w-[300px] rounded-[20px] border border-white/[0.14] bg-[rgb(46_46_62/0.62)] p-4 text-[13.5px] backdrop-blur-[16px] lg:block">
+      <div
+        key={entry.item}
+        className="lp-swap flex items-start gap-[11px] leading-[1.45]"
+      >
+        <span
+          className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full text-[11px] font-semibold text-white"
+          style={{ background: entry.tone }}
+        >
+          {entry.initials}
+        </span>
+        <div>
+          <b className="font-medium">{entry.who}</b> {entry.what}
+          <small className="mt-[3px] block text-xs text-[#C3C3CC]">
+            {entry.item}
+          </small>
+        </div>
       </div>
-    ))}
-  </div>
-);
+      <div className="mt-3.5 border-t border-white/[0.12] pt-3 text-[12.5px] text-[#C3C3CC]">
+        Every change names the person who made it.
+      </div>
+    </div>
+  );
+};
 
 /* ------------------------------------------------------------------ */
 /* Product tour                                                        */
@@ -556,23 +717,7 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
               </div>
             </div>
 
-            <div className="absolute bottom-14 right-0 z-[4] hidden w-[300px] rounded-[20px] border border-white/[0.14] bg-[rgb(46_46_62/0.62)] p-4 text-[13.5px] backdrop-blur-[16px] lg:block">
-              <div className="flex items-start gap-[11px] leading-[1.45]">
-                <span className="grid h-[30px] w-[30px] flex-none place-items-center rounded-full bg-[#1F5C45] text-[11px] font-semibold text-white">
-                  PN
-                </span>
-                <div>
-                  <b className="font-medium">Priya Nair</b> moved it from
-                  Backlog to In Progress
-                  <small className="mt-[3px] block text-xs text-[#C3C3CC]">
-                    Promo code ignored on guest orders
-                  </small>
-                </div>
-              </div>
-              <div className="mt-3.5 border-t border-white/[0.12] pt-3 text-[12.5px] text-[#C3C3CC]">
-                Every change names the person who made it.
-              </div>
-            </div>
+            <ActivityCard />
           </header>
         </div>
       </div>
@@ -627,10 +772,11 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
             </p>
           </Reveal>
 
-          <Reveal className="grid border-y border-[var(--lp-line)] md:grid-cols-3">
+          <Reveal className="lp-stagger grid border-y border-[var(--lp-line)] md:grid-cols-3">
             {STATS.map((stat, index) => (
               <div
                 key={stat.value + stat.unit}
+                style={{ "--i": index } as React.CSSProperties}
                 className={`px-6 pb-10 pt-11 md:px-10 ${
                   index > 0
                     ? "border-t border-[var(--lp-line)] md:border-l md:border-t-0"

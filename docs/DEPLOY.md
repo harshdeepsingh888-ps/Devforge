@@ -118,8 +118,8 @@ check the logs.
   [move to a free database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
   There are no backups on the free plan; see [Backups](#backups).
 - **The free web service sleeps after 15 minutes without traffic** and takes
-  about a minute to wake. The first visit after a quiet spell is slow. A
-  [scheduled ping](#keeping-the-service-awake) can keep it awake.
+  about a minute to wake. The first visit after a quiet spell is slow. An
+  [outside pinger](#keeping-the-service-awake) can keep it awake.
 - **Free instance hours are limited** per month across all free services. If
   they run out, free services are suspended until the next month.
 
@@ -190,7 +190,7 @@ Steps:
 
 Two things behave differently afterwards. The first request after a quiet spell
 can take a second or two longer while Neon wakes. And `/health` still does not
-touch the database, so the keep-warm ping below does not use up Neon's hours;
+touch the database, so the keep-awake ping below does not use up Neon's hours;
 never point the ping at `/ready`, which does.
 
 ## Backups
@@ -221,16 +221,50 @@ works before you need it.
 
 ## Keeping the service awake
 
-`.github/workflows/keep-warm.yml` calls `/health` every 5 minutes so the free web
-service does not sleep. Things to know:
+Two things can call `/health` often enough to stop the free web service sleeping.
+Use the first one; the second is only a backup.
+
+### An outside pinger (the one that works)
+
+`.github/workflows/keep-warm.yml` is meant to call `/health` every 5 minutes, but
+GitHub's scheduler did not keep to that. In its first 31 hours (2026-12-12 to 13)
+it ran on schedule twice, instead of about 370 times (started by hand it works
+fine). A free web service sleeps after 15 minutes, so that is no protection: a
+request to `/health` took 37 seconds on the second day.
+
+A monitoring service does the same job on a schedule it actually keeps. Either of
+these is free, and you create the account yourself:
+
+- **cron-job.org**: free, and a job can run every minute. Create a cron job with
+  the URL `https://devforge-u4t8.onrender.com/health`, a schedule of every 5
+  minutes, and the default `GET` method. A failed run (anything but a 2xx answer)
+  is shown in its history.
+- **UptimeRobot**: its free plan checks every 5 minutes. Add a monitor of type
+  **HTTP(s)** with the same URL and a 5 minute interval. It also emails you when
+  the service is down, which is a useful extra. Read its terms before using it for
+  anything but a personal project; the free plan has been described as
+  non-commercial.
+
+Whichever you choose:
+
+- **Always use `/health`, never `/ready`.** `/health` does not touch the database,
+  so Neon can still go idle and save its compute hours. `/ready` would keep it
+  awake all day.
+- **Check that it works.** The pinger's own page shows each check and how long the
+  answer took. Then open the live site after a quiet half hour: it should answer
+  in about a second, not a minute. (Render's log is no help here, because Render
+  calls `/health` itself every 5 seconds.)
+- **Keep the GitHub workflow or delete it, either is fine.** Once the pinger
+  works, the workflow is only a second, unreliable caller.
+
+### Things to know either way
 
 - A service that never sleeps uses about 744 of the 750 free hours in a 31-day
   month, so one always-on free service fits. If the hours run out, Render
   suspends free services until the next month, which would take the demo down.
   Render's own guidance discourages keeping free services awake artificially;
-  delete the workflow if you would rather accept the one-minute wake-up.
-- GitHub may delay a scheduled run, so a gap longer than 15 minutes can still let
-  the service sleep now and then.
+  stop the pinger (and delete the workflow) if you would rather accept the
+  one-minute wake-up.
 - GitHub turns scheduled workflows off after 60 days without any repository
   activity. Re-enable it from the Actions tab.
 

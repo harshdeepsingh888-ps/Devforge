@@ -12,6 +12,10 @@ name: Keep warm
 #   free service in the same account without checking.
 # - GitHub turns scheduled workflows off after 60 days without repository
 #   activity. Re-enable it from the Actions tab if that happens.
+# - GitHub's scheduler is not dependable for this: measured on 2026-12-12 and 13 it
+#   ran twice in its first 31 hours instead of every 5 minutes. An outside pinger is the
+#   real fix; this is only a backup. See "Keeping the service awake" in
+#   docs/DEPLOY.md.
 # - To stop pinging, delete this file or disable the workflow.
 
 on:

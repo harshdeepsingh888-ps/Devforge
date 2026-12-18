@@ -20,12 +20,8 @@ updates:
       npm-minor-and-patch:
         update-types: [minor, patch]
     ignore:
-      # The types must describe the Node the app runs on (24, see the Dockerfile
-      # and package.json "engines"). Types for a newer Node let code use APIs the
-      # runtime does not have. Raise this together with the Node version.
-      - dependency-name: "@types/node"
-        versions: [">=25"]
       # Big migrations, done on purpose as their own piece of work, not as a bump.
+      # (The first Dependabot pull requests for both failed CI in the web app.)
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
       - dependency-name: "tailwindcss"

@@ -19,6 +19,13 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Big migrations, done on purpose as their own piece of work, not as a bump.
+      # (The first Dependabot pull requests for both failed CI in the web app.)
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
 
   # The Node base images in the Dockerfile.
   - package-ecosystem: docker
@@ -29,6 +36,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Odd-numbered Node releases never become long-term-support. Even ones do,
+      # and stay welcome.
+      - dependency-name: "node"
+        versions: ["25.x", "27.x"]
 
   # actions/checkout, actions/setup-node and friends in .github/workflows.
   - package-ecosystem: github-actions

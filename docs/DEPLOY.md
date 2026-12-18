@@ -112,11 +112,11 @@ check the logs.
 
 ## Things to know about the free plans
 
-- **The free database is deleted 30 days after it is created** (with a 14 day
-  grace period). Note the date in your calendar. Before anything you want to
-  keep, upgrade the database's plan in the dashboard, or
-  [move to a free database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
-  There are no backups on the free plan; see [Backups](#backups).
+- **Render's free database is deleted 30 days after it is created** (with a 14
+  day grace period), and has no backups. The live demo no longer uses it: it was
+  [moved to a free Neon database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
+  Neon's free plan has its own limits (storage, compute hours, idle after 5
+  minutes); see [Backups](#backups).
 - **The free web service sleeps after 15 minutes without traffic** and takes
   about a minute to wake. The first visit after a quiet spell is slow. An
   [outside pinger](#keeping-the-service-awake) can keep it awake.

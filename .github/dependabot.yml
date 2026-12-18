@@ -19,6 +19,17 @@ updates:
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # The types must describe the Node the app runs on (24, see the Dockerfile
+      # and package.json "engines"). Types for a newer Node let code use APIs the
+      # runtime does not have. Raise this together with the Node version.
+      - dependency-name: "@types/node"
+        versions: [">=25"]
+      # Big migrations, done on purpose as their own piece of work, not as a bump.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
 
   # The Node base images in the Dockerfile.
   - package-ecosystem: docker
@@ -29,6 +40,11 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: "chore(deps)"
+    ignore:
+      # Odd-numbered Node releases never become long-term-support. Even ones do,
+      # and stay welcome.
+      - dependency-name: "node"
+        versions: ["25.x", "27.x"]
 
   # actions/checkout, actions/setup-node and friends in .github/workflows.
   - package-ecosystem: github-actions

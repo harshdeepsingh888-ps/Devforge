@@ -272,8 +272,13 @@ Whichever you choose:
 
 With `DEMO_ENABLED=true`, `POST /api/demo/sessions` makes a made-up account with a
 filled-in workspace (a fictional team, one project, a dozen work items) and signs
-it in. Without the variable the route does not exist, so it is also the kill
-switch: remove it in the Render dashboard and redeploy.
+it in. The "Try the demo" buttons on the landing page and the sign-in page call it.
+
+**It is off until you switch it on.** In the Render dashboard open the `devforge`
+service, **Environment**, add `DEMO_ENABLED` with the value `true` and save
+(Render redeploys). It is deliberately not in `render.yaml`, so that the switch is
+the dashboard's alone: remove the variable and redeploy to turn the demo off
+again. While it is off the buttons show "The demo is switched off right now".
 
 Because anyone can call it, it is bounded in four ways:
 

@@ -6,7 +6,9 @@ import React, {
   useState,
 } from "react";
 
+import type { DemoSession } from "../api/api";
 import { BrandMark } from "../components/Brand";
+import { TryDemoButton } from "../components/TryDemoButton";
 import { useTheme } from "../context/ThemeContext";
 import type { ThemeMode } from "../services/theme";
 
@@ -15,6 +17,7 @@ import "./landing.css";
 interface LandingProps {
   onSignIn: () => void;
   onRegister: () => void;
+  onDemoStarted: (session: DemoSession) => void;
 }
 
 /*
@@ -460,7 +463,11 @@ const THEME_MODES: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
-export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
+export const Landing: React.FC<LandingProps> = ({
+  onSignIn,
+  onRegister,
+  onDemoStarted,
+}) => {
   const { mode, setMode } = useTheme();
 
   return (
@@ -541,11 +548,16 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
                 between the board and production.
               </p>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap items-start gap-3">
+                <TryDemoButton
+                  onStarted={onDemoStarted}
+                  className={btnSolidOnNight}
+                  tone="night"
+                />
                 <a
                   href="/register"
                   onClick={inApp(onRegister)}
-                  className={btnSolidOnNight}
+                  className={btnOnNight}
                 >
                   Create a workspace
                 </a>
@@ -765,11 +777,15 @@ export const Landing: React.FC<LandingProps> = ({ onSignIn, onRegister }) => {
               Nothing is charged today, and there is no billing in the
               product.
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
+            <div className="flex flex-wrap items-start justify-center gap-3">
+              <TryDemoButton
+                onStarted={onDemoStarted}
+                className={btnSolidOnPage}
+              />
               <a
                 href="/register"
                 onClick={inApp(onRegister)}
-                className={btnSolidOnPage}
+                className={btnOnPage}
               >
                 Create a workspace
               </a>

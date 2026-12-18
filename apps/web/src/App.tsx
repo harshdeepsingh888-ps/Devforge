@@ -5,7 +5,7 @@ import React, {
   useState,
 } from "react";
 
-import { api } from "./api/api";
+import { api, type DemoSession } from "./api/api";
 import {
   clearStoredTokens,
   getStoredRefreshToken,
@@ -390,6 +390,19 @@ export const App: React.FC = () => {
   };
 
   /*
+   * "Try the demo" has made and signed in a throwaway account. Open its
+   * board directly, so the visitor sees a working app, not a workspace list.
+   */
+  const handleDemoStarted = (session: DemoSession): void => {
+    handleAuthenticated();
+    navigate({
+      kind: "project",
+      workspaceId: session.workspaceId,
+      projectId: session.projectId,
+    });
+  };
+
+  /*
    * WORKSPACE SELECTION
    */
   const handleSelectWorkspace = (
@@ -707,6 +720,7 @@ export const App: React.FC = () => {
         <Landing
           onSignIn={() => navigate({ kind: "sign-in" })}
           onRegister={() => navigate({ kind: "register" })}
+          onDemoStarted={handleDemoStarted}
         />
       );
     }
@@ -725,6 +739,7 @@ export const App: React.FC = () => {
         onAuthenticated={
           handleAuthenticated
         }
+        onDemoStarted={handleDemoStarted}
       />
     );
   }

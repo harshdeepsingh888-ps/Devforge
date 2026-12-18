@@ -43,6 +43,12 @@ export interface AuthenticationResult {
   refreshToken: string;
 }
 
+/** A throwaway demo: a signed-in session plus where its board is. */
+export interface DemoSession extends AuthenticationResult {
+  workspaceId: string;
+  projectId: string;
+}
+
 export const api = {
   /*
    * AUTH
@@ -87,6 +93,21 @@ export const api = {
           }),
         },
       );
+
+    setStoredToken(result.accessToken);
+    setStoredRefreshToken(result.refreshToken);
+
+    return result;
+  },
+
+  /*
+   * Makes a throwaway account with a filled-in workspace and signs in as it.
+   * Fails with 404 when the server has the demo switched off.
+   */
+  async startDemo(): Promise<DemoSession> {
+    const result = await apiFetch<DemoSession>("/api/demo/sessions", {
+      method: "POST",
+    });
 
     setStoredToken(result.accessToken);
     setStoredRefreshToken(result.refreshToken);

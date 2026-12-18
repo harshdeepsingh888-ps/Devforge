@@ -1,9 +1,12 @@
 import React, { useState } from "react";
 import { Brand } from "../components/Brand";
-import { api } from "../api/api";
+import { api, type DemoSession } from "../api/api";
+import { TryDemoButton } from "../components/TryDemoButton";
 
 interface AuthGateProps {
   onAuthenticated: () => void;
+  /** Called when "Try the demo" has signed in a throwaway account. */
+  onDemoStarted: (session: DemoSession) => void;
   /** Which form to open first. Defaults to sign in. */
   initialMode?: AuthMode;
   /** When given, a way back to the page the visitor came from. */
@@ -14,6 +17,7 @@ export type AuthMode = "login" | "register";
 
 export const AuthGate: React.FC<AuthGateProps> = ({
   onAuthenticated,
+  onDemoStarted,
   initialMode = "login",
   onBack,
 }) => {
@@ -214,6 +218,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                 : "Create account"}
           </button>
         </form>
+
+        <div className="space-y-2 border-t border-line pt-5 text-center">
+          <p className="text-xs text-ink-muted">
+            Just looking? No account needed.
+          </p>
+          <TryDemoButton
+            onStarted={onDemoStarted}
+            className="w-full justify-center rounded-full border border-line-strong px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-ink/5"
+          />
+        </div>
       </div>
     </div>
   );

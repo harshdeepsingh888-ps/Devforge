@@ -268,6 +268,32 @@ Whichever you choose:
 - GitHub turns scheduled workflows off after 60 days without any repository
   activity. Re-enable it from the Actions tab.
 
+## Try the demo (throwaway accounts)
+
+With `DEMO_ENABLED=true`, `POST /api/demo/sessions` makes a made-up account with a
+filled-in workspace (a fictional team, one project, a dozen work items) and signs
+it in. Without the variable the route does not exist, so it is also the kill
+switch: remove it in the Render dashboard and redeploy.
+
+Because anyone can call it, it is bounded in four ways:
+
+- **Per address:** 5 demos an hour from one address. This counter lives in memory
+  and starts again from zero when the free instance restarts.
+- **Per hour, overall:** at most 30 demos in any hour, counted in the database,
+  so it holds across restarts. The visitor sees a "try again in a few minutes"
+  message.
+- **Alive at once:** at most 60 demos at a time. Past that the answer is
+  "the demo is full".
+- **A day:** every demo account expires after 24 hours. Free hosting has no
+  scheduler, so the next demo that starts sweeps up to 40 expired ones, deleting
+  their workspaces and everything in them. Only accounts marked as demo accounts
+  (`User.demoExpiresAt` is set) can be swept; a real account never is, and neither
+  is a workspace that a real person has joined.
+
+The demo accounts use the reserved domain `demo.devforge.test` and a password
+nobody knows, so no one can sign in to one except through the demo button. Each
+demo is a few dozen rows, so even the full 60 are a tiny part of the free 1 GB.
+
 ## Writing migrations that are safe to deploy
 
 During a deploy the new version starts, runs its migrations, and only then does

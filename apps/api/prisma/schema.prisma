@@ -40,6 +40,10 @@ model User {
   displayName  String
   avatarUrl    String?
 
+  // Set only on the throwaway accounts made by "Try the demo": the moment they
+  // may be deleted. Null on every real account, which the demo cleanup never touches.
+  demoExpiresAt DateTime?
+
   memberships        WorkspaceMember[]
   sessions           Session[]
   teamMemberships    TeamMember[]
@@ -51,6 +55,8 @@ model User {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([demoExpiresAt])
 }
 
 model Workspace {

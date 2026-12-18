@@ -17,6 +17,10 @@ import {
   type ProjectRepository,
 } from "./modules/projects/project.repository.js";
 import { projectRoutes } from "./modules/projects/project.routes.js";
+import {
+  demoRoutes,
+  type DemoRoutesOptions,
+} from "./modules/demo/demo.routes.js";
 import { pathOnly } from "./http/path-only.js";
 import { readinessRoutes } from "./routes/readiness.routes.js";
 import { webAssetsPlugin, type WebAssetsOptions } from "./routes/web-assets.js";
@@ -150,6 +154,13 @@ export interface BuildAppOptions {
   workItemService?: WorkItemService;
   authenticationService?:
     AuthenticationServiceContract;
+  /**
+   * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
+   * not exist and answers 404. See server.ts, where DEMO_ENABLED decides.
+   */
+  demoService?: DemoRoutesOptions["demoService"] | undefined;
+  /** Demos one client address may start per hour. */
+  demoMaxPerAddressPerHour?: number | undefined;
   accessTokenService?: AccessTokenService;
   gitService?: GitService;
   repositoryRepository?: RepositoryRepository;
@@ -566,6 +577,19 @@ export function buildApp(
             prefix: "/api/auth",
             authenticationService:
               options.authenticationService,
+          },
+        );
+      }
+
+      if (options.demoService) {
+        await application.register(
+          demoRoutes,
+          {
+            prefix: "/api/demo",
+            demoService: options.demoService,
+            ...(options.demoMaxPerAddressPerHour !== undefined && {
+              maxPerAddressPerHour: options.demoMaxPerAddressPerHour,
+            }),
           },
         );
       }

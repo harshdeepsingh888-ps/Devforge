@@ -18,6 +18,11 @@ import { PrismaPipelineRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaPipelineRunRepository } from "./modules/cicd/repositories/prisma/prisma-pipeline-run.repository.js";
 import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/prisma-build-log.repository.js";
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
+import { DemoService } from "./modules/demo/demo.service.js";
+import { PrismaDemoRepository } from "./modules/demo/prisma-demo.repository.js";
+import { Argon2PasswordService } from "./modules/auth/services/password.service.js";
+import { WorkItemService } from "./modules/work-management/services/work-item.service.js";
+import { WorkspaceService } from "./modules/workspaces/services/workspace.service.js";
 
 const authenticationModule = createAuthenticationModule(
   getAuthenticationConfiguration(),
@@ -45,6 +50,30 @@ const pipelineRunRepository = new PrismaPipelineRunRepository(prisma);
 const buildLogRepository = new PrismaBuildLogRepository(prisma);
 const deploymentRepository = new PrismaDeploymentRepository(prisma);
 
+// "Try the demo". Built only when DEMO_ENABLED=true, so it can be switched off
+// without a deploy of new code.
+const demoService = env.demoEnabled
+  ? new DemoService({
+      users: authenticationModule.userRepository,
+      passwords: new Argon2PasswordService(),
+      authentication: authenticationModule.authenticationService,
+      workspaceService: new WorkspaceService(workspaceRepository),
+      workspaceRepository,
+      projects: projectRepository,
+      workItems: new WorkItemService(
+        workItemRepository,
+        workflowRepository,
+        workspaceRepository,
+        projectRepository,
+        teamRepository,
+        commentRepository,
+        workItemHistoryRepository,
+      ),
+      workflows: workflowRepository,
+      demoRepository: new PrismaDemoRepository(),
+    })
+  : undefined;
+
 const app = buildApp({
   // Without this every client behind a host's proxy shares the proxy's address,
   // and so one rate-limit bucket. See config/trust-proxy.ts before changing it.
@@ -57,6 +86,7 @@ const app = buildApp({
     await prisma.$queryRaw`SELECT 1`;
   },
   authenticationService: authenticationModule.authenticationService,
+  demoService,
   accessTokenService: authenticationModule.accessTokenService,
   workspaceRepository,
   teamRepository,

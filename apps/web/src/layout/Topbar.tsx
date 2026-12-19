@@ -32,7 +32,7 @@ const THEME_OPTIONS: { mode: "AUTO" | "LIGHT" | "DARK"; label: string; icon: Luc
 ];
 
 const ACTION_BUTTON =
-  "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle disabled:cursor-wait disabled:opacity-60";
+  "inline-flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle disabled:cursor-wait disabled:opacity-60 sm:h-8 sm:min-w-0";
 
 export const Topbar: React.FC<TopbarProps> = ({
   workspace,
@@ -48,6 +48,14 @@ export const Topbar: React.FC<TopbarProps> = ({
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const projectMenuRef = useRef<HTMLDivElement>(null);
   const { mode, resolvedTheme, setMode } = useTheme();
+  const currentThemeIndex = Math.max(
+    0,
+    THEME_OPTIONS.findIndex((option) => option.mode === mode),
+  );
+  const currentTheme = THEME_OPTIONS[currentThemeIndex]!;
+  const nextTheme =
+    THEME_OPTIONS[(currentThemeIndex + 1) % THEME_OPTIONS.length]!;
+  const CurrentThemeIcon = currentTheme.icon;
 
   // Close dropdown on outside click or Escape key
   useEffect(() => {
@@ -94,7 +102,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           <button
             type="button"
             onClick={onToggleMobileSidebar}
-            className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle md:hidden"
+            className="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-lg text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle md:hidden"
             aria-label="Open sidebar"
           >
             <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -105,7 +113,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className="rounded-md px-1.5 py-1 font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink"
+          className="hidden rounded-md px-1.5 py-1 font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink sm:block"
           title={`Switch workspace (${workspace.name})`}
         >
           <span className="block max-w-[140px] truncate sm:max-w-[200px]">
@@ -113,7 +121,7 @@ export const Topbar: React.FC<TopbarProps> = ({
           </span>
         </button>
 
-        <span className="text-ink-muted/50" aria-hidden="true">
+        <span className="hidden text-ink-muted/50 sm:inline" aria-hidden="true">
           /
         </span>
 
@@ -127,7 +135,7 @@ export const Topbar: React.FC<TopbarProps> = ({
             className="group flex items-center gap-1 rounded-md px-1.5 py-1 font-semibold text-ink transition duration-150 hover:bg-hover"
             title={projects.length > 1 ? "Switch project" : undefined}
           >
-            <span className="block max-w-[140px] truncate sm:max-w-[200px]">
+            <span className="block max-w-[42vw] truncate sm:max-w-[200px]">
               {project.name}
             </span>
             {projects.length > 1 && (
@@ -189,10 +197,22 @@ export const Topbar: React.FC<TopbarProps> = ({
       </div>
 
       {/* RIGHT: THEME CONTROL & WORKSPACE ACTIONS */}
-      <div className="flex shrink-0 items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+        {/* THEME ON A PHONE: one button that steps Auto, Light, Dark. The
+            workspace name and the "switch workspace" button are left out of the
+            bar on a phone for room; the menu on the left has both. */}
+        <button
+          type="button"
+          onClick={() => setMode(nextTheme.mode)}
+          className={`${ACTION_BUTTON} sm:hidden`}
+          aria-label={`Theme: ${currentTheme.label}. Switch to ${nextTheme.label}`}
+        >
+          <CurrentThemeIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
+
         {/* THEME MODE: three icon buttons, the name is the tooltip and the accessible label */}
         <div
-          className="inline-flex items-center rounded-lg bg-subtle p-0.5"
+          className="hidden items-center rounded-lg bg-subtle p-0.5 sm:inline-flex"
           role="radiogroup"
           aria-label="Theme"
         >
@@ -234,7 +254,7 @@ export const Topbar: React.FC<TopbarProps> = ({
         <button
           type="button"
           onClick={onSwitchWorkspace}
-          className={ACTION_BUTTON}
+          className={`${ACTION_BUTTON} hidden sm:inline-flex`}
           title="Switch workspace"
         >
           <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />

@@ -48,7 +48,7 @@ const FIELD_LABEL = "mb-1.5 block text-sm font-medium text-ink-secondary";
 
 /** Hover/press feedback shared by the small buttons on a card. */
 const CARD_ACTION =
-  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition duration-150 disabled:opacity-50";
+  "inline-flex h-9 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition duration-150 disabled:opacity-50 md:h-7 md:px-2";
 
 const TYPE_OPTIONS: {
   value: WorkItemType;
@@ -892,11 +892,14 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                 </div>
               </div>
             ) : workflowDetails && workflowDetails.states.length > 0 ? (
-              <div className="overflow-x-auto pb-6">
+              /* On a phone the board scrolls sideways one column at a time (each column
+                    is most of the screen wide and snaps into place, with the edge of the
+                    next one showing); from sm up the columns share the width as before. */
+              <div className="-mx-5 snap-x snap-mandatory overflow-x-auto scroll-px-5 px-5 pb-6 sm:mx-0 sm:snap-none sm:px-0">
                 <div
-                  className="grid gap-5 min-w-[760px]"
+                  className="grid gap-3 [--col-min:min(82vw,320px)] sm:min-w-[760px] sm:gap-5 sm:[--col-min:260px]"
                   style={{
-                    gridTemplateColumns: `repeat(${workflowDetails.states.length}, minmax(260px, 1fr))`,
+                    gridTemplateColumns: `repeat(${workflowDetails.states.length}, minmax(var(--col-min), 1fr))`,
                   }}
                 >
                   {workflowDetails.states.map((state) => {
@@ -918,7 +921,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                     return (
                       <div
                         key={state.id}
-                        className="flex flex-col rounded-xl border border-transparent bg-subtle/25 shadow-xs min-h-[220px]"
+                        className="flex min-h-[220px] snap-start flex-col rounded-xl border border-transparent bg-subtle/25 shadow-xs"
                       >
                         {/* COLUMN HEADER */}
                         <div className="flex items-center justify-between border-b border-line/40 px-3.5 py-2.5 bg-card/40 rounded-t-xl">
@@ -984,10 +987,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                 ].join(" ")}
                               >
                                 {/* CARD TOP: WHAT KIND OF WORK, AND HOVER ACTIONS */}
-                                <div className="mb-2 flex min-h-7 items-center justify-between gap-1.5">
+                                <div className="mb-2 flex min-h-9 items-center justify-between gap-1.5 md:min-h-7">
                                   <TypeMark type={item.type} />
 
-                                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100">
+                                  {/* Hover shows these on a mouse; a touch screen has no hover, so there they are always shown. */}
+                                  <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                                     {allowedTargets.length > 0 && (
                                       <button
                                         type="button"
@@ -1018,7 +1022,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                         setDeleteError(null);
                                         setItemToDelete(item);
                                       }}
-                                      className={`${CARD_ACTION} w-7 justify-center px-0 text-ink-muted hover:bg-rose-50 hover:text-rose-600 active:bg-rose-100 dark:hover:bg-rose-950/30 dark:hover:text-rose-400`}
+                                      className={`${CARD_ACTION} w-9 justify-center px-0 text-ink-muted md:w-7 hover:bg-rose-50 hover:text-rose-600 active:bg-rose-100 dark:hover:bg-rose-950/30 dark:hover:text-rose-400`}
                                       title="Delete work item"
                                       aria-label={`Delete ${item.title}`}
                                     >
@@ -1247,7 +1251,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
               onClick={onCloseItem}
               className="fixed inset-0 bg-scrim backdrop-blur-xs"
             />
-            <div className="relative ml-auto flex w-[380px] max-w-[85%] flex-col bg-card border-l border-line shadow-2xl h-full">
+            <div className="relative ml-auto flex h-full w-full flex-col border-l border-line bg-card shadow-2xl sm:w-[380px] sm:max-w-[85%]">
               <WorkItemInspector
                 item={selectedItem}
                 workspace={workspace}

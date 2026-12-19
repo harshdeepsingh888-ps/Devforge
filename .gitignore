@@ -10,3 +10,10 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+
+# Database backups (decrypted or not) and key material: never commit
+backup-out/
+*.dump
+*.dump.cms
+devforge-backup-*.pem
+devforge-backup.sql

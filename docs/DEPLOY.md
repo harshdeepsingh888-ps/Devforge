@@ -116,7 +116,8 @@ check the logs.
   grace period). Note the date in your calendar. Before anything you want to
   keep, upgrade the database's plan in the dashboard, or
   [move to a free database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
-  There are no backups on the free plan; see [Backups](#backups).
+  There are no backups on the free plan, and the demo no longer uses Render's
+  database; see [Backups](#backups) for the Neon one.
 - **The free web service sleeps after 15 minutes without traffic** and takes
   about a minute to wake. The first visit after a quiet spell is slow. An
   [outside pinger](#keeping-the-service-awake) can keep it awake.
@@ -195,29 +196,89 @@ never point the ping at `/ready`, which does.
 
 ## Backups
 
-The free Render database has none, and the free Neon plan only keeps a short
-history for restoring (check how long on their pricing page). For a demo the data
-is disposable, so a backup is something you take by hand before a risky change.
+The free Neon plan only keeps a short history for restoring (check how long on
+their pricing page), so the repository takes its own backup.
 
-With Docker installed, from a PowerShell window and with the connection string set
-as above, this writes a plain SQL file to your own computer:
+`.github/workflows/db-backup.yml` runs `scripts/db-backup.sh` every night (03:17 UTC,
+give or take: GitHub's scheduler is not punctual) and on demand. Each run:
+
+1. dumps the application's tables (`public` schema) with `pg_dump`, the same major
+   version as the Neon server (16);
+2. **restores the dump into a scratch PostgreSQL and compares the tables and
+   migration count**, so every backup is proven to load, not just written;
+3. encrypts the dump with your **public** certificate and uploads only the
+   encrypted file as a workflow artifact, kept for 14 days.
+
+Why encrypted: the repository is public, so anyone signed in to GitHub can
+download its artifacts, and a dump holds email addresses and password hashes. The
+certificate can only lock. The private key that unlocks stays on your computer.
+CI runs the same script against a throwaway database on every pull request, with a
+throwaway key, so a broken script is caught before it matters.
+
+### One-time setup (you do this; nothing here is stored in the repository)
+
+1. **Make a key pair.** In PowerShell, in a folder that is *not* the repository:
+
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\openssl.exe" req -x509 -newkey rsa:4096 -nodes -days 36500 -subj "/CN=devforge-backup" -keyout devforge-backup-key.pem -out devforge-backup-cert.pem
+   ```
+
+   `devforge-backup-cert.pem` is the public part. **`devforge-backup-key.pem` is the
+   private part: keep a copy somewhere safe and off GitHub** (a password manager
+   attachment, an encrypted drive). Lose it and every backup is unreadable. Never
+   put it in the repository or paste it anywhere.
+2. **Add the certificate as a secret.** In the repository: **Settings**, **Secrets
+   and variables**, **Actions**, **New repository secret**. Name
+   `BACKUP_ENCRYPTION_CERT`, value: the whole contents of
+   `devforge-backup-cert.pem` (including the BEGIN and END lines).
+3. **Add the database connection as a secret.** Same page, name
+   `BACKUP_DATABASE_URL`, value: the Neon **direct** connection string (no
+   `-pooler` in the host), as in step 2 of
+   [Moving the database to Neon](#moving-the-database-to-neon-free-does-not-expire).
+   If the first run complains about the server certificate, change
+   `sslmode=verify-full` to `sslmode=require` in this secret only. Until both
+   secrets exist, the workflow does nothing and says so in its log.
+4. **Run it once by hand.** **Actions**, **Database backup**, **Run workflow**. A
+   good run ends with `Restore check passed: N tables` and shows an artifact
+   called `devforge-db-backup`.
+
+Each run wakes the Neon database for about a minute, a small part of its 100 free
+compute hours a month. Start the workflow by hand before anything risky; GitHub
+also turns scheduled workflows off after 60 days without repository activity.
+
+### Restoring
+
+1. Download the artifact from the run's page (it arrives as a zip with one
+   `devforge-<date>.dump.cms` file) and unzip it.
+2. Decrypt it with your private key (use the real file name):
+
+   ```powershell
+   & "C:\Program Files\Git\usr\bin\openssl.exe" cms -decrypt -binary -inform DER -in devforge-20261219T031700Z.dump.cms -inkey devforge-backup-key.pem -out devforge.dump
+   ```
+3. Load it into an **empty** database (a new Neon project or branch, or a local
+   one), with the connection string set as in the Neon steps above:
+
+   ```powershell
+   docker run --rm -v "${PWD}:/t" postgres:16 pg_restore --no-owner --no-privileges --dbname "$env:DATABASE_URL" /t/devforge.dump
+   ```
+
+   If it says the schema `public` already exists, add `--clean --if-exists`.
+4. Point the Render service's `DATABASE_URL` at it, as in the Neon steps.
+
+The decrypted `devforge.dump` is a plain copy of everything. Delete it when you
+are done and never upload it anywhere.
+
+### A plain dump by hand
+
+For a quick copy before a risky change, with Docker installed and the connection
+string set, this writes a plain SQL file to your own computer:
 
 ```powershell
 docker run --rm postgres:16 pg_dump "$env:DATABASE_URL" > devforge-backup.sql
 ```
 
-To load it into an empty database:
-
-```powershell
-Get-Content devforge-backup.sql | docker run --rm -i postgres:16 psql "$env:DATABASE_URL"
-```
-
-Keep the file out of the repository and never attach it to a GitHub Actions run or
-a release. The repository is public, and a dump holds email addresses and
-password hashes.
-
-Try a restore once into a scratch Neon project or a local database, so you know it
-works before you need it.
+Keep that file out of the repository and never attach it to a GitHub Actions run
+or a release (it is not encrypted).
 
 ## Keeping the service awake
 

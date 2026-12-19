@@ -1,0 +1,96 @@
+name: Database backup
+
+# Takes an encrypted backup of the live (Neon) database every day, proves it can
+# be restored into a scratch PostgreSQL, and keeps it as a workflow artifact for
+# 14 days. scripts/db-backup.sh does the work; docs/DEPLOY.md ("Backups") has the
+# one-time setup and how to restore.
+#
+# The repository is public, so anyone signed in to GitHub can download artifacts.
+# That is why the dump is encrypted with a PUBLIC certificate before it leaves
+# the job: only the owner of the private key (kept offline, never in GitHub) can
+# read it. Nothing unencrypted is ever uploaded.
+#
+# Notes:
+# - It does nothing, and says so, until the two secrets below exist.
+# - GitHub's scheduler is not punctual (see keep-warm.yml), so a day can be
+#   skipped. Start it by hand (Actions > Database backup > Run workflow) before
+#   anything risky.
+# - GitHub turns scheduled workflows off after 60 days without repository
+#   activity. Re-enable it from the Actions tab if that happens.
+# - Each run wakes the Neon database for about a minute: a small part of its 100
+#   free compute hours a month.
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # An empty database to prove the restore on. Not the real one.
+    services:
+      scratch:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: scratch
+          POSTGRES_PASSWORD: scratch
+          POSTGRES_DB: restore_check
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scratch -d restore_check"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Secrets: Settings > Secrets and variables > Actions (docs/DEPLOY.md).
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_ENCRYPTION_CERT: ${{ secrets.BACKUP_ENCRYPTION_CERT }}
+
+    steps:
+      - name: Check the secrets are set
+        id: configured
+        run: |
+          if [ -z "$BACKUP_DATABASE_URL" ] || [ -z "$BACKUP_ENCRYPTION_CERT" ]; then
+            echo "::warning::Backup not configured: add the BACKUP_DATABASE_URL and BACKUP_ENCRYPTION_CERT secrets (see docs/DEPLOY.md, Backups). Nothing was backed up."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out the repository
+        if: steps.configured.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Back up, prove the restore, encrypt
+        if: steps.configured.outputs.run == 'true'
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          RESTORE_CHECK_DATABASE_URL: postgresql://scratch:scratch@localhost:5432/restore_check
+          # The major version of the Neon server (docs/DEPLOY.md says 16). A newer
+          # pg_dump writes files an older server cannot load.
+          PG_DOCKER_IMAGE: postgres:16-alpine
+          OUT_DIR: backup-out
+        run: |
+          printf '%s\n' "$BACKUP_ENCRYPTION_CERT" > "$RUNNER_TEMP/backup-cert.pem"
+          BACKUP_CERT_FILE="$RUNNER_TEMP/backup-cert.pem" bash scripts/db-backup.sh
+
+      - name: Keep the encrypted backup for 14 days
+        if: steps.configured.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: devforge-db-backup
+          path: backup-out/*.dump.cms
+          if-no-files-found: error
+          retention-days: 14

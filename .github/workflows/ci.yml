@@ -127,7 +127,7 @@ jobs:
           openssl cms -decrypt -binary -inform DER -in "$RUNNER_TEMP"/backup-out/*.dump.cms \
             -inkey "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/roundtrip.dump"
           list="$(docker run --rm -v "$RUNNER_TEMP:/t" postgres:16-alpine pg_restore --list /t/roundtrip.dump)"
-          grep -q 'TABLE DATA public "User"' <<<"$list"
+          grep -q 'TABLE DATA public User ' <<<"$list"
 
       # Builds the image from a clean checkout, the way a host will, then runs it
       # against the migrated service database. Register and login exercise the

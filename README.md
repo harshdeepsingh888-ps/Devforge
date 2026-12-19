@@ -152,9 +152,11 @@ It runs on Render's free plan, which has consequences:
 
 - **It sleeps after 15 minutes without a request.** The first visit afterwards
   can take 30 to 60 seconds to wake it.
-- **The database is a free Neon PostgreSQL project.** No backups are set up, and
-  free tiers can change or be reset. Treat everything in it as disposable, and do
-  not store anything you care about or anything private.
+- **The database is a free Neon PostgreSQL project.** A nightly encrypted backup
+  is available (`.github/workflows/db-backup.yml`, set up in
+  [docs/DEPLOY.md](docs/DEPLOY.md#backups)), but free tiers can change or be
+  reset. Treat everything in it as disposable, and do not store anything you care
+  about or anything private.
 - **Anyone can register.** Accounts are not verified or moderated.
 
 Every commit that reaches `main` and passes CI is deployed automatically. How it

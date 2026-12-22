@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { ArrowRight, Trash2, X } from "lucide-react";
 import { api } from "../../api/api";
 import { Avatar } from "../ui/Avatar";
-import { TypeMark } from "../ui/WorkItemMarks";
+import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
 import {
   describeHistoryAction,
   formatWhen,
@@ -504,7 +504,10 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     <aside className="flex h-full w-full flex-col border-l border-line bg-card font-sans text-xs text-ink select-none">
       {/* HEADER BAR */}
       <div className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-card px-5">
-        <TypeMark type={item.type} className="text-sm" />
+        <div className="flex min-w-0 items-center gap-2.5">
+          <TypeMark type={item.type} className="text-sm" />
+          <ItemKey itemKey={item.key} className="text-sm" />
+        </div>
 
         <button
           type="button"
@@ -938,6 +941,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   >
                     <div className="flex items-center gap-2 min-w-0 flex-1">
                       <TypeMark type={child.type} className="[&>span]:sr-only" />
+                      <ItemKey itemKey={child.key} />
                       <span className="truncate text-xs font-semibold text-ink transition font-sans">
                         {child.title}
                       </span>

@@ -8,7 +8,7 @@ import { ArrowRight, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../api/api";
 import { Avatar } from "../components/ui/Avatar";
-import { PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
+import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { typeLabel } from "../services/labels";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
 import { resolveSelectedItem } from "../services/work-item-selection";
@@ -968,7 +968,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                                 key={item.id}
                                 role="button"
                                 tabIndex={0}
-                                aria-label={`Open ${item.title}`}
+                                aria-label={`Open ${item.key ? `${item.key} ` : ""}${item.title}`}
                                 onClick={() => onSelectItem(item.id)}
                                 onKeyDown={(e) => {
                                   if (
@@ -988,7 +988,10 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                               >
                                 {/* CARD TOP: WHAT KIND OF WORK, AND HOVER ACTIONS */}
                                 <div className="mb-2 flex min-h-9 items-center justify-between gap-1.5 md:min-h-7">
-                                  <TypeMark type={item.type} />
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    <TypeMark type={item.type} />
+                                    <ItemKey itemKey={item.key} />
+                                  </div>
 
                                   {/* Hover shows these on a mouse; a touch screen has no hover, so there they are always shown. */}
                                   <div className="flex items-center gap-0.5 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
@@ -1143,7 +1146,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       key={item.id}
                       role="button"
                       tabIndex={0}
-                      aria-label={`Open ${item.title}`}
+                      aria-label={`Open ${item.key ? `${item.key} ` : ""}${item.title}`}
                       onClick={() => onSelectItem(item.id)}
                       onKeyDown={(e) => {
                         if (
@@ -1176,6 +1179,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 self-start xl:self-center">
+                        <ItemKey itemKey={item.key} />
+
                         <TypeMark type={item.type} />
 
                         {stateObj && (

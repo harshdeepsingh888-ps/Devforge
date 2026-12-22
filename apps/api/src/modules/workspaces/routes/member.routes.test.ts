@@ -517,24 +517,28 @@ test("DELETE member clears the member's team memberships and work item assignmen
 
   const baseWorkItem = {
     projectId: "project-1",
+    projectKey: "PRJ",
     type: "TASK" as const,
     workflowId: "workflow-1",
     reporterUserId: users.owner.id,
   };
   const mine = await workItemRepository.create({
     ...baseWorkItem,
+    number: 1,
     workspaceId: workspace.id,
     title: "Assigned to the developer",
     assigneeUserId: users.developer.id,
   });
   const theirs = await workItemRepository.create({
     ...baseWorkItem,
+    number: 2,
     workspaceId: workspace.id,
     title: "Assigned to the viewer",
     assigneeUserId: users.viewer.id,
   });
   const elsewhere = await workItemRepository.create({
     ...baseWorkItem,
+    number: 3,
     workspaceId: otherWorkspace.id,
     title: "Assigned to the developer elsewhere",
     assigneeUserId: users.developer.id,

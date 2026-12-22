@@ -225,6 +225,8 @@ test("Architecture Linking Engine: ADR <-> Spec <-> WorkItem", async () => {
   const workItemA1 = await ctx.workItemRepo.create({
     workspaceId: ctx.wsA.id,
     projectId: ctx.projA1.id,
+    projectKey: ctx.projA1.key,
+    number: 1,
     type: "EPIC",
     title: "Epic A1",
     workflowId: "wf-a1",

@@ -34,8 +34,8 @@ enum InvitationStatus {
 }
 
 model User {
-  id           String @id @default(cuid())
-  email        String @unique
+  id           String  @id @default(cuid())
+  email        String  @unique
   passwordHash String
   displayName  String
   avatarUrl    String?
@@ -44,14 +44,14 @@ model User {
   // may be deleted. Null on every real account, which the demo cleanup never touches.
   demoExpiresAt DateTime?
 
-  memberships        WorkspaceMember[]
-  sessions           Session[]
-  teamMemberships    TeamMember[]
-  sentInvitations    WorkspaceInvitation[]
-  assignedWorkItems  WorkItem[]            @relation("AssignedWorkItems")
-  reportedWorkItems  WorkItem[]            @relation("ReportedWorkItems")
-  comments           Comment[]
-  workItemHistory    WorkItemHistory[]
+  memberships       WorkspaceMember[]
+  sessions          Session[]
+  teamMemberships   TeamMember[]
+  sentInvitations   WorkspaceInvitation[]
+  assignedWorkItems WorkItem[]            @relation("AssignedWorkItems")
+  reportedWorkItems WorkItem[]            @relation("ReportedWorkItems")
+  comments          Comment[]
+  workItemHistory   WorkItemHistory[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -64,28 +64,28 @@ model Workspace {
   name String
   slug String @unique
 
-  members          WorkspaceMember[]
-  projects         Project[]
-  teams            Team[]
-  invitations      WorkspaceInvitation[]
-  workflows        Workflow[]
-  workItems        WorkItem[]
-  comments         Comment[]
-  workItemHistory  WorkItemHistory[]
-  repositories     Repository[]
-  adrs             ArchitectureDecision[]
-  specs            TechnicalSpecification[]
-  pipelines        Pipeline[]
-  pipelineRuns     PipelineRun[]
-  buildLogs        BuildLog[]
-  deployments      Deployment[]
+  members         WorkspaceMember[]
+  projects        Project[]
+  teams           Team[]
+  invitations     WorkspaceInvitation[]
+  workflows       Workflow[]
+  workItems       WorkItem[]
+  comments        Comment[]
+  workItemHistory WorkItemHistory[]
+  repositories    Repository[]
+  adrs            ArchitectureDecision[]
+  specs           TechnicalSpecification[]
+  pipelines       Pipeline[]
+  pipelineRuns    PipelineRun[]
+  buildLogs       BuildLog[]
+  deployments     Deployment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
 
 model Team {
-  id          String   @id @default(cuid())
+  id          String @id @default(cuid())
   workspaceId String
   name        String
   slug        String
@@ -118,10 +118,10 @@ model WorkspaceMember {
   workspaceId String
   userId      String
   role        WorkspaceRole
-  joinedAt    DateTime @default(now())
+  joinedAt    DateTime      @default(now())
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -129,13 +129,17 @@ model WorkspaceMember {
 }
 
 model Project {
-  id          String        @id @default(cuid())
-  workspaceId String
-  name        String
-  description String?
-  status      ProjectStatus @default(ACTIVE)
+  id             String        @id @default(cuid())
+  workspaceId    String
+  name           String
+  /// Short prefix of this project's item keys ("CR" in CR-42). Set once, at creation.
+  key            String
+  /// The number given to the newest item. Only ever goes up, so numbers are not reused.
+  lastItemNumber Int           @default(0)
+  description    String?
+  status         ProjectStatus @default(ACTIVE)
 
-  workspace Workspace  @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workflows Workflow[]
   workItems WorkItem[]
   adrs      ArchitectureDecision[]
@@ -145,6 +149,7 @@ model Project {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([workspaceId, key])
   @@index([workspaceId])
   @@index([workspaceId, status])
   @@index([workspaceId, updatedAt])
@@ -221,15 +226,15 @@ enum WorkItemAction {
 }
 
 model Workflow {
-  id          String   @id @default(cuid())
+  id          String  @id @default(cuid())
   workspaceId String
   projectId   String?
   name        String
-  isDefault   Boolean  @default(false)
+  isDefault   Boolean @default(false)
 
-  workspace Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project   Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  states    WorkflowState[]
+  workspace   Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project     Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  states      WorkflowState[]
   transitions StateTransition[]
   workItems   WorkItem[]
 
@@ -250,7 +255,7 @@ model WorkflowState {
   isTerminal Boolean       @default(false)
 
   workflow Workflow @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  
+
   fromTransitions StateTransition[] @relation("FromState")
   toTransitions   StateTransition[] @relation("ToState")
   workItems       WorkItem[]
@@ -284,6 +289,8 @@ model WorkItem {
   id              String           @id @default(cuid())
   workspaceId     String
   projectId       String
+  /// Counts from 1 in each project; with the project's key it makes the item key (CR-42).
+  number          Int
   type            WorkItemType
   title           String
   description     String?
@@ -300,21 +307,22 @@ model WorkItem {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  workspace     Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project       Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  workflow      Workflow          @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  workflowState WorkflowState     @relation(fields: [workflowStateId], references: [id], onDelete: Restrict)
-  parent        WorkItem?         @relation("WorkItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children      WorkItem[]        @relation("WorkItemHierarchy")
-  assignee      User?             @relation("AssignedWorkItems", fields: [assigneeUserId], references: [id], onDelete: SetNull)
-  reporter      User              @relation("ReportedWorkItems", fields: [reporterUserId], references: [id], onDelete: Cascade)
-  team          Team?             @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workflow      Workflow             @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflowState WorkflowState        @relation(fields: [workflowStateId], references: [id], onDelete: Restrict)
+  parent        WorkItem?            @relation("WorkItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children      WorkItem[]           @relation("WorkItemHierarchy")
+  assignee      User?                @relation("AssignedWorkItems", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  reporter      User                 @relation("ReportedWorkItems", fields: [reporterUserId], references: [id], onDelete: Cascade)
+  team          Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
   comments      Comment[]
   history       WorkItemHistory[]
   commitLinks   CommitWorkItemLink[]
   specLinks     SpecWorkItemLink[]
   adrLinks      AdrWorkItemLink[]
 
+  @@unique([projectId, number])
   @@index([workspaceId])
   @@index([workspaceId, projectId])
   @@index([workspaceId, assigneeUserId])
@@ -324,7 +332,7 @@ model WorkItem {
 }
 
 model Comment {
-  id           String   @id @default(cuid())
+  id           String @id @default(cuid())
   workspaceId  String
   workItemId   String
   authorUserId String
@@ -625,7 +633,7 @@ model PipelineRun {
 }
 
 model BuildLog {
-  id            String   @id @default(cuid())
+  id            String @id @default(cuid())
   workspaceId   String
   pipelineRunId String
   log           String

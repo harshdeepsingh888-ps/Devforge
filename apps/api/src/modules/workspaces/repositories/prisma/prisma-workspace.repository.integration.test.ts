@@ -74,7 +74,7 @@ test("PrismaWorkspaceRepository.removeMember cleans teams and assignments atomic
 
   async function createWorkItem(workspaceId: string, assigneeUserId: string, title: string) {
     const project = await prisma.project.create({
-      data: { workspaceId, name: `Project ${title}` },
+      data: { workspaceId, name: `Project ${title}`, key: title.toUpperCase() },
     });
     const workflow = await prisma.workflow.create({
       data: {
@@ -90,6 +90,7 @@ test("PrismaWorkspaceRepository.removeMember cleans teams and assignments atomic
       data: {
         workspaceId,
         projectId: project.id,
+        number: 1,
         type: "TASK",
         title,
         workflowId: workflow.id,

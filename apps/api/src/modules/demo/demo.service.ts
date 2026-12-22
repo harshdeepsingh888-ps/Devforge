@@ -147,6 +147,7 @@ export class DemoService {
     const project = await this.dependencies.projects.create({
       workspaceId: workspace.id,
       name: DEMO_PROJECT.name,
+      key: DEMO_PROJECT.key,
       description: DEMO_PROJECT.description,
     });
 

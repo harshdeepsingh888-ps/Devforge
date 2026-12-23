@@ -20,8 +20,8 @@ function setupService() {
   const pipelineRepo = new InMemoryPipelineRepository();
   const runRepo = new InMemoryPipelineRunRepository();
   const logRepo = new InMemoryBuildLogRepository();
-  const deployRepo = new InMemoryDeploymentRepository();
   const commitRepo = new InMemoryCommitRepository();
+  const deployRepo = new InMemoryDeploymentRepository(runRepo, commitRepo);
   const projectRepo = new InMemoryProjectRepository();
 
   const service = new CicdService(
@@ -200,7 +200,7 @@ test("CicdService: Deployment Enforcement (Requires SUCCESS status)", async () =
   assert.equal(deployment.status, "DEPLOYED");
 });
 
-test("CicdService: Traceability Querying & DORA Metrics", async () => {
+test("CicdService: Traceability Querying & Delivery Metrics", async () => {
   const { service, projectRepo, commitRepo } = setupService();
 
   const project = await projectRepo.create({
@@ -257,7 +257,19 @@ test("CicdService: Traceability Querying & DORA Metrics", async () => {
   assert.equal(trace.buildLogs.length, 1);
   assert.equal(trace.deployments.length, 1);
 
-  const dora = await service.getDoraMetrics("ws-1");
-  assert.equal(dora.deploymentFrequency, 1);
-  assert.ok(dora.leadTimeMsAvg !== null);
+  // A successful run and a staging deployment are not a delivery.
+  const before = await service.getDeliveryMetrics("ws-1", 30);
+  assert.equal(before.deployments, 0);
+  assert.equal(before.medianLeadTimeMs, null);
+
+  await service.recordDeployment({
+    workspaceId: "ws-1",
+    pipelineRunId: run.id,
+    environment: "PROD",
+  });
+
+  const after = await service.getDeliveryMetrics("ws-1", 7);
+  assert.equal(after.deployments, 1);
+  assert.equal(after.deploymentsPerWeek, 1);
+  assert.equal(after.leadTimeCommits, 1);
 });

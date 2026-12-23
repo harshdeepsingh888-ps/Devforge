@@ -7,6 +7,7 @@ import type { WorkspaceService } from "../../workspaces/services/workspace.servi
 import { handleCicdError } from "../cicd.error-mapper.js";
 import {
   createPipelineSchema,
+  deliveryMetricsSchema,
   ingestPipelineRunSchema,
   recordDeploymentSchema,
 } from "../cicd.schemas.js";
@@ -160,4 +161,21 @@ export const cicdRoutes: FastifyPluginAsync<CicdRoutesOptions> = async (
       return handleCicdError(error, reply);
     }
   });
+
+  // 6. GET /delivery-metrics - Deployment frequency and lead time
+  app.get<{
+    Params: { workspaceId: string };
+    Querystring: { days: number };
+  }>(
+    "/delivery-metrics",
+    { schema: deliveryMetricsSchema },
+    async (request, reply) => {
+      const metrics = await cicdService.getDeliveryMetrics(
+        request.params.workspaceId,
+        request.query.days,
+      );
+
+      return reply.code(200).send({ data: metrics });
+    },
+  );
 };

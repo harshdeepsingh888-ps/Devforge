@@ -334,7 +334,8 @@ export function buildApp(
     options.buildLogRepository ?? new InMemoryBuildLogRepository();
 
   const deploymentRepository =
-    options.deploymentRepository ?? new InMemoryDeploymentRepository();
+    options.deploymentRepository ??
+    new InMemoryDeploymentRepository(pipelineRunRepository, commitRepository);
 
   const cicdService =
     options.cicdService ??

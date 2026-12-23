@@ -62,8 +62,8 @@ CI system.
   lifecycle, linked to work items and to each other.
 - **Repositories and commits.** Commit records linked to ADRs and work items.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
-  environment, plus first, simplified delivery metrics over them (not the DORA
-  definitions yet).
+  environment, plus two of the four DORA metrics over them: how often you deploy
+  to production, and how long a commit takes to get there.
 
 Incident tracking, which the original idea included, does not exist yet.
 

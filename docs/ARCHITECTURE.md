@@ -156,6 +156,6 @@ work with the code that is already running
 - **Lists are not paginated.** A board loads all of a project's items.
 - **Decisions, commits, pipelines and deployments have no screens yet**, and nothing
   sends them automatically.
-- **The delivery metrics are placeholders.** "Deployment frequency" counts successful
-  pipeline runs, and "lead time" averages how long runs take. Neither is the DORA
-  definition yet.
+- **Only two of the four DORA metrics exist**: deployment frequency and lead time.
+  Change failure rate and time to restore need incident data. Lead time covers the
+  commit each pipeline run names, not every commit that went out with it.

@@ -64,7 +64,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={() => setIsMembersOpen(false)}
             className="fixed inset-0 bg-scrim"
           />
-          <div className="relative ml-auto flex h-full w-[420px] max-w-[90%] flex-col border-l border-line bg-card shadow-2xl">
+          <div className="relative ml-auto flex h-full w-full flex-col border-l border-line bg-card shadow-2xl sm:w-[420px] sm:max-w-[90%]">
             <MembersPanel
               workspace={workspace}
               onClose={() => setIsMembersOpen(false)}

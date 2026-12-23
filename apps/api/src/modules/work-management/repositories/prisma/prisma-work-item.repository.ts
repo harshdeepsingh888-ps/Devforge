@@ -8,11 +8,16 @@ import type { WorkItemRepository } from "../work-item.repository.js";
 
 type WorkItemDatabaseClient = Pick<PrismaClient, "workItem">;
 
+/** The item key starts with the project's key, so every read brings it along. */
+const WITH_PROJECT_KEY = { project: { select: { key: true } } } as const;
+
 function toWorkItemDomain(raw: any): WorkItem {
   return {
     id: raw.id,
     workspaceId: raw.workspaceId,
     projectId: raw.projectId,
+    number: raw.number,
+    key: `${raw.project.key}-${raw.number}`,
     type: raw.type,
     title: raw.title,
     description: raw.description ?? null,
@@ -40,6 +45,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
       data: {
         workspaceId: input.workspaceId,
         projectId: input.projectId,
+        number: input.number,
         type: input.type,
         title: input.title.trim(),
         description: input.description ?? null,
@@ -52,6 +58,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         priority: input.priority ?? "MEDIUM",
         storyPoints: input.storyPoints ?? null,
       },
+      include: WITH_PROJECT_KEY,
     });
 
     return toWorkItemDomain(item);
@@ -63,8 +70,36 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
   ): Promise<WorkItem | null> {
     const item = await this.database.workItem.findFirst({
       where: { id: workItemId, workspaceId },
+      include: WITH_PROJECT_KEY,
     });
     return item ? toWorkItemDomain(item) : null;
+  }
+
+  async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
+    if (keys.length === 0) return [];
+
+    const wanted = new Set(keys);
+    const parts = keys.map((key) => {
+      const dash = key.lastIndexOf("-");
+      return { projectKey: key.slice(0, dash), number: Number(key.slice(dash + 1)) };
+    });
+
+    // Every project and number that was named, in one query. That can also match
+    // pairs nobody named (CR-1 and DEV-2 also find CR-2), which are dropped here.
+    const items = await this.database.workItem.findMany({
+      where: {
+        workspaceId,
+        number: { in: [...new Set(parts.map((part) => part.number))] },
+        project: {
+          key: { in: [...new Set(parts.map((part) => part.projectKey))] },
+        },
+      },
+      include: WITH_PROJECT_KEY,
+    });
+
+    return items
+      .map((item) => toWorkItemDomain(item))
+      .filter((item) => wanted.has(item.key));
   }
 
   async findByWorkspace(
@@ -76,6 +111,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         workspaceId,
         ...(projectId && { projectId }),
       },
+      include: WITH_PROJECT_KEY,
     });
     return items.map(toWorkItemDomain);
   }
@@ -86,6 +122,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
   ): Promise<WorkItem[]> {
     const items = await this.database.workItem.findMany({
       where: { workspaceId, parentId },
+      include: WITH_PROJECT_KEY,
     });
     return items.map(toWorkItemDomain);
   }
@@ -138,6 +175,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     const updated = await this.database.workItem.update({
       where: { id: workItemId },
       data,
+      include: WITH_PROJECT_KEY,
     });
 
     return toWorkItemDomain(updated);

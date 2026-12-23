@@ -35,6 +35,11 @@ const ACCOUNTS_PER_DEMO = 1 + DEMO_PEOPLE.length;
  */
 const DEMO_EMAIL_DOMAIN = "demo.devforge.test";
 
+/** Whether an account was made by "Try the demo", so by an anonymous visitor. */
+export function isDemoEmail(email: string): boolean {
+  return email.toLowerCase().endsWith(`@${DEMO_EMAIL_DOMAIN}`);
+}
+
 export interface DemoSession extends AuthenticationResult {
   workspaceId: string;
   projectId: string;
@@ -147,6 +152,7 @@ export class DemoService {
     const project = await this.dependencies.projects.create({
       workspaceId: workspace.id,
       name: DEMO_PROJECT.name,
+      key: DEMO_PROJECT.key,
       description: DEMO_PROJECT.description,
     });
 

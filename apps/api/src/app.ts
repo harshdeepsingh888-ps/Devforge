@@ -63,7 +63,9 @@ import type { GitLinkRepository } from "./modules/git/repositories/git-link.repo
 import { InMemoryArchitectureDecisionRepository } from "./modules/architecture/repositories/memory/in-memory-architecture.repository.js";
 import type { ArchitectureDecisionRepository } from "./modules/architecture/repositories/architecture.repository.js";
 import { GitService } from "./modules/git/services/git.service.js";
+import { isDemoEmail } from "./modules/demo/demo.service.js";
 import { gitRoutes } from "./modules/git/routes/git.routes.js";
+import { githubWebhookRoutes } from "./modules/git/routes/github-webhook.routes.js";
 import { InMemoryTechnicalSpecificationRepository } from "./modules/architecture/repositories/memory/in-memory-spec.repository.js";
 import type { TechnicalSpecificationRepository } from "./modules/architecture/repositories/spec.repository.js";
 import { InMemoryArchitectureLinkRepository } from "./modules/architecture/repositories/memory/in-memory-architecture-link.repository.js";
@@ -163,6 +165,12 @@ export interface BuildAppOptions {
   demoMaxPerAddressPerHour?: number | undefined;
   accessTokenService?: AccessTokenService;
   gitService?: GitService;
+  /**
+   * Each connected repository's GitHub webhook secret is worked out from this.
+   * Left out, the webhook routes do not exist, so nothing accepts deliveries
+   * signed with a value anybody could know.
+   */
+  webhookMasterSecret?: string | undefined;
   repositoryRepository?: RepositoryRepository;
   commitRepository?: CommitRepository;
   gitLinkRepository?: GitLinkRepository;
@@ -402,6 +410,10 @@ export function buildApp(
           name: "Work Management",
           description:
             "DevForge work items, hierarchy, state transitions, workflows, and comments endpoints.",
+        },
+        {
+          name: "Git",
+          description: "Commits reported by GitHub.",
         },
       ],
     },
@@ -658,8 +670,24 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           gitService,
+          webhookMasterSecret: options.webhookMasterSecret,
+          isDemoUser: async (userId) => {
+            const user = await userRepository.findById(userId);
+            return user !== null && isDemoEmail(user.email);
+          },
         },
       );
+
+      if (options.webhookMasterSecret) {
+        await application.register(
+          githubWebhookRoutes,
+          {
+            prefix: "/api/webhooks/github",
+            gitService,
+            masterSecret: options.webhookMasterSecret,
+          },
+        );
+      }
 
       await application.register(
         architectureRoutes,

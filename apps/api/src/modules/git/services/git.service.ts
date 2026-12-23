@@ -4,7 +4,6 @@ import type { WorkItemRepository } from "../../work-management/repositories/work
 import {
   CommitNotFoundError,
   DuplicateCommitError,
-  DuplicateCommitLinkError,
   GitTenantMismatchError,
   RepositoryNotFoundError,
 } from "../git.errors.js";
@@ -15,11 +14,16 @@ import type {
   CommitWorkItemLink,
   CreateRepositoryInput,
   IngestCommitInput,
+  PushedCommit,
   Repository,
 } from "../git.types.js";
 import type { CommitRepository } from "../repositories/commit.repository.js";
 import type { GitLinkRepository } from "../repositories/git-link.repository.js";
 import type { RepositoryRepository } from "../repositories/repository.repository.js";
+import {
+  findGeneratedIds,
+  findWorkItemKeys,
+} from "../work-item-references.js";
 
 export class GitService {
   constructor(
@@ -50,6 +54,11 @@ export class GitService {
     id: string,
   ): Promise<Repository | null> {
     return this.repositoryRepository.findById(workspaceId, id);
+  }
+
+  /** Only for a webhook delivery whose signature has been verified. */
+  async findRepositoryForWebhook(id: string): Promise<Repository | null> {
+    return this.repositoryRepository.findByIdInAnyWorkspace(id);
   }
 
   async listRepositories(workspaceId: string): Promise<Repository[]> {
@@ -95,8 +104,8 @@ export class GitService {
 
     const savedCommit = await this.commitRepository.create(commit);
 
-    // Auto-parse commit message for WorkItem references and ADR references
-    await this.autoLinkFromMessage(savedCommit);
+    await this.linkByKeys(savedCommit.workspaceId, [savedCommit]);
+    await this.linkByIds(savedCommit);
 
     return savedCommit;
   }
@@ -184,6 +193,7 @@ export class GitService {
         if (item) {
           workItems.push({
             id: item.id,
+            key: item.key,
             title: item.title,
             type: item.type,
             priority: item.priority,
@@ -213,51 +223,81 @@ export class GitService {
     };
   }
 
-  private async autoLinkFromMessage(commit: Commit): Promise<void> {
-    const message = commit.message;
+  /**
+   * Records the commits of a push and links them to the items they name. Safe to
+   * repeat: GitHub can deliver the same push again, and a commit comes back when
+   * its branch is merged. The number of queries does not grow with the push.
+   */
+  async recordPush(
+    repository: Repository,
+    pushed: PushedCommit[],
+  ): Promise<{ commits: number; newLinks: number }> {
+    if (pushed.length === 0) return { commits: 0, newLinks: 0 };
 
-    // Extract all candidate tokens from the commit message
-    const tokens = Array.from(new Set(message.match(/[a-zA-Z0-9_-]{3,}/g) || []));
+    const now = new Date().toISOString();
+    const commits = await this.commitRepository.createMissing(
+      repository.id,
+      pushed.map((commit) => ({
+        ...commit,
+        id: randomUUID(),
+        workspaceId: repository.workspaceId,
+        repositoryId: repository.id,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    );
 
-    for (const token of tokens) {
-      if (this.workItemRepository) {
-        const item = await this.workItemRepository.findById(
-          commit.workspaceId,
-          token,
+    return {
+      commits: commits.length,
+      newLinks: await this.linkByKeys(repository.workspaceId, commits),
+    };
+  }
+
+  /** Links commits to the items whose keys ("CR-42") their messages mention. */
+  private async linkByKeys(
+    workspaceId: string,
+    commits: Commit[],
+  ): Promise<number> {
+    if (!this.workItemRepository) return 0;
+
+    const mentions = commits.map((commit) => ({
+      commitId: commit.id,
+      keys: findWorkItemKeys(commit.message),
+    }));
+    const keys = [...new Set(mentions.flatMap((mention) => mention.keys))];
+    if (keys.length === 0) return 0;
+
+    const items = await this.workItemRepository.findByKeys(workspaceId, keys);
+    const idByKey = new Map(items.map((item) => [item.key, item.id]));
+
+    const links = mentions.flatMap(({ commitId, keys: mentioned }) =>
+      mentioned.flatMap((key) => {
+        const workItemId = idByKey.get(key);
+        return workItemId ? [{ commitId, workItemId, workspaceId }] : [];
+      }),
+    );
+
+    return links.length === 0
+      ? 0
+      : this.gitLinkRepository.linkCommitsToWorkItems(links);
+  }
+
+  /** Links one commit to the items and decisions whose ids its message mentions. */
+  private async linkByIds(commit: Commit): Promise<void> {
+    const { workspaceId } = commit;
+
+    for (const id of findGeneratedIds(commit.message)) {
+      if (await this.workItemRepository?.findById(workspaceId, id)) {
+        await this.gitLinkRepository.linkCommitsToWorkItems([
+          { commitId: commit.id, workItemId: id, workspaceId },
+        ]);
+      } else if (await this.adrRepository?.findById(workspaceId, id)) {
+        // The commit is new and each id comes up once, so there is no link yet.
+        await this.gitLinkRepository.linkCommitToAdr(
+          commit.id,
+          id,
+          workspaceId,
         );
-        if (item) {
-          try {
-            await this.gitLinkRepository.linkCommitToWorkItem(
-              commit.id,
-              item.id,
-              commit.workspaceId,
-            );
-          } catch (e) {
-            if (!(e instanceof DuplicateCommitLinkError)) {
-              throw e;
-            }
-          }
-        }
-      }
-
-      if (this.adrRepository) {
-        const adr = await this.adrRepository.findById(
-          commit.workspaceId,
-          token,
-        );
-        if (adr) {
-          try {
-            await this.gitLinkRepository.linkCommitToAdr(
-              commit.id,
-              adr.id,
-              commit.workspaceId,
-            );
-          } catch (e) {
-            if (!(e instanceof DuplicateCommitLinkError)) {
-              throw e;
-            }
-          }
-        }
       }
     }
   }

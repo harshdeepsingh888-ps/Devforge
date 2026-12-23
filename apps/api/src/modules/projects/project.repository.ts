@@ -5,6 +5,7 @@ import type {
   Project,
   ProjectStatus,
 } from "./project.types.js";
+import { deriveProjectKey, firstFreeKey } from "./project-key.js";
 
 export interface ProjectRepository {
   create(input: CreateProjectInput): Promise<Project>;
@@ -18,6 +19,15 @@ export interface ProjectRepository {
     projectId: string,
     status: ProjectStatus,
   ): Promise<Project | null>;
+  /**
+   * Reserves the next work item number of a project, or null when the project
+   * does not exist. A number is never handed out twice, even to requests that
+   * arrive together or after an item was deleted.
+   */
+  allocateItemNumber(
+    workspaceId: string,
+    projectId: string,
+  ): Promise<number | null>;
   delete(
     workspaceId: string,
     projectId: string,
@@ -28,16 +38,22 @@ export class InMemoryProjectRepository
   implements ProjectRepository
 {
   private readonly projects = new Map<string, Project>();
+  private readonly lastItemNumbers = new Map<string, number>();
 
   async create(
     input: CreateProjectInput,
   ): Promise<Project> {
     const timestamp = new Date().toISOString();
+    const siblings = await this.findAllByWorkspaceId(input.workspaceId);
 
     const project: Project = {
       id: randomUUID(),
       workspaceId: input.workspaceId,
       name: input.name,
+      key: firstFreeKey(
+        input.key ?? deriveProjectKey(input.name),
+        new Set(siblings.map((sibling) => sibling.key)),
+      ),
       description: input.description ?? null,
       status: "ACTIVE",
       createdAt: timestamp,
@@ -90,6 +106,18 @@ export class InMemoryProjectRepository
     this.projects.set(projectId, updatedProject);
 
     return updatedProject;
+  }
+
+  async allocateItemNumber(
+    workspaceId: string,
+    projectId: string,
+  ): Promise<number | null> {
+    if (!(await this.findById(workspaceId, projectId))) {
+      return null;
+    }
+    const number = (this.lastItemNumbers.get(projectId) ?? 0) + 1;
+    this.lastItemNumbers.set(projectId, number);
+    return number;
   }
 
   async delete(

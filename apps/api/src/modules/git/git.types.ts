@@ -45,6 +45,12 @@ export interface IngestCommitInput {
   url: string;
 }
 
+/** A commit as a push reports it, before it belongs to a repository here. */
+export type PushedCommit = Omit<
+  IngestCommitInput,
+  "workspaceId" | "repositoryId"
+>;
+
 export interface CommitWorkItemLink {
   commitId: string;
   workItemId: string;
@@ -63,6 +69,7 @@ export interface CommitTrace {
   commit: Commit;
   workItems: Array<{
     id: string;
+    key: string;
     title: string;
     type: string;
     priority: string;

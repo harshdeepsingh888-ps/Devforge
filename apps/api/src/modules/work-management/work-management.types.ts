@@ -88,6 +88,10 @@ export interface BaseWorkItem {
   id: string;
   workspaceId: string;
   projectId: string;
+  /** Counts from 1 in each project. Never changes and is never reused. */
+  number: number;
+  /** What people call the item: the project's key and the number, as in CR-42. */
+  key: string;
   type: WorkItemType;
   title: string;
   description: string | null;
@@ -118,6 +122,8 @@ export type WorkItem =
 export interface CreateWorkItemInput {
   workspaceId: string;
   projectId: string;
+  projectKey: string;
+  number: number;
   type: WorkItemType;
   title: string;
   description?: string | null | undefined;

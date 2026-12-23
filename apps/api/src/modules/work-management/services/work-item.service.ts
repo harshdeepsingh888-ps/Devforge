@@ -194,9 +194,21 @@ export class WorkItemService {
       }
     }
 
+    // Last, once nothing else can refuse the item. If the insert still fails the
+    // number is skipped, which is fine: numbers must be unique, not gapless.
+    const number = await this.projectRepo.allocateItemNumber(
+      params.workspaceId,
+      params.projectId,
+    );
+    if (number === null) {
+      throw new WorkItemTenantMismatchError("Project not found in this workspace.");
+    }
+
     const workItem = await this.workItemRepo.create({
       workspaceId: params.workspaceId,
       projectId: params.projectId,
+      projectKey: project.key,
+      number,
       type: params.type,
       title: params.title,
       description: params.description,

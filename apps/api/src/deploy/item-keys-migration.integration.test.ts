@@ -15,6 +15,7 @@ import { deriveProjectKey } from "../modules/projects/project-key.js";
 // transaction to roll back: an earlier migration has a COMMIT in it.)
 
 const MIGRATION = "20261222180000_item_keys";
+const FOR_PREVIOUS_VERSION = "20261222180500_item_keys_for_previous_version";
 const migrations = fileURLToPath(
   new URL("../../prisma/migrations/", import.meta.url),
 );
@@ -41,7 +42,7 @@ test("the item keys migration gives existing projects and items their keys", asy
       INSERT INTO "User" ("id", "email", "passwordHash", "displayName", "updatedAt")
         VALUES ('u', 'u@example.test', 'x', 'U', now());
       INSERT INTO "Workspace" ("id", "name", "slug", "updatedAt")
-        VALUES ('w1', 'One', 'one', now()), ('w2', 'Two', 'two', now());
+        VALUES ('w1', 'One', 'one', now()), ('w2', 'Two', 'two', now()), ('w3', 'Three', 'three', now());
       INSERT INTO "Workflow" ("id", "workspaceId", "name", "updatedAt")
         VALUES ('wf', 'w1', 'Default', now());
       INSERT INTO "WorkflowState" ("id", "workflowId", "name", "position", "updatedAt")
@@ -116,6 +117,41 @@ test("the item keys migration gives existing projects and items their keys", asy
     assert.equal(byId.get("p1")?.last, 4);
     assert.equal(byId.get("p2")?.last, 1);
     assert.equal(byId.get("p3")?.last, 0);
+
+    // The previous version of the API runs on this schema during a deploy and
+    // after a rollback. Its inserts leave the new columns out.
+    await client.query(sqlOf(FOR_PREVIOUS_VERSION));
+
+    for (const [index, [, , name, key]] of projects.entries()) {
+      const { rows } = await client.query<{ key: string }>(
+        `INSERT INTO "Project" ("id", "workspaceId", "name", "updatedAt")
+         VALUES ($1, 'w3', $2, now()) RETURNING "key"`,
+        [`old-${index}`, name],
+      );
+      assert.equal(rows[0]?.key.replace(/\d+$/, ""), key.replace(/\d+$/, ""), name);
+    }
+    const taken = await client.query<{ key: string }>(
+      `INSERT INTO "Project" ("id", "workspaceId", "name", "updatedAt")
+       VALUES ('old-again', 'w1', 'Checkout Revamp', now()) RETURNING "key"`,
+    );
+    assert.equal(taken.rows[0]?.key, "CR4");
+
+    const insertItem = async (id: string, number: number | null) => {
+      const columns = number === null ? "" : `, "number"`;
+      const values = number === null ? "" : `, ${number}`;
+      const { rows } = await client.query<{ number: number }>(
+        `INSERT INTO "WorkItem" ("id", "workspaceId", "projectId", "type", "title", "workflowId", "workflowStateId", "reporterUserId", "updatedAt"${columns})
+         VALUES ($1, 'w1', 'p1', 'TASK', $1, 'wf', 's', 'u', now()${values}) RETURNING "number"`,
+        [id],
+      );
+      return rows[0]?.number;
+    };
+    assert.equal(await insertItem("old-1", null), 5);
+    assert.equal(await insertItem("old-2", null), 6);
+    // A number that was sent is kept, and is not counted a second time.
+    await client.query(`UPDATE "Project" SET "lastItemNumber" = 7 WHERE "id" = 'p1'`);
+    assert.equal(await insertItem("new", 7), 7);
+    assert.equal(await insertItem("old-3", null), 8);
   } finally {
     try {
       await client.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);

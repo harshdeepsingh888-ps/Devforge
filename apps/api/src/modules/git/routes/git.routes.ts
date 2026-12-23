@@ -23,13 +23,19 @@ export interface GitRoutesOptions {
   gitService: GitService;
   /** Unset when the server has no webhooks; then there is nothing to show. */
   webhookMasterSecret?: string | undefined;
+  /**
+   * Demo accounts belong to anonymous visitors, so they do not get a secret that
+   * lets them send large amounts of data.
+   */
+  isDemoUser?: ((userId: string) => Promise<boolean>) | undefined;
 }
 
 export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
   app,
   options,
 ) => {
-  const { workspaceService, gitService, webhookMasterSecret } = options;
+  const { workspaceService, gitService, webhookMasterSecret, isDemoUser } =
+    options;
 
   const requireWorkspaceMember = createWorkspaceTenantGuard(workspaceService);
   app.addHook("preHandler", requireWorkspaceMember);
@@ -80,6 +86,14 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
       },
       async (request, reply) => {
         const { workspaceId, repoId } = request.params;
+        if (await isDemoUser?.(request.auth!.userId)) {
+          return reply.code(403).send({
+            message: "Connecting a repository is not available in the demo.",
+            error: "Forbidden",
+            statusCode: 403,
+          });
+        }
+
         const repository = await gitService.findRepositoryById(
           workspaceId,
           repoId,

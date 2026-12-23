@@ -63,6 +63,7 @@ import type { GitLinkRepository } from "./modules/git/repositories/git-link.repo
 import { InMemoryArchitectureDecisionRepository } from "./modules/architecture/repositories/memory/in-memory-architecture.repository.js";
 import type { ArchitectureDecisionRepository } from "./modules/architecture/repositories/architecture.repository.js";
 import { GitService } from "./modules/git/services/git.service.js";
+import { isDemoEmail } from "./modules/demo/demo.service.js";
 import { gitRoutes } from "./modules/git/routes/git.routes.js";
 import { githubWebhookRoutes } from "./modules/git/routes/github-webhook.routes.js";
 import { InMemoryTechnicalSpecificationRepository } from "./modules/architecture/repositories/memory/in-memory-spec.repository.js";
@@ -670,6 +671,10 @@ export function buildApp(
           workspaceService,
           gitService,
           webhookMasterSecret: options.webhookMasterSecret,
+          isDemoUser: async (userId) => {
+            const user = await userRepository.findById(userId);
+            return user !== null && isDemoEmail(user.email);
+          },
         },
       );
 

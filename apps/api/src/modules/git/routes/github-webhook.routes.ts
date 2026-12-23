@@ -15,9 +15,12 @@ import {
 /**
  * Far above the API's usual limit, because a push lists every commit with the
  * files it touched. GitHub sends up to 25 MB; this server is too small to hold
- * that for a caller who has not proven anything yet, and 5 MB is a very big push.
+ * that for a caller who has not proven anything yet, and 2 MB is a very big push.
  */
-export const GITHUB_WEBHOOK_BODY_LIMIT_BYTES = 5 * 1024 * 1024;
+export const GITHUB_WEBHOOK_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
+
+/** Lower than the API's usual limit, because each request may be so much larger. */
+export const GITHUB_WEBHOOK_MAX_PER_MINUTE = 30;
 
 export interface GithubWebhookRoutesOptions {
   gitService: GitService;
@@ -44,6 +47,14 @@ export const githubWebhookRoutes: FastifyPluginAsync<
     "/:repositoryId",
     {
       bodyLimit: GITHUB_WEBHOOK_BODY_LIMIT_BYTES,
+      // Counted before the body is read. Needs the rate-limit plugin in an
+      // enclosing scope, which app.ts registers first.
+      config: {
+        rateLimit: {
+          max: GITHUB_WEBHOOK_MAX_PER_MINUTE,
+          timeWindow: "1 minute",
+        },
+      },
       schema: {
         tags: ["Git"],
         summary: "Receive a GitHub webhook delivery",

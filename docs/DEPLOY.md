@@ -386,7 +386,12 @@ Good to know:
   same push twice is harmless.
 - The secrets are worked out from `JWT_ACCESS_TOKEN_SECRET` and are not stored. If that
   value changes, every webhook needs its new secret entered on GitHub.
-- One delivery can be up to 5 MB, which is a very large push.
+- One delivery can be up to 2 MB, which is a very large push, and one address can send
+  30 a minute.
+- **A secret cannot be changed for one repository yet.** Someone who has seen it, such
+  as an admin who has since left, can keep reporting commits until
+  `JWT_ACCESS_TOKEN_SECRET` changes, which also changes every other secret.
+- Demo accounts cannot get a secret.
 
 ## Writing migrations that are safe to deploy
 

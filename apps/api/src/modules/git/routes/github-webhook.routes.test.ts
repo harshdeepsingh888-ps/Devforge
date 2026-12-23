@@ -8,6 +8,8 @@ import { InMemoryWorkItemRepository } from "../../work-management/repositories/m
 import { InMemoryCommitRepository } from "../repositories/memory/in-memory-commit.repository.js";
 import { InMemoryGitLinkRepository } from "../repositories/memory/in-memory-git-link.repository.js";
 import { isValidGithubSignature } from "../webhooks/github-signature.js";
+import { GITHUB_WEBHOOK_MAX_PER_MINUTE } from "./github-webhook.routes.js";
+import { InMemoryUserRepository } from "../../auth/repositories/memory/in-memory-user.repository.js";
 
 const tokenService = new JwtAccessTokenService({
   secret: "a-signing-secret-only-used-by-this-test-file",
@@ -45,12 +47,14 @@ async function setup(t: TestContext, webhookMasterSecret?: string) {
   const workItemRepository = new InMemoryWorkItemRepository();
   const commitRepository = new InMemoryCommitRepository();
   const gitLinkRepository = new InMemoryGitLinkRepository();
+  const userRepository = new InMemoryUserRepository();
   const app = buildApp({
     serverOptions: { logger: false },
     accessTokenService: tokenService,
     workItemRepository,
     commitRepository,
     gitLinkRepository,
+    userRepository,
     webhookMasterSecret,
   });
   t.after(() => app.close());
@@ -112,7 +116,7 @@ async function setup(t: TestContext, webhookMasterSecret?: string) {
     });
   }
 
-  return { app, connect, deliver, commitRepository, gitLinkRepository };
+  return { app, connect, deliver, commitRepository, gitLinkRepository, userRepository };
 }
 
 const MASTER = "a-master-secret-only-used-by-this-test-file";
@@ -242,7 +246,7 @@ test("a push far above the usual body limit is accepted, one above the webhook's
   assert.ok(JSON.stringify(big).length > 100 * 1024);
   assert.deepEqual((await deliver(path, secret, big)).json().data, { handled: true, commits: 300, newLinks: 300 });
 
-  const huge = await deliver(path, secret, push(commit("huge", "x".repeat(6 * 1024 * 1024))));
+  const huge = await deliver(path, secret, push(commit("huge", "x".repeat(2 * 1024 * 1024))));
   assert.equal(huge.statusCode, 413);
 });
 
@@ -271,6 +275,60 @@ test("only ADMIN and above can read the secret, and only in their own workspace"
     })).statusCode,
     404,
   );
+});
+
+test("GitHub's form-encoded content type is refused", async (t) => {
+  const { app, connect } = await setup(t, MASTER);
+  const { path, secret } = (await connect("ada")).settings.json().data;
+  const payload = `payload=${encodeURIComponent(JSON.stringify(push()))}`;
+
+  const response = await app.inject({
+    method: "POST",
+    url: path,
+    headers: {
+      "content-type": "application/x-www-form-urlencoded",
+      "x-github-event": "push",
+      "x-hub-signature-256": `sha256=${createHmac("sha256", secret).update(payload).digest("hex")}`,
+    },
+    payload,
+  });
+  assert.equal(response.statusCode, 415);
+});
+
+test("deliveries have their own, lower rate limit", async (t) => {
+  const { app, connect } = await setup(t, MASTER);
+  const { headers, workspaceId, settings } = await connect("ada");
+  const { path } = settings.json().data;
+
+  const codes: number[] = [];
+  for (let i = 0; i <= GITHUB_WEBHOOK_MAX_PER_MINUTE; i += 1) {
+    codes.push((await app.inject({ method: "POST", url: path, payload: {} })).statusCode);
+  }
+  assert.equal(codes.at(-2), 401);
+  assert.equal(codes.at(-1), 429);
+
+  // The rest of the API is not affected.
+  const other = await app.inject({ method: "GET", url: `/api/workspaces/${workspaceId}/projects`, headers });
+  assert.equal(other.statusCode, 200);
+});
+
+test("a demo visitor cannot get a webhook secret, though they own their workspace", async (t) => {
+  const { connect, userRepository } = await setup(t, MASTER);
+  const visitor = await userRepository.create({
+    email: "you-1a2b3c@demo.devforge.test",
+    passwordHash: "x",
+    displayName: "Visitor",
+  });
+  const real = await userRepository.create({
+    email: "ada@example.test",
+    passwordHash: "x",
+    displayName: "Ada",
+  });
+
+  const refused = (await connect(visitor.id)).settings;
+  assert.equal(refused.statusCode, 403);
+  assert.equal(refused.body.includes("secret"), false);
+  assert.equal((await connect(real.id)).settings.statusCode, 200);
 });
 
 test("without a master secret the webhook routes do not exist", async (t) => {

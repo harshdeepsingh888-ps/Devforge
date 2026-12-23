@@ -107,8 +107,10 @@ decides.
   the same token cannot be used twice.
 - **Signing out** revokes the session, so its refresh token stops working.
 
-When a request gets a `401`, the web app refreshes once, repeats the request, and
-returns to the sign-in page if that fails.
+When a request gets a `401`, the web app refreshes once and repeats the request. All
+tabs share one sign-in, so a browser lock lets one tab refresh while the others wait
+and use its new tokens. Only a refused refresh token returns people to the sign-in
+page. If the server cannot be reached, they stay signed in and see the error.
 
 ## How it is tested
 
@@ -147,8 +149,6 @@ work with the code that is already running
 
 - **Tokens are kept in the browser's `localStorage`**, where a script injected into
   the page could read them. An httpOnly cookie for the refresh token is planned.
-- **Two tabs can sign each other out.** If both refresh at the same moment, one uses
-  a token the other has just replaced, and the shared sign-in is cleared.
 - **A change and its history entry are two separate writes.** A crash between them
   would leave the change without its entry.
 - **Rate limits are counted in memory**, so they reset on a restart and would not be

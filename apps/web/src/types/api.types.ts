@@ -96,6 +96,8 @@ export interface WorkflowDetails {
 
 export interface WorkItem {
   id: string;
+  /** What people call the item, as in CR-42; absent from an older API. */
+  key?: string;
   workspaceId?: string;
   projectId?: string;
   title: string;

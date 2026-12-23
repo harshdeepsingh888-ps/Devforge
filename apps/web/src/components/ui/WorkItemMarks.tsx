@@ -36,6 +36,19 @@ const PRIORITY_MARKS: Record<
   URGENT: { icon: Flame, tone: "text-rose-600 dark:text-rose-400" },
 };
 
+/** What people call the item: "CR-42". One click selects it, ready to copy. */
+export const ItemKey: React.FC<{
+  itemKey: string | undefined;
+  className?: string;
+}> = ({ itemKey, className = "" }) =>
+  itemKey ? (
+    <span
+      className={`select-all whitespace-nowrap text-xs font-medium tabular-nums text-ink-muted ${className}`}
+    >
+      {itemKey}
+    </span>
+  ) : null;
+
 /** The type's icon and name: "Bug", "Feature". */
 export const TypeMark: React.FC<{
   type: WorkItemType | undefined;

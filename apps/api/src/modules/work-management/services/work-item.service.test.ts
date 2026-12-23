@@ -1174,5 +1174,37 @@ test("WorkItem Hierarchy Hardening: Reparenting, Unparenting, Cycles, and Delete
     actorUserId: "owner-1",
   });
 });
+test("Items are numbered per project and keep their key when edited", async () => {
+  const { workItemService: service, ws1, project1, project2, workItemRepo } = await setupTestContext();
+  const create = (projectId: string, title: string) =>
+    service.createWorkItem({
+      workspaceId: ws1.id,
+      projectId,
+      actorUserId: "dev-1",
+      type: "TASK",
+      title,
+    });
 
+  const first = await create(project1.id, "First");
+  const second = await create(project1.id, "Second");
+  const elsewhere = await create(project2.id, "Elsewhere");
+  assert.deepEqual(
+    [first.key, second.key, elsewhere.key],
+    ["CE-1", "CE-2", "WP-1"],
+  );
 
+  // A refused item does not use up a number.
+  await assert.rejects(() => create(project1.id, "   "));
+
+  await workItemRepo.delete(ws1.id, second.id);
+  assert.equal((await create(project1.id, "Third")).key, "CE-3");
+
+  const edited = await workItemRepo.update(ws1.id, first.id, {
+    title: "Renamed",
+    number: 99,
+    key: "ZZ-99",
+  });
+  assert.equal(edited?.title, "Renamed");
+  assert.equal(edited?.key, "CE-1");
+  assert.equal(edited?.number, 1);
+});

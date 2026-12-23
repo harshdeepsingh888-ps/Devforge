@@ -1,3 +1,39 @@
+export const deliveryMetricsSchema = {
+  params: {
+    type: "object",
+    additionalProperties: false,
+    required: ["workspaceId"],
+    properties: {
+      workspaceId: { type: "string" },
+    },
+  },
+  querystring: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      days: { type: "integer", minimum: 1, maximum: 365, default: 30 },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: {
+            from: { type: "string" },
+            to: { type: "string" },
+            deployments: { type: "integer" },
+            deploymentsPerWeek: { type: "number" },
+            medianLeadTimeMs: { type: "integer", nullable: true },
+            leadTimeCommits: { type: "integer" },
+          },
+        },
+      },
+    },
+  },
+};
+
 export const createPipelineSchema = {
   params: {
     type: "object",

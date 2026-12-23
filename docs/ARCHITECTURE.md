@@ -1,0 +1,161 @@
+# Architecture
+
+How DevForge is put together, why it is built that way, and where it falls short.
+It describes the code on `main`. For setting up and running the deployment, see
+[DEPLOY.md](DEPLOY.md).
+
+## The whole system
+
+```mermaid
+flowchart LR
+  browser["Browser<br/>React app"]
+
+  subgraph render["Render: one container"]
+    api["Fastify API<br/>also serves the built web app"]
+  end
+
+  subgraph neon["Neon"]
+    db[("PostgreSQL 16")]
+  end
+
+  subgraph github["GitHub"]
+    main["main branch"]
+    ci["CI: tests, build,<br/>container smoke test"]
+  end
+
+  browser -- "HTTPS, one origin" --> api
+  api -- "Prisma" --> db
+  main --> ci
+  ci -- "deploys only if green" --> render
+```
+
+There is one deployable unit. In development it is two: Vite serves the web app
+and proxies `/api` to the API.
+
+| Part | Where | What it is |
+|---|---|---|
+| API | [`apps/api`](../apps/api) | TypeScript, Fastify 5, Prisma 7 |
+| Web app | [`apps/web`](../apps/web) | React 18 single-page app, Vite 6, Tailwind CSS 3 |
+| Database | [`schema.prisma`](../apps/api/prisma/schema.prisma) | PostgreSQL 16, with plain SQL migrations |
+
+## Inside the API
+
+The API is a modular monolith. Each area has a folder under
+[`src/modules`](../apps/api/src/modules): `auth`, `workspaces`, `projects`,
+`work-management`, `architecture`, `git`, `cicd` and `demo`. Most follow the same
+layers:
+
+```mermaid
+flowchart LR
+  routes["Routes<br/>HTTP, schemas, guards"] --> services["Services<br/>the rules"]
+  services --> interface["Repository interface"]
+  interface --> prisma["Prisma version<br/>production"]
+  interface --> memory["In-memory version<br/>most tests"]
+```
+
+- **Routes** check the shape of a request with a JSON schema and turn errors into
+  responses. The schemas also produce the API documentation at `/docs`.
+- **Services** hold the rules, such as "a feature needs an epic" or "this state
+  cannot move to that one". They do not know about HTTP or Prisma.
+- **Repositories** read and write. Each has an interface with two versions.
+
+[`app.ts`](../apps/api/src/app.ts) assembles the application from whatever it is
+given and uses in-memory repositories for the rest.
+[`server.ts`](../apps/api/src/server.ts) passes in the real ones. Dependencies are
+plain constructor arguments; there is no injection framework.
+
+### The path of a request
+
+Take a developer moving a card to Done:
+
+1. **Rate limit.** 100 requests a minute for each client address.
+2. **Who is it?** The access token is verified. A bad or expired one counts as
+   not signed in.
+3. **Are they in this workspace?** The
+   [workspace guard](../apps/api/src/modules/workspaces/plugins/workspace-tenant.plugin.ts)
+   loads their membership. If there is none, the answer is `404`, the same as for a
+   workspace that does not exist.
+4. **Is their role high enough?** If not, `403`.
+5. **Is the move allowed?** The service loads the item *within that workspace*
+   and looks for a transition between the two states in the item's workflow.
+6. **Write.** The item is updated and a history entry records who did it.
+
+## Keeping workspaces apart
+
+A workspace is the tenant: every project, item, commit and decision carries a
+`workspaceId`. Two checks protect it.
+
+- **At the door**, the workspace guard described above.
+- **At the data**, lookups inside a workspace take the workspace id as well as the
+  record's id. The id of someone else's item finds nothing.
+
+Roles are ordered `OWNER` > `ADMIN` > `DEVELOPER` > `VIEWER`, and a route or service
+names the lowest one it accepts. A workspace always keeps at least one owner. That
+check locks the workspace row first, so two owners leaving at the same moment
+cannot both succeed.
+
+The web app hides buttons people cannot use, but only for convenience. The server
+decides.
+
+## Signing in
+
+- **Passwords** are hashed with Argon2id.
+- **Access tokens** are signed JWTs that last 15 minutes. The API verifies them
+  without asking the database.
+- **Refresh tokens** are random values that last 30 days. Only a SHA-256 hash is
+  stored. Each works once: using it swaps it for a new one in a single update, so
+  the same token cannot be used twice.
+- **Signing out** revokes the session, so its refresh token stops working.
+
+When a request gets a `401`, the web app refreshes once, repeats the request, and
+returns to the sign-in page if that fails.
+
+## How it is tested
+
+- **Fast tests** run the real routes and services on in-memory repositories.
+- **Integration tests** use a real PostgreSQL for what memory cannot prove: locks,
+  transactions, cascading deletes and constraints.
+- **CI** applies the migrations to an empty database, typechecks, runs every test
+  and builds both apps. It then builds the container, starts it on another empty
+  database and exercises it over HTTP. It also proves that the container refuses to
+  start when a migration fails, and that a database backup can be restored.
+
+## How it is deployed
+
+A change reaches `main` through a pull request with a green check. Render then builds
+the [`Dockerfile`](../Dockerfile), and the new container applies pending migrations
+before it starts serving. If that fails, the old version stays up.
+
+Old and new versions share the database for about a minute, so migrations have to
+work with the code that is already running
+([the rules](DEPLOY.md#writing-migrations-that-are-safe-to-deploy)).
+
+## Decisions and what they cost
+
+| Decision | Why | The cost |
+|---|---|---|
+| The API serves the web app | One origin: no CORS, one thing to deploy | The two cannot be deployed or scaled separately |
+| A modular monolith | One person, one database, simple calls between modules | Only convention keeps modules apart |
+| Two versions of each repository | Most tests need no database, and rules stay free of Prisma | Both must behave alike. The in-memory one cannot show locking or constraint bugs, so those need integration tests |
+| Access tokens checked without the database | No session lookup on every request | After signing out, an access token still works until it expires, up to 15 minutes |
+| `404` instead of `403` for outsiders | Does not reveal which workspaces exist | A mistyped address and a missing permission look the same |
+| Migrations run when the container starts | Render's free plan has no separate step for them | Every migration must suit the old code too |
+| `/health` ignores the database | A database outage must not make the host restart a healthy container | A separate `/ready` has to report the database |
+| Free hosting only | This is a learning project with no budget | The service sleeps when idle, and the first visit is slow |
+
+## Known limits
+
+- **Tokens are kept in the browser's `localStorage`**, where a script injected into
+  the page could read them. An httpOnly cookie for the refresh token is planned.
+- **Two tabs can sign each other out.** If both refresh at the same moment, one uses
+  a token the other has just replaced, and the shared sign-in is cleared.
+- **A change and its history entry are two separate writes.** A crash between them
+  would leave the change without its entry.
+- **Rate limits are counted in memory**, so they reset on a restart and would not be
+  shared between several instances. Signing in has no stricter limit of its own.
+- **Lists are not paginated.** A board loads all of a project's items.
+- **Decisions, commits, pipelines and deployments have no screens yet**, and nothing
+  sends them automatically.
+- **The delivery metrics are placeholders.** "Deployment frequency" counts successful
+  pipeline runs, and "lead time" averages how long runs take. Neither is the DORA
+  definition yet.

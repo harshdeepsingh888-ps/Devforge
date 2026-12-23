@@ -62,7 +62,8 @@ CI system.
   lifecycle, linked to work items and to each other.
 - **Repositories and commits.** Commit records linked to ADRs and work items.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
-  environment, plus a DORA-metrics calculation over them.
+  environment, plus first, simplified delivery metrics over them (not the DORA
+  definitions yet).
 
 Incident tracking, which the original idea included, does not exist yet.
 
@@ -140,11 +141,15 @@ merges only when that check passes.
 apps/api   Fastify API. One folder per area under src/modules
            (auth, workspaces, projects, work-management, architecture, git, cicd)
 apps/web   React single-page app
-docs       Deployment guide and screenshots
+docs       Architecture, deployment guide and screenshots
 ```
 
 In production the API also serves the built web app, so there is one origin and
 no CORS to configure. The Docker image and `render.yaml` describe that setup.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) goes further: the path of a request, how
+workspaces are kept apart, how sign-in works, and the main decisions with what each
+one costs.
 
 ## The live demo
 

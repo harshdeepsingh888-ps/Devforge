@@ -50,6 +50,13 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     return item;
   }
 
+  async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
+    const wanted = new Set(keys);
+    return [...this.workItems.values()].filter(
+      (item) => item.workspaceId === workspaceId && wanted.has(item.key),
+    );
+  }
+
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | undefined,

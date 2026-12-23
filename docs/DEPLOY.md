@@ -360,6 +360,34 @@ The demo accounts use the reserved domain `demo.devforge.test` and a password
 nobody knows, so no one can sign in to one except through the demo button. Each
 demo is a few dozen rows, so even the full 60 are a tiny part of the free 1 GB.
 
+## Connecting a GitHub repository
+
+DevForge can record a repository's pushes and link each commit to the work items its
+message names (`fix the coupon (CR-42)`). GitHub reports them through a webhook, which
+is free. There is no screen for this yet, so the DevForge half goes through the API.
+
+1. Create the repository in the workspace: `POST /api/workspaces/:workspaceId/repositories`,
+   with `externalId` set to its `owner/name` on GitHub.
+2. As an ADMIN or OWNER, read `GET /api/workspaces/:workspaceId/repositories/:repoId/webhook`.
+   It returns a `path` and a `secret`. Treat the secret like a password: whoever has it
+   can report commits.
+3. On GitHub: the repository's **Settings**, **Webhooks**, **Add webhook**.
+   - Payload URL: the service's address followed by the `path`.
+   - Content type: **application/json**. The other choice is refused.
+   - Secret: the `secret`.
+   - Events: just the push event.
+4. GitHub sends a `ping` at once. A green tick under **Recent Deliveries** means the
+   address, the secret and the repository all match.
+
+Good to know:
+
+- **A sleeping service misses pushes.** GitHub waits 10 seconds for an answer and does
+  not try again by itself. Use **Redeliver** under **Recent Deliveries**; receiving the
+  same push twice is harmless.
+- The secrets are worked out from `JWT_ACCESS_TOKEN_SECRET` and are not stored. If that
+  value changes, every webhook needs its new secret entered on GitHub.
+- One delivery can be up to 5 MB, which is a very large push.
+
 ## Writing migrations that are safe to deploy
 
 During a deploy the new version starts, runs its migrations, and only then does

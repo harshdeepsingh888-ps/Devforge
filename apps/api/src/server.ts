@@ -24,8 +24,9 @@ import { Argon2PasswordService } from "./modules/auth/services/password.service.
 import { WorkItemService } from "./modules/work-management/services/work-item.service.js";
 import { WorkspaceService } from "./modules/workspaces/services/workspace.service.js";
 
+const authenticationConfiguration = getAuthenticationConfiguration();
 const authenticationModule = createAuthenticationModule(
-  getAuthenticationConfiguration(),
+  authenticationConfiguration,
 );
 
 import { PrismaTeamRepository } from "./modules/workspaces/repositories/prisma/prisma-team.repository.js";
@@ -88,6 +89,8 @@ const app = buildApp({
   authenticationService: authenticationModule.authenticationService,
   demoService,
   accessTokenService: authenticationModule.accessTokenService,
+  // Only ever used through a one-way derivation, see webhooks/github-signature.ts.
+  webhookMasterSecret: authenticationConfiguration.accessToken.secret,
   workspaceRepository,
   teamRepository,
   userRepository: authenticationModule.userRepository,

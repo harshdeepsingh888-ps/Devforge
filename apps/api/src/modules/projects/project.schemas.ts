@@ -13,6 +13,11 @@ const projectProperties = {
     type: "string",
     description: "Human-readable project name.",
   },
+  key: {
+    type: "string",
+    description:
+      "Short prefix of the project's work item keys, unique in the workspace.",
+  },
   description: {
     anyOf: [
       {
@@ -48,6 +53,7 @@ const projectSchema = {
     "id",
     "workspaceId",
     "name",
+    "key",
     "description",
     "status",
     "createdAt",

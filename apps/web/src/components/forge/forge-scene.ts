@@ -209,6 +209,7 @@ export function createForgeScene(canvas: HTMLCanvasElement): ForgeScene {
   composer.addPass(new OutputPass());
 
   let aspect = 1.78;
+  let hasShadows = false;
   const pointer = new THREE.Vector2();
   const lean = new THREE.Vector2();
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
@@ -225,8 +226,10 @@ export function createForgeScene(canvas: HTMLCanvasElement): ForgeScene {
 
   const render = (time: number, idle = 0): void => {
     const frame = forgeFrame(time);
-    // Nothing that casts a shadow moves once the hammer rests.
-    renderer.shadowMap.autoUpdate = time < INTRO_END;
+    // Nothing that casts a shadow moves once the hammer rests. The first frame
+    // always needs them: it is the last one for a visitor who skips the film.
+    renderer.shadowMap.autoUpdate = time < INTRO_END || !hasShadows;
+    hasShadows = true;
     lean.lerp(pointer, 0.06);
 
     /* Hammer and bar */

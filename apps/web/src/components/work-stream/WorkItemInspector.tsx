@@ -3,7 +3,6 @@ import { ArrowRight, Trash2, X } from "lucide-react";
 import { api } from "../../api/api";
 import { Avatar } from "../ui/Avatar";
 import { TypeMark } from "../ui/WorkItemMarks";
-import { ItemThreadCard } from "./ItemThreadCard";
 import {
   describeHistoryAction,
   formatWhen,
@@ -20,6 +19,7 @@ import type {
   Workspace,
   WorkspaceMember,
 } from "../../types/api.types";
+import { ItemThreadCard } from "./ItemThreadCard";
 
 interface WorkItemInspectorProps {
   item: WorkItem;

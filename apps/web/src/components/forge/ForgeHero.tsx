@@ -21,6 +21,9 @@ const MAX_PIXEL_RATIO = 2;
 /** The opening plays once per page load, not on every return to this page. */
 let hasPlayed = false;
 
+const wantsLessMotion = (): boolean =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** The name drawn flat, for browsers without 3D. */
 const FlatWord: React.FC = () => {
   const { rows } = heroLayout(window.innerWidth / window.innerHeight);
@@ -57,14 +60,14 @@ export const ForgeHero: React.FC<{ children: React.ReactNode }> = ({
   const stageRef = useRef<HTMLDivElement>(null);
   const replayRef = useRef<() => void>(() => undefined);
   const [look, setLook] = useState<"loading" | "scene" | "flat">("loading");
-  const [showCopy, setShowCopy] = useState(hasPlayed);
+  const [showCopy, setShowCopy] = useState(() => hasPlayed || wantsLessMotion());
   const [canReplay, setCanReplay] = useState(false);
 
   useEffect(() => {
     const stage = stageRef.current!;
     const canvas = document.createElement("canvas");
     canvas.className = "block h-full w-full";
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = wantsLessMotion();
 
     let scene: ForgeScene | null = null;
     let cancelled = false;

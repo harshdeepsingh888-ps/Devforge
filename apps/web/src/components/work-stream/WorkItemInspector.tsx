@@ -3,6 +3,7 @@ import { ArrowRight, Trash2, X } from "lucide-react";
 import { api } from "../../api/api";
 import { Avatar } from "../ui/Avatar";
 import { TypeMark } from "../ui/WorkItemMarks";
+import { ItemThreadCard } from "./ItemThreadCard";
 import {
   describeHistoryAction,
   formatWhen,
@@ -562,6 +563,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             />
           </div>
         </div>
+
+        <ItemThreadCard workspaceId={workspace.id} workItemId={item.id} />
 
         {/* PROPERTIES CARD */}
         <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">

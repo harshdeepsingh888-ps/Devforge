@@ -8,6 +8,7 @@ import {
 
 import type {
   AcceptedInvitation,
+  ItemThread,
   Comment,
   CreatedInvitation,
   InvitationPreview,
@@ -349,6 +350,15 @@ export const api = {
   ): Promise<WorkItemHistory[]> {
     return apiFetch<WorkItemHistory[]>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/history`,
+    );
+  },
+
+  async getItemThread(
+    workspaceId: string,
+    workItemId: string,
+  ): Promise<ItemThread> {
+    return apiFetch<ItemThread>(
+      `/api/workspaces/${workspaceId}/work-items/${workItemId}/thread`,
     );
   },
 

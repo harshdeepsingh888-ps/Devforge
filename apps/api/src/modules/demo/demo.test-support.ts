@@ -11,6 +11,14 @@ import type {
 } from "../auth/session.types.js";
 import { AuthenticationService } from "../auth/services/authentication/authentication.service.js";
 import { Argon2PasswordService } from "../auth/services/password.service.js";
+import { InMemoryArchitectureLinkRepository } from "../architecture/repositories/memory/in-memory-architecture-link.repository.js";
+import { InMemoryArchitectureDecisionRepository } from "../architecture/repositories/memory/in-memory-architecture.repository.js";
+import { InMemoryDeploymentRepository } from "../cicd/repositories/memory/in-memory-deployment.repository.js";
+import { InMemoryPipelineRunRepository } from "../cicd/repositories/memory/in-memory-pipeline-run.repository.js";
+import { InMemoryPipelineRepository } from "../cicd/repositories/memory/in-memory-pipeline.repository.js";
+import { InMemoryCommitRepository } from "../git/repositories/memory/in-memory-commit.repository.js";
+import { InMemoryGitLinkRepository } from "../git/repositories/memory/in-memory-git-link.repository.js";
+import { InMemoryRepositoryRepository } from "../git/repositories/memory/in-memory-repository.repository.js";
 import { RegistrationService } from "../auth/services/registration.service.js";
 import {
   InMemoryProjectRepository,
@@ -127,6 +135,19 @@ export function buildDemoStack(options: {
     historyRepository,
   );
 
+  const runs = new InMemoryPipelineRunRepository();
+  const commits = new InMemoryCommitRepository();
+  const delivery = {
+    adrs: new InMemoryArchitectureDecisionRepository(),
+    architectureLinks: new InMemoryArchitectureLinkRepository(),
+    repositories: new InMemoryRepositoryRepository(),
+    commits,
+    gitLinks: new InMemoryGitLinkRepository(),
+    pipelines: new InMemoryPipelineRepository(),
+    runs,
+    deployments: new InMemoryDeploymentRepository(runs, commits),
+  };
+
   const demoService = new DemoService({
     users,
     passwords,
@@ -136,6 +157,7 @@ export function buildDemoStack(options: {
     projects: projectRepository,
     workItems: workItemService,
     workflows: workflowRepository,
+    delivery,
     demoRepository: new InMemoryDemoRepository(users),
     ...(options.demo && { options: options.demo }),
   });
@@ -153,6 +175,14 @@ export function buildDemoStack(options: {
     commentRepository,
     workItemHistoryRepository: historyRepository,
     workItemService,
+    adrRepository: delivery.adrs,
+    architectureLinkRepository: delivery.architectureLinks,
+    repositoryRepository: delivery.repositories,
+    commitRepository: commits,
+    gitLinkRepository: delivery.gitLinks,
+    pipelineRepository: delivery.pipelines,
+    pipelineRunRepository: runs,
+    deploymentRepository: delivery.deployments,
     ...(options.demoEnabled !== false && { demoService }),
     demoMaxPerAddressPerHour: options.demoMaxPerAddressPerHour,
   });

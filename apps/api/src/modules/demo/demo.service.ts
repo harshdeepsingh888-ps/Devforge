@@ -10,6 +10,10 @@ import type { WorkItemService } from "../work-management/services/work-item.serv
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
 import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
 import {
+  seedDemoDelivery,
+  type DemoDeliveryRepositories,
+} from "./demo-delivery.js";
+import {
   DemoRateLimitedError,
   DemoUnavailableError,
 } from "./demo.errors.js";
@@ -63,6 +67,7 @@ export interface DemoServiceDependencies {
   projects: ProjectRepository;
   workItems: WorkItemService;
   workflows: WorkflowRepository;
+  delivery: DemoDeliveryRepositories;
   demoRepository: DemoRepository;
   options?: DemoServiceOptions;
 }
@@ -283,5 +288,13 @@ export class DemoService {
         content: comment.content,
       });
     }
+
+    await seedDemoDelivery(this.dependencies.delivery, {
+      workspaceId,
+      projectId,
+      now: this.now(),
+      itemId: (key) => itemIds.get(key)!,
+      personId: (key) => person(key).id,
+    });
   }
 }

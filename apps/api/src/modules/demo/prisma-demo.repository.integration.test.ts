@@ -5,6 +5,15 @@ import test from "node:test";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { Argon2PasswordService } from "../auth/services/password.service.js";
+import { PrismaArchitectureLinkRepository } from "../architecture/repositories/prisma/prisma-architecture-link.repository.js";
+import { PrismaArchitectureDecisionRepository } from "../architecture/repositories/prisma/prisma-architecture.repository.js";
+import { PrismaDeploymentRepository } from "../cicd/repositories/prisma/prisma-deployment.repository.js";
+import { PrismaPipelineRunRepository } from "../cicd/repositories/prisma/prisma-pipeline-run.repository.js";
+import { PrismaPipelineRepository } from "../cicd/repositories/prisma/prisma-pipeline.repository.js";
+import { PrismaCommitRepository } from "../git/repositories/prisma/prisma-commit.repository.js";
+import { PrismaGitLinkRepository } from "../git/repositories/prisma/prisma-git-link.repository.js";
+import { PrismaRepositoryRepository } from "../git/repositories/prisma/prisma-repository.repository.js";
+import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
@@ -65,6 +74,16 @@ test("the sweep removes expired demos completely and spares real accounts and sh
       new PrismaWorkItemHistoryRepository(),
     ),
     workflows: workflowRepository,
+    delivery: {
+      adrs: new PrismaArchitectureDecisionRepository(prisma),
+      architectureLinks: new PrismaArchitectureLinkRepository(prisma),
+      repositories: new PrismaRepositoryRepository(prisma),
+      commits: new PrismaCommitRepository(prisma),
+      gitLinks: new PrismaGitLinkRepository(prisma),
+      pipelines: new PrismaPipelineRepository(prisma),
+      runs: new PrismaPipelineRunRepository(prisma),
+      deployments: new PrismaDeploymentRepository(prisma),
+    },
     demoRepository,
   });
 
@@ -113,6 +132,33 @@ test("the sweep removes expired demos completely and spares real accounts and sh
   assert.ok(await prisma.comment.count({ where: { workspaceId: lonely.workspaceId } }) > 0);
   assert.ok(await prisma.workItemHistory.count({ where: { workspaceId: lonely.workspaceId } }) > 0);
 
+  // One finished bug tells the whole story, read back the way the app does.
+  const fixed = await prisma.workItem.findFirstOrThrow({
+    where: { workspaceId: lonely.workspaceId, title: { startsWith: "Double-clicking" } },
+  });
+  const thread = await new PrismaItemThreadRepository(prisma).findByWorkItem(
+    lonely.workspaceId,
+    fixed.id,
+  );
+  assert.deepEqual(thread.decisions.map((decision) => decision.status), ["ACCEPTED"]);
+  assert.deepEqual(
+    thread.commits.map((commit) => commit.builds.map((build) => build.status)),
+    [["SUCCESS"], ["FAILED"]],
+  );
+  assert.deepEqual(
+    thread.commits[0]!.builds[0]!.deployments.map((deployment) => deployment.environment),
+    ["PROD", "STAGING"],
+  );
+
+  // The same item asked for through another workspace has nothing to show.
+  assert.deepEqual(
+    await new PrismaItemThreadRepository(prisma).findByWorkItem(
+      shared.workspaceId,
+      fixed.id,
+    ),
+    { decisions: [], commits: [], commitCount: 0 },
+  );
+
   const lonelyMemberIds = (
     await prisma.workspaceMember.findMany({
       where: { workspaceId: lonely.workspaceId },
@@ -138,6 +184,9 @@ test("the sweep removes expired demos completely and spares real accounts and sh
   assert.equal(await prisma.comment.count({ where: { workspaceId: lonely.workspaceId } }), 0);
   assert.equal(await prisma.workItemHistory.count({ where: { workspaceId: lonely.workspaceId } }), 0);
   assert.equal(await prisma.project.count({ where: { workspaceId: lonely.workspaceId } }), 0);
+  assert.equal(await prisma.commit.count({ where: { workspaceId: lonely.workspaceId } }), 0);
+  assert.equal(await prisma.deployment.count({ where: { workspaceId: lonely.workspaceId } }), 0);
+  assert.equal(await prisma.architectureDecision.count({ where: { workspaceId: lonely.workspaceId } }), 0);
   assert.equal(await prisma.workflow.count({ where: { workspaceId: lonely.workspaceId } }), 0);
   assert.equal(await prisma.user.count({ where: { id: { in: lonelyMemberIds } } }), 0);
   assert.equal(await prisma.session.count({ where: { userId: lonely.user.id } }), 0);

@@ -147,6 +147,40 @@ export interface WorkItemHistory {
   createdAt: string;
 }
 
+/** What is behind a work item: the decisions, the code, and where it runs. */
+export interface ItemThread {
+  decisions: {
+    id: string;
+    title: string;
+    status: "PROPOSED" | "ACCEPTED" | "REJECTED" | "DEPRECATED";
+    decision: string;
+  }[];
+  /** Newest first; `commitCount` also counts older ones left out. */
+  commits: ThreadCommit[];
+  commitCount: number;
+}
+
+export interface ThreadCommit {
+  id: string;
+  sha: string;
+  message: string;
+  authorName: string;
+  committedAt: string;
+  url: string;
+  builds: {
+    id: string;
+    pipelineName: string;
+    status: string;
+    startedAt: string;
+    deployments: {
+      id: string;
+      environment: string;
+      status: string;
+      deployedAt: string;
+    }[];
+  }[];
+}
+
 export interface UpdateWorkItemInput {
   title?: string;
   description?: string | null;

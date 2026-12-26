@@ -19,6 +19,7 @@ import type {
   Workspace,
   WorkspaceMember,
 } from "../../types/api.types";
+import { ItemThreadCard } from "./ItemThreadCard";
 
 interface WorkItemInspectorProps {
   item: WorkItem;
@@ -562,6 +563,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             />
           </div>
         </div>
+
+        <ItemThreadCard workspaceId={workspace.id} workItemId={item.id} />
 
         {/* PROPERTIES CARD */}
         <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">

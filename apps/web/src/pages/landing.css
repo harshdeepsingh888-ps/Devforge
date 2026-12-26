@@ -1,224 +1,123 @@
 /*
- * Styles for the landing page that Tailwind utilities do not express well:
- * the side rails, the hero stream, scroll reveals and the FAQ markers.
- * Everything is prefixed lp- so nothing leaks into the app. Colours that
- * belong to the page (not the theme) are the fixed "night" graphite values (same family as the app dark theme); the
- * rest come from the same tokens as the app, so dark mode follows for free.
+ * Styles for the landing page that Tailwind utilities do not express well.
+ * Everything is prefixed lp- so nothing leaks into the app.
+ *
+ * The page is always dark, whatever theme the app is set to: it is a workshop
+ * at night. It restates the theme's own tokens, so the usual classes
+ * (bg-page, text-ink-muted, border-line ...) work as everywhere else.
  */
 
-.lp {
-  --lp-night: #171721;
-  --lp-night-2: #1E1E2A;
-  --lp-on-night: #EDEDF3;
-  --lp-on-night-2: #C3C3CC;
-  --lp-lime: #7ED1A6;
-  --lp-line: rgb(var(--c-ink) / 0.12);
-  --lp-grad: linear-gradient(
-    115deg,
-    #daebdc 0%,
-    #eaf0d6 30%,
-    #f5ecd8 62%,
-    #f4e2d2 100%
-  );
+/* Both classes, so these win over the .dark tokens wherever the bundler puts
+   this file. */
+.lp.dark {
+  --c-page: 14 11 15;
+  --c-card: 24 21 27;
+  --c-line: 52 46 54;
+  --c-line-strong: 104 95 104;
+  --c-ink: 240 237 236;
+  --c-ink-secondary: 200 194 194;
+  --c-ink-muted: 154 146 148;
+  --c-accent: 255 148 77;
+  --c-accent-hover: 255 170 112;
+  --c-accent-fg: 32 14 4;
+  --c-focus: 255 170 112;
   scroll-behavior: smooth;
 }
 
-.dark .lp {
-  --lp-line: rgb(var(--c-ink) / 0.14);
-  --lp-grad: linear-gradient(
-    115deg,
-    #1a1a25 0%,
-    #1e1e2a 32%,
-    #222233 64%,
-    #272735 100%
-  );
+.lp-wrap {
+  margin: 0 auto;
+  max-width: 1280px;
+  padding: 0 40px;
+}
+
+@media (max-width: 720px) {
+  .lp-wrap {
+    padding: 0 20px;
+  }
+}
+
+/* While the 3D loads: a coal that is already glowing. */
+.lp-stage::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 340px;
+  height: 200px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgb(255 120 40 / 0.4), transparent);
+  opacity: 0;
+}
+.lp-warming::before {
+  animation: lp-breathe 1.6s ease-in-out infinite alternate;
+}
+@keyframes lp-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Keeps the headline readable and melts the picture into the page. */
+.lp-hero-shade {
+  background:
+    linear-gradient(0deg, rgb(var(--c-page)) 0, transparent 130px),
+    linear-gradient(180deg, rgb(var(--c-page) / 0.7) 0, transparent 90px);
+}
+@media (max-width: 720px) {
+  .lp-hero-shade {
+    background:
+      linear-gradient(
+        0deg,
+        rgb(var(--c-page)) 0,
+        rgb(var(--c-page) / 0.85) 34%,
+        transparent 50%
+      ),
+      linear-gradient(180deg, rgb(var(--c-page) / 0.7) 0, transparent 90px);
+  }
+}
+
+/* The headline waits for the hammer. Hidden text is not clickable, but the
+   sign-in links above are there from the start. */
+.lp-copy {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.7s;
+}
+.lp-copy-on {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
+
+/* Part of a screenshot at a readable size: the panel on its right-hand side. */
+.lp-crop {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1 / 1.16;
+}
+.lp-crop img {
+  position: absolute;
+  right: 0;
+  width: var(--lp-zoom);
+  max-width: none;
+  height: auto;
+  top: var(--lp-top);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .lp {
     scroll-behavior: auto;
   }
-}
-
-.lp-grad {
-  background: var(--lp-grad);
-}
-
-.lp-wrap {
-  position: relative;
-  margin: 0 auto;
-  max-width: 1200px;
-  padding: 0 40px;
-}
-
-@media (max-width: 720px) {
-  .lp-wrap {
-    padding: 0 22px;
-  }
-}
-
-/* Thin vertical rules down both sides of the content column. */
-.lp-rails::before,
-.lp-rails::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  background: var(--lp-line);
-}
-.lp-rails::before {
-  left: 0;
-}
-.lp-rails::after {
-  right: 0;
-}
-.lp-night .lp-rails::before,
-.lp-night .lp-rails::after {
-  background: rgb(255 255 255 / 0.12);
-}
-
-/* Focus rings: the theme's focus colour on the page, lime on the dark hero
-   (lime would be invisible on the ivory sections). */
-:where(.lp) :focus-visible {
-  outline: 2px solid rgb(var(--c-focus));
-  outline-offset: 3px;
-  border-radius: 6px;
-}
-.lp-night :focus-visible {
-  outline-color: var(--lp-lime);
-}
-
-/* Hero stream: work items drifting up a diagonal, sharp at the top right and
-   soft and dim far away. Sizes are in px scaled by --k so small screens
-   shrink them; positions are percentages of the stream's own box. */
-.lp-stream {
-  --k: 1;
-  position: absolute;
-  inset: -84px -40px 0 -40px;
-  pointer-events: none;
-}
-@media (max-width: 760px) {
-  .lp-stream {
-    --k: 0.8;
-  }
-}
-.lp-stream::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(
-      90deg,
-      var(--lp-night) 0,
-      var(--lp-night) 24%,
-      rgb(23 23 33 / 0.82) 42%,
-      rgb(23 23 33 / 0) 70%
-    ),
-    linear-gradient(0deg, var(--lp-night) 0, rgb(23 23 33 / 0) 22%);
-}
-@media (max-width: 980px) {
-  .lp-stream::after {
-    background:
-      linear-gradient(
-        90deg,
-        rgb(23 23 33 / 0.92) 0,
-        rgb(23 23 33 / 0.7) 60%,
-        rgb(23 23 33 / 0.45) 100%
-      ),
-      linear-gradient(0deg, var(--lp-night) 0, rgb(23 23 33 / 0) 22%);
-  }
-}
-.lp-sc {
-  position: absolute;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 0.1);
-  border-radius: 0.55em;
-  background: #272735;
-  padding: 0.7em 0.8em;
-  line-height: 1.3;
-  color: #ededf3;
-  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
-}
-.lp-sc small {
-  display: block;
-  margin-bottom: 0.45em;
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 0.78em;
-  letter-spacing: 0.04em;
-  color: #9a9aa8;
-}
-.lp-sc i {
-  display: inline-block;
-  width: 0.6em;
-  height: 0.6em;
-  margin-right: 0.5em;
-  border-radius: 2px;
-  vertical-align: 0.02em;
-}
-
-/* Scroll reveal. Content is visible without JavaScript or with reduced
-   motion; the class is only added by the script that also reveals it. */
-.lp-rv-ready {
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.lp-rv-ready.lp-in {
-  opacity: 1;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-rv-ready {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-}
-
-/* The statement that lights up word by word as it scrolls into view. */
-.lp-w {
-  opacity: 0.2;
-  transition: opacity 0.5s;
-}
-.lp-w.lp-on {
-  opacity: 1;
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-w {
-    opacity: 1;
-    transition: none;
-  }
-}
-
-/* FAQ markers. */
-.lp-faq summary {
-  list-style: none;
-}
-.lp-faq summary::-webkit-details-marker {
-  display: none;
-}
-.lp-faq summary::after {
-  content: "";
-  flex: none;
-  width: 12px;
-  height: 12px;
-  background:
-    linear-gradient(rgb(var(--c-ink-secondary)), rgb(var(--c-ink-secondary)))
-      center / 100% 1px no-repeat,
-    linear-gradient(rgb(var(--c-ink-secondary)), rgb(var(--c-ink-secondary)))
-      center / 1px 100% no-repeat;
-  transition: transform 0.3s;
-}
-.lp-faq details[open] summary::after {
-  transform: rotate(45deg);
-}
-
-/* Roadmap thread: the line sits behind the dots on wide screens only. */
-@media (max-width: 720px) {
-  .lp-thread-line {
-    display: none;
+  .lp-warming::before {
+    animation: none;
+    opacity: 0.7;
   }
 }

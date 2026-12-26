@@ -202,3 +202,111 @@ export const DEMO_COMMENTS: readonly DemoComment[] = [
     content: "Fixed by disabling the button while the payment request is in flight. Shipped.",
   },
 ];
+
+export interface DemoDecision {
+  author: string;
+  title: string;
+  context: string;
+  decision: string;
+  consequences: string;
+  accepted: boolean;
+  /** Keys of the items it explains. */
+  items: readonly string[];
+}
+
+export interface DemoCommit {
+  item: string;
+  author: string;
+  message: string;
+  hoursAgo: number;
+  build: "SUCCESS" | "FAILED";
+  /** Only a successful build can be deployed. */
+  deployments?: readonly {
+    environment: "STAGING" | "PROD";
+    hoursAgo: number;
+  }[];
+}
+
+export const DEMO_DECISIONS: readonly DemoDecision[] = [
+  {
+    author: "marcus",
+    title: "Keep checkout state in the URL",
+    context: "Coupon codes and the chosen step vanish on refresh, because they live in component state.",
+    decision: "Store the step and the coupon code in the URL, so a refresh or a shared link opens the same checkout.",
+    consequences: "Nothing private may go in the URL. Card and address details stay out of it.",
+    accepted: true,
+    items: ["coupon", "guest"],
+  },
+  {
+    author: "priya",
+    title: "Send an idempotency key with every payment",
+    context: "Two quick clicks on Pay, or a retry after a timeout, can charge a shopper twice.",
+    decision: "Create one key per order and send it with each payment request. The provider then ignores repeats.",
+    consequences: "The key has to be stored with the order, so a retry after a crash uses the same one.",
+    accepted: true,
+    items: ["double-charge", "retry"],
+  },
+  {
+    author: "elena",
+    title: "Use a hosted service for address autocomplete",
+    context: "Building our own address data for every country we ship to is not realistic.",
+    decision: "Call a hosted autocomplete service from the server, with plain text entry when it is down.",
+    consequences: "It costs money per lookup, and the shopper's typing goes to a third party.",
+    accepted: false,
+    items: ["autocomplete"],
+  },
+];
+
+export const DEMO_COMMITS: readonly DemoCommit[] = [
+  {
+    item: "email-step",
+    author: "marcus",
+    message: "Add an email step before payment",
+    hoursAgo: 98,
+    build: "SUCCESS",
+    deployments: [
+      { environment: "STAGING", hoursAgo: 97 },
+      { environment: "PROD", hoursAgo: 74 },
+    ],
+  },
+  {
+    item: "double-charge",
+    author: "priya",
+    message: "Send an idempotency key with each payment request",
+    hoursAgo: 53,
+    build: "FAILED",
+  },
+  {
+    item: "double-charge",
+    author: "priya",
+    message: "Disable Pay while a request is in flight, and fix the retry test",
+    hoursAgo: 50,
+    build: "SUCCESS",
+    deployments: [
+      { environment: "STAGING", hoursAgo: 49 },
+      { environment: "PROD", hoursAgo: 46 },
+    ],
+  },
+  {
+    item: "coupon",
+    author: "marcus",
+    message: "Keep the coupon code in the URL",
+    hoursAgo: 7,
+    build: "SUCCESS",
+    deployments: [{ environment: "STAGING", hoursAgo: 6 }],
+  },
+  {
+    item: "skip-account",
+    author: "marcus",
+    message: "Let a shopper pay without an account",
+    hoursAgo: 4,
+    build: "FAILED",
+  },
+  {
+    item: "declined",
+    author: "priya",
+    message: "Say why a card was declined, in plain words",
+    hoursAgo: 2,
+    build: "SUCCESS",
+  },
+];

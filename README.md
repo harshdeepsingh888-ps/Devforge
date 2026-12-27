@@ -73,7 +73,8 @@ real Git host or CI system.
 
 Incident tracking, which the original idea included, does not exist yet.
 
-Browse the API at `/docs` (Swagger) on a running server.
+Browse the API at `/docs` (Swagger) on a running server. What changed lately is in the
+[changelog](CHANGELOG.md).
 
 ## Run it locally
 

@@ -86,8 +86,8 @@ test("@devforge/web: Theme Mode LocalStorage Persistence", () => {
   });
 
   try {
-    // Default is AUTO when storage is empty
-    assert.equal(getStoredThemeMode(), "AUTO");
+    // Default is DARK when storage is empty
+    assert.equal(getStoredThemeMode(), "DARK");
 
     // Set and retrieve DARK
     setStoredThemeMode("DARK");

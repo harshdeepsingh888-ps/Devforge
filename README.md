@@ -34,7 +34,8 @@ Everything in this list is in the web app and covered by tests.
   and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,
   Done by default) along allowed transitions.
-- **Comments and history.** Each work item has comments and a history log that
+- **Comments and history.** Each work item has comments, which their authors can
+  edit and delete, and a history log that
   names the person: "Priya moved it from Backlog to In Progress", "You commented".
   People who have since left the workspace are still named.
 - **Decisions.** Propose one, have an admin or owner accept or reject it, and link

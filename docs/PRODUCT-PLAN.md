@@ -111,7 +111,7 @@ This is the part that makes DevForge more than a clone.
 
 ### Phase E: product polish (as time allows)
 
-- Search and filters, due dates, labels, edit and delete your comments.
+- Search and filters, due dates, labels.
 - Profile and settings page, password reset (needs email: a free email tier, or a
   console-only mode in development), email verification.
 - Workspace admin panel (already on the roadmap), then the operator console with an
@@ -144,7 +144,7 @@ find it in the web app but did not check exhaustively.
 | Search and filters | Polish | Not found in the board or list |
 | Due dates | Polish | Verified absent |
 | Labels | Polish | Verified absent |
-| Edit and delete your own comments | Polish | Not checked |
+| Edit and delete your own comments | Polish | Done (2026-12-27). Admins and owners can delete anyone's |
 | Attachments, @mentions, reactions | Later | Verified absent |
 | Import from Jira, Linear or CSV | Later | Verified absent |
 | Sprints, roadmap, custom workflows and fields | Later | Workflow model exists; no editor found |

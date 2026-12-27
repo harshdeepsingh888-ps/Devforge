@@ -8,22 +8,24 @@ import {
   mergeActivity,
   personLabel,
 } from "../../services/activity-labels";
+import { COMMENT_MAX_LENGTH } from "../../services/comments";
 import type {
   Comment,
   WorkItem,
   WorkItemHistory,
   WorkflowState,
+  WorkspaceRole,
 } from "../../types/api.types";
-import { Avatar } from "../ui/Avatar";
 import { GrowingText } from "../ui/GrowingText";
 import { ALERT, BUTTON_SECONDARY } from "../ui/controls";
+import { CommentEntry } from "./CommentEntry";
 
 interface ItemActivityProps {
   workspaceId: string;
   item: WorkItem;
   states: readonly WorkflowState[];
   currentUserId: string | undefined;
-  canEdit: boolean;
+  role: WorkspaceRole | undefined;
 }
 
 /** Comments and changes in one list, newest first, with the comment box on top. */
@@ -32,7 +34,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
   item,
   states,
   currentUserId,
-  canEdit,
+  role,
 }) => {
   const { members } = usePeople();
   const [comments, setComments] = useState<Comment[] | null>(null);
@@ -92,7 +94,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
 
   return (
     <>
-      {canEdit && (
+      {role !== "VIEWER" && (
         <form
           onSubmit={(event) => {
             event.preventDefault();
@@ -104,6 +106,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             aria-label="Write a comment"
             placeholder="Write a comment"
             value={draft}
+            maxLength={COMMENT_MAX_LENGTH}
             disabled={isPosting}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -140,30 +143,23 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             if (entry.kind === "comment") {
               const { comment } = entry;
               return (
-                <li key={comment.id} className="flex gap-3">
-                  <Avatar
-                    name={comment.author?.displayName}
-                    tone={comment.authorUserId}
-                    className="mt-0.5"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="flex flex-wrap items-baseline gap-x-2">
-                      <span className="font-semibold">
-                        {personLabel({
-                          person: comment.author,
-                          userId: comment.authorUserId,
-                          currentUserId,
-                        })}
-                      </span>
-                      <span className="text-[13px] text-ink-muted">
-                        {formatWhen(comment.createdAt)}
-                      </span>
-                    </p>
-                    <p className="max-w-[68ch] whitespace-pre-wrap break-words">
-                      {comment.content}
-                    </p>
-                  </div>
-                </li>
+                <CommentEntry
+                  key={comment.id}
+                  workspaceId={workspaceId}
+                  comment={comment}
+                  currentUserId={currentUserId}
+                  role={role}
+                  onChanged={(changed) =>
+                    setComments((current) =>
+                      (current ?? []).map((one) => (one.id === changed.id ? changed : one)),
+                    )
+                  }
+                  onDeleted={() =>
+                    setComments((current) =>
+                      (current ?? []).filter((one) => one.id !== comment.id),
+                    )
+                  }
+                />
               );
             }
 

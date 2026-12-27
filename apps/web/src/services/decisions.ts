@@ -62,8 +62,14 @@ export const isComplete = (text: DecisionText): boolean =>
 export const draftKey = (workspace: Workspace, decisionId: string): string =>
   `devforge_decision_${workspace.membership?.userId}_${workspace.id}_${decisionId}`;
 
+export interface DecisionDraft extends DecisionText {
+  projectId: string;
+  /** The decision's `updatedAt` when the draft was begun; empty for a new one. */
+  basedOn: string;
+}
+
 /** A draft kept in this tab, or null when there is none or it is unreadable. */
-export function readDraft(stored: string | null): (DecisionText & { projectId: string }) | null {
+export function readDraft(stored: string | null): DecisionDraft | null {
   try {
     const draft: unknown = JSON.parse(stored ?? "null");
     if (typeof draft !== "object" || draft === null) return null;
@@ -77,6 +83,7 @@ export function readDraft(stored: string | null): (DecisionText & { projectId: s
       decision: part("decision"),
       consequences: part("consequences"),
       projectId: part("projectId"),
+      basedOn: part("basedOn"),
     };
   } catch {
     return null;

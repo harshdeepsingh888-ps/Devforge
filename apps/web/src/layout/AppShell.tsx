@@ -12,12 +12,14 @@ interface AppShellProps {
   workspace: Workspace;
   workspaces: Workspace[];
   projects: Project[];
-  activeProject: Project;
+  /** Null on the Delivery screen, which belongs to no project. */
+  activeProject: Project | null;
   onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
+  onOpenDelivery: () => void;
   onSwitchWorkspace: () => void;
   onLeaveWorkspace: () => void;
   onOwnRoleChanged: (role: WorkspaceRole) => void;
@@ -49,7 +51,7 @@ const Shell: React.FC<AppShellProps> = ({
 
   return (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-page text-ink md:flex-row">
-      {/* On a phone the sidebar is behind a button and only the project's name stays. */}
+      {/* On a phone the sidebar is behind a button and only the screen's name stays. */}
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-1.5 md:hidden">
         <button
           type="button"
@@ -60,7 +62,7 @@ const Shell: React.FC<AppShellProps> = ({
           <MenuIcon className="h-5 w-5" aria-hidden="true" />
         </button>
         <span className="min-w-0 truncate font-display text-base">
-          {activeProject.name}
+          {activeProject?.name ?? "Delivery"}
         </span>
       </header>
 

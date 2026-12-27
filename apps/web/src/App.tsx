@@ -26,6 +26,7 @@ import { Gate, LoadingScreen } from "./components/Gate";
 import { BUTTON_PRIMARY } from "./components/ui/controls";
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
+import { Delivery } from "./pages/Delivery";
 import { Landing } from "./pages/Landing";
 import { ProjectGate } from "./pages/ProjectGate";
 import { RouteNotFound } from "./pages/RouteNotFound";
@@ -85,6 +86,7 @@ export const App: React.FC = () => {
 
   const routeWorkspaceId =
     route.kind === "workspace" ||
+    route.kind === "delivery" ||
     route.kind === "project" ||
     route.kind === "work-item"
       ? route.workspaceId
@@ -844,9 +846,10 @@ export const App: React.FC = () => {
   }
 
   /*
-   * GATE 3 — WORK STREAM
+   * GATE 3 — THE WORKSPACE: a project's work stream, or Delivery.
    */
-  const { workspace, project } = decision;
+  const { workspace } = decision;
+  const project = decision.view === "app" ? decision.project : null;
 
   return (
     <AppShell
@@ -867,21 +870,39 @@ export const App: React.FC = () => {
       onProjectDeleted={(deletedId) =>
         handleProjectDeleted(workspace.id, deletedId)
       }
+      onOpenDelivery={() =>
+        navigate({ kind: "delivery", workspaceId: workspace.id })
+      }
       onSwitchWorkspace={handleSwitchWorkspace}
       onLeaveWorkspace={handleLeaveWorkspace}
       onOwnRoleChanged={handleOwnRoleChanged}
       onLogout={handleLogout}
     >
-      <WorkStream
-        workspace={workspace}
-        project={project}
-        selectedItemId={routeItemId}
-        onSelectItem={(itemId) =>
-          selectItem(workspace.id, project.id, itemId)
-        }
-        onCloseItem={() => closeItem(workspace.id, project.id)}
-        onItemNotFound={() => dropItem(workspace.id, project.id)}
-      />
+      {project ? (
+        <WorkStream
+          workspace={workspace}
+          project={project}
+          selectedItemId={routeItemId}
+          onSelectItem={(itemId) =>
+            selectItem(workspace.id, project.id, itemId)
+          }
+          onCloseItem={() => closeItem(workspace.id, project.id)}
+          onItemNotFound={() => dropItem(workspace.id, project.id)}
+        />
+      ) : (
+        <Delivery
+          key={workspace.id}
+          workspaceId={workspace.id}
+          onOpenItem={(projectId, itemId) =>
+            navigate({
+              kind: "work-item",
+              workspaceId: workspace.id,
+              projectId,
+              itemId,
+            })
+          }
+        />
+      )}
     </AppShell>
   );
 };

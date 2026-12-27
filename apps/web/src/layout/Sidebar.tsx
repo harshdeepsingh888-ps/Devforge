@@ -10,6 +10,7 @@ import {
   Pin,
   PinOff,
   Plus,
+  Rocket,
   Trash2,
   Users,
 } from "lucide-react";
@@ -42,12 +43,14 @@ interface SidebarProps {
   workspace: Workspace;
   workspaces: Workspace[];
   projects: Project[];
-  activeProject: Project;
+  /** Null on the Delivery screen. */
+  activeProject: Project | null;
   onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
+  onOpenDelivery: () => void;
   onSwitchWorkspace: () => void;
   onOpenMembers: () => void;
   onLogout: () => void | Promise<void>;
@@ -97,6 +100,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onProjectCreated,
   onProjectUpdated,
   onProjectDeleted,
+  onOpenDelivery,
   onSwitchWorkspace,
   onOpenMembers,
   onLogout,
@@ -170,7 +174,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   };
 
   const renderProject = (project: Project): React.ReactNode => {
-    const isOpen = project.id === activeProject.id;
+    const isOpen = project.id === activeProject?.id;
     const isArchived = project.status === "ARCHIVED";
 
     return (
@@ -260,6 +264,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
             All workspaces
           </MenuItem>
         </Menu>
+      </div>
+
+      <div className="shrink-0 px-2">
+        <button
+          type="button"
+          onClick={() => {
+            onOpenDelivery();
+            onNavigate();
+          }}
+          aria-current={activeProject ? undefined : "page"}
+          className={`flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 transition-colors md:h-8 ${
+            activeProject
+              ? "text-ink-secondary hover:bg-hover hover:text-ink"
+              : "bg-subtle font-semibold text-ink"
+          }`}
+        >
+          <Rocket className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          Delivery
+        </button>
       </div>
 
       <nav aria-label="Projects" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-2">

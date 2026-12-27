@@ -51,7 +51,7 @@ const navLink = "rounded-md px-3 py-2 text-ink-secondary hover:text-ink";
 const heading =
   "font-display text-[clamp(28px,3.4vw,44px)] leading-[1.08] [text-wrap:balance]";
 
-type Status = "In the app" | "View only" | "API only" | "Not yet";
+type Status = "In the app" | "View only" | "Not yet";
 
 const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   {
@@ -76,8 +76,8 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   },
   {
     name: "Delivery metrics",
-    text: "Deployments per week and lead time to production, worked out from those records.",
-    status: "API only",
+    text: "What reached production, how often, and how long each commit took to get there.",
+    status: "In the app",
   },
   {
     name: "GitHub and CI sync",
@@ -89,7 +89,6 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
 const STATUS_LOOK: Record<Status, string> = {
   "In the app": "text-accent",
   "View only": "text-ink",
-  "API only": "text-ink-secondary",
   "Not yet": "text-ink-muted",
 };
 

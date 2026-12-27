@@ -91,6 +91,10 @@ which is how the client address was told apart from the forged one.
 `trust-proxy-render.test.ts` pins this chain, including what a count that is
 too low or too high would do.
 
+The socket peer must also be an internal address (loopback or private), or no
+header is believed at all. On a host where the last proxy connects from a public
+address, every visitor would share one bucket: extend `trust-proxy.ts` first.
+
 Re-measure if the logged `ip` of a normal request stops being the visitor's own
 address. That would mean Render changed the number of proxies in front of
 services. Too low is the quieter failure: everyone shares one rate-limit bucket.

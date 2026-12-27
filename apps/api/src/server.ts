@@ -1,6 +1,7 @@
 import { buildApp } from "./app.js";
 import { createAuthenticationModule } from "./modules/auth/auth.module.js";
 import { env, getAuthenticationConfiguration } from "./config/env.js";
+import { trustedProxies } from "./config/trust-proxy.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { PrismaWorkspaceRepository } from "./modules/workspaces/repositories/prisma/prisma-workspace.repository.js";
 import { PrismaProjectRepository } from "./modules/projects/prisma-project.repository.js";
@@ -88,7 +89,7 @@ const demoService = env.demoEnabled
 const app = buildApp({
   // Without this every client behind a host's proxy shares the proxy's address,
   // and so one rate-limit bucket. See config/trust-proxy.ts before changing it.
-  serverOptions: { trustProxy: env.trustProxy },
+  serverOptions: { trustProxy: trustedProxies(env.trustProxy) },
   webAssets: env.webDistDir ? { directory: env.webDistDir } : undefined,
   logClientAddress: env.logClientAddress,
   // Makes GET /ready answer 503 when the database stops answering. Do not drop

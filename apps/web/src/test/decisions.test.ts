@@ -61,5 +61,6 @@ test("@devforge/web: Decisions — a broken draft is ignored, a partial one is f
     decision: "",
     consequences: "",
     projectId: "",
+    basedOn: "",
   });
 });

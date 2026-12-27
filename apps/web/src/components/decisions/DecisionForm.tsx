@@ -1,5 +1,6 @@
 import React, { useEffect, useId, useState } from "react";
 
+import { ApiError } from "../../services/api-client";
 import {
   isComplete,
   readDraft,
@@ -36,7 +37,8 @@ const store = (key: string, value: string | null): void => {
 interface DecisionFormProps {
   /** Where an unfinished text is kept, so leaving the page does not lose it. */
   draftKey: string;
-  initial?: DecisionText;
+  /** The decision being edited, as last loaded. */
+  initial?: DecisionText & { updatedAt: string };
   /** Offered only for a new decision: it cannot be moved later. */
   projects?: Project[];
   submitLabel: string;
@@ -61,8 +63,12 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
       decision: initial?.decision ?? "",
       consequences: initial?.consequences ?? "",
       projectId: "",
+      basedOn: initial?.updatedAt ?? "",
     },
   );
+  const isOutdated = draft !== null && draft.basedOn !== (initial?.updatedAt ?? "");
+  // A project can be gone by the time a draft is picked up again.
+  const projectId = projects?.some(({ id }) => id === text.projectId) ? text.projectId : "";
   const [isTouched, setIsTouched] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,13 +87,15 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
     event.preventDefault();
     if (!isComplete(text) || isSaving) return;
 
-    const { projectId, ...parts } = text;
+    const { title, context, decision, consequences } = text;
     setIsSaving(true);
     setError(null);
     try {
-      await onSubmit(parts, projectId || null);
+      await onSubmit({ title, context, decision, consequences }, projectId || null);
       store(draftKey, null);
     } catch (err) {
+      // Decided meanwhile: there is nothing left to edit.
+      if (err instanceof ApiError && err.statusCode === 409) store(draftKey, null);
       setError(err instanceof Error ? err.message : "The decision could not be saved.");
       setIsSaving(false);
     }
@@ -95,7 +103,12 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
-      {draft && (
+      {isOutdated ? (
+        <p role="alert" className={ALERT}>
+          This decision was changed after you began this text. Saving replaces the newer
+          version; discard yours to see it.
+        </p>
+      ) : draft && (
         <p className="text-[13px] text-ink-muted">
           This is the unfinished text you left here. Discard it to start over.
         </p>
@@ -125,7 +138,7 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
           </label>
           <select
             id={`${id}-project`}
-            value={projects.some((project) => project.id === text.projectId) ? text.projectId : ""}
+            value={projectId}
             onChange={(event) => change({ projectId: event.target.value })}
             disabled={isSaving}
             className="field sm:w-72"

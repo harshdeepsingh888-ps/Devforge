@@ -29,6 +29,20 @@ export interface ArchitectureDecision {
   updatedAt: string;
 }
 
+/** Enough for a list; the text comes with the decision itself. */
+export type DecisionSummary = Pick<
+  ArchitectureDecision,
+  "id" | "projectId" | "title" | "status" | "createdByUserId" | "createdAt" | "updatedAt"
+>;
+
+/** A decision with the work it explains. */
+export interface DecisionDetails extends ArchitectureDecision {
+  workItems: { id: string; projectId: string; title: string }[];
+}
+
+/** The newest ones; no workspace is expected to come near this. */
+export const DECISION_LIST_LIMIT = 200;
+
 export interface CreateAdrInput {
   workspaceId: string;
   projectId?: string | null;

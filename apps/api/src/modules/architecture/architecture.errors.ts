@@ -1,3 +1,5 @@
+import type { AdrStatus } from "./architecture.types.js";
+
 export class ArchitectureError extends Error {
   constructor(message: string) {
     super(message);
@@ -19,8 +21,20 @@ export class SpecNotFoundError extends ArchitectureError {
 
 export class ArchitectureDecisionImmutableError extends ArchitectureError {
   constructor(
-    message = "ACCEPTED or REJECTED Architecture Decisions cannot be modified.",
+    message = "Only a proposed decision can be edited.",
   ) {
+    super(message);
+  }
+}
+
+export class ArchitectureDecisionStatusError extends ArchitectureError {
+  constructor(from: AdrStatus, to: AdrStatus) {
+    super(`This decision is ${from.toLowerCase()}, so it cannot be ${to.toLowerCase()}.`);
+  }
+}
+
+export class ArchitectureLinkNotFoundError extends ArchitectureError {
+  constructor(message = "The decision is not linked to this work item.") {
     super(message);
   }
 }

@@ -351,6 +351,23 @@ export const api = {
     );
   },
 
+  async updateComment(
+    workspaceId: string,
+    commentId: string,
+    content: string,
+  ): Promise<Comment> {
+    return apiFetch<Comment>(`/api/workspaces/${workspaceId}/comments/${commentId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async deleteComment(workspaceId: string, commentId: string): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/comments/${commentId}`, {
+      method: "DELETE",
+    });
+  },
+
   async getWorkItemHistory(
     workspaceId: string,
     workItemId: string,

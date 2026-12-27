@@ -275,7 +275,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   item={item}
                   states={states}
                   currentUserId={workspace.membership?.userId}
-                  canEdit={canEdit}
+                  role={role}
                 />
               </Section>
             </div>

@@ -206,7 +206,7 @@ export const Landing: React.FC<LandingProps> = ({
         <div>
           <div
             className="lp-crop rounded-lg border border-line"
-            style={{ "--lp-zoom": "379%", "--lp-top": "-78%" } as React.CSSProperties}
+            style={{ "--lp-zoom": "266.7%", "--lp-top": "-43%" } as React.CSSProperties}
           >
             <Screenshot
               name="item-comments"
@@ -224,11 +224,11 @@ export const Landing: React.FC<LandingProps> = ({
         <div>
           <div
             className="lp-crop rounded-lg border border-line"
-            style={{ "--lp-zoom": "343%", "--lp-top": "0" } as React.CSSProperties}
+            style={{ "--lp-zoom": "290.9%", "--lp-top": "0" } as React.CSSProperties}
           >
             <Screenshot
               name="members"
-              alt="The members panel listing five people with their roles, and a form to invite someone."
+              alt="The members panel listing four people with their roles, and a form to invite someone."
             />
           </div>
           <h2 className={`${heading} mt-7 !text-[26px]`}>

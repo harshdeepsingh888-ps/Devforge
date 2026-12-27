@@ -12,7 +12,7 @@ before you put anything in it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.webp">
-  <img src="docs/images/board-light.webp" alt="The work stream board for a project called Checkout Revamp, with Backlog, In Progress and Done columns of work item cards.">
+  <img src="docs/images/board-light.webp" alt="The board for a project called Checkout Revamp, with Backlog, In Progress and Done columns of work item cards and a bar showing 2 of 12 done.">
 </picture>
 
 *The screenshots use made-up data: a fictional team, project and work items. They follow your system's light or dark setting on GitHub.*
@@ -30,7 +30,8 @@ Everything in this list is in the web app and covered by tests.
 - **Projects.** Create, archive, restore and delete projects inside a workspace.
 - **Work items.** Epics, features, tasks and bugs, with the hierarchy enforced
   (a feature needs an epic, a task a feature). Priority, story points, assignee,
-  team and parent. A board and a list view.
+  team and parent. A board you can drag cards on and a list, both with search
+  and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,
   Done by default) along allowed transitions.
 - **Comments and history.** Each work item has comments and a history log that
@@ -44,12 +45,12 @@ Everything in this list is in the web app and covered by tests.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/work-item-dark.webp">
-  <img src="docs/images/work-item-light.webp" alt="A bug open beside the board. The panel shows four comments from Marcus Kim, Priya Nair and "You", and a history log with entries such as "Priya Nair moved it from Backlog to In Progress".">
+  <img src="docs/images/work-item-light.webp" alt="A bug open in full width: its place in the workflow, the decision and the commit behind it with the build and deployment that followed, and comments from Marcus Kim and Elena Rossi.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/members-dark.webp">
-  <img src="docs/images/members-light.webp" alt="The members panel, listing five members with their roles, and forms to invite someone and to leave the workspace.">
+  <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
 ## What exists only in the API

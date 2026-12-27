@@ -22,6 +22,8 @@ import { resolveView } from "./services/route-resolution";
 import { buildPath, parseRoute } from "./services/routes";
 import { useRoute } from "./hooks/useRoute";
 
+import { Gate, LoadingScreen } from "./components/Gate";
+import { BUTTON_PRIMARY } from "./components/ui/controls";
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
 import { Landing } from "./pages/Landing";
@@ -751,25 +753,11 @@ export const App: React.FC = () => {
    */
   if (error) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page p-4 font-sans text-xs select-none">
-        <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <div className="font-bold text-rose-700 text-sm font-sans">
-            DevForge could not load
-          </div>
-
-          <div className="text-ink-muted">
-            {error}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="rounded-full bg-accent px-5 py-2 font-semibold text-accent-fg transition hover:bg-accent-hover shadow-xs"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
+      <Gate title="DevForge could not load" intro={error}>
+        <button type="button" onClick={handleRetry} className={BUTTON_PRIMARY}>
+          Try again
+        </button>
+      </Gate>
     );
   }
 
@@ -782,11 +770,7 @@ export const App: React.FC = () => {
     decision.view === "loading" ||
     decision.view === "redirect"
   ) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page font-mono text-xs text-ink-muted">
-        Loading...
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   /*
@@ -827,6 +811,7 @@ export const App: React.FC = () => {
         onWorkspaceJoined={
           handleWorkspaceJoined
         }
+        onLogout={handleLogout}
       />
     );
   }
@@ -853,6 +838,7 @@ export const App: React.FC = () => {
         onProjectCreated={(project) =>
           handleProjectCreated(workspace.id, project)
         }
+        onSwitchWorkspace={handleSwitchWorkspace}
       />
     );
   }

@@ -191,6 +191,24 @@ export class AuthenticationService {
       },
     );
   }
+  /**
+   * Opens a session for a user without a password check and returns the same
+   * result as register and login. Only for code that has just created the
+   * account itself (the throwaway demo accounts). It is deliberately not part
+   * of AuthenticationServiceContract, so no HTTP route can reach it.
+   */
+  async startSessionForNewUser(
+    user: AuthUser,
+  ): Promise<AuthenticationResult> {
+    const credentials =
+      await this.createSession(user.id);
+
+    return this.issueAuthenticationResult(
+      user,
+      credentials,
+    );
+  }
+
   async logout(
   input: LogoutInput,
 ): Promise<void> {

@@ -22,6 +22,10 @@ import type {
   PipelineRunTrace,
   RecordDeploymentInput,
 } from "../cicd.types.js";
+import {
+  calculateDeliveryMetrics,
+  type DeliveryMetrics,
+} from "../delivery-metrics.js";
 import type { BuildLogRepository } from "../repositories/build-log.repository.js";
 import type { DeploymentRepository } from "../repositories/deployment.repository.js";
 import type { PipelineRunRepository } from "../repositories/pipeline-run.repository.js";
@@ -311,35 +315,19 @@ export class CicdService {
     return this.pipelineRunRepository.findByStatus(workspaceId, "FAILED");
   }
 
-  async getDoraMetrics(workspaceId: string): Promise<{
-    deploymentFrequency: number;
-    leadTimeMsAvg: number | null;
-  }> {
-    const failedRuns = await this.pipelineRunRepository.findByStatus(
+  async getDeliveryMetrics(
+    workspaceId: string,
+    days: number,
+  ): Promise<DeliveryMetrics> {
+    const to = new Date();
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000);
+
+    const releases = await this.deploymentRepository.findProductionReleases(
       workspaceId,
-      "FAILED",
-    );
-    const successfulRuns = await this.pipelineRunRepository.findByStatus(
-      workspaceId,
-      "SUCCESS",
+      from,
+      to,
     );
 
-    let totalDurationMs = 0;
-    let countedRuns = 0;
-
-    for (const r of [...failedRuns, ...successfulRuns]) {
-      if (r.durationMs !== null) {
-        totalDurationMs += r.durationMs;
-        countedRuns++;
-      }
-    }
-
-    const leadTimeMsAvg =
-      countedRuns > 0 ? Math.round(totalDurationMs / countedRuns) : null;
-
-    return {
-      deploymentFrequency: successfulRuns.length,
-      leadTimeMsAvg,
-    };
+    return calculateDeliveryMetrics(releases, from, to);
   }
 }

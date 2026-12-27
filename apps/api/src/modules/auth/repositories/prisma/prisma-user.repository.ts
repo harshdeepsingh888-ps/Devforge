@@ -24,6 +24,9 @@ export class PrismaUserRepository
         email: input.email,
         passwordHash: input.passwordHash,
         displayName: input.displayName,
+        ...(input.demoExpiresAt !== undefined && {
+          demoExpiresAt: new Date(input.demoExpiresAt),
+        }),
       },
     });
 

@@ -4,6 +4,7 @@ import type {
   DeploymentEnvironment,
   DeploymentStatus,
 } from "../../cicd.types.js";
+import type { ProductionRelease } from "../../delivery-metrics.js";
 import type { DeploymentRepository } from "../deployment.repository.js";
 
 export class PrismaDeploymentRepository implements DeploymentRepository {
@@ -54,6 +55,60 @@ export class PrismaDeploymentRepository implements DeploymentRepository {
     });
 
     return records.map((r) => this.mapToDomain(r));
+  }
+
+  async findProductionReleases(
+    workspaceId: string,
+    from: Date,
+    to: Date,
+  ): Promise<ProductionRelease[]> {
+    const released = {
+      workspaceId,
+      environment: "PROD",
+      status: "DEPLOYED",
+    } as const;
+
+    const records = await this.prisma.deployment.findMany({
+      where: { ...released, deployedAt: { gte: from, lte: to } },
+      orderBy: { deployedAt: "asc" },
+      select: {
+        deployedAt: true,
+        pipelineRun: {
+          select: {
+            commit: {
+              select: {
+                id: true,
+                committedAt: true,
+                // Every run of this commit, to find when it first went out.
+                pipelineRuns: {
+                  select: {
+                    deployments: {
+                      where: released,
+                      orderBy: { deployedAt: "asc" },
+                      take: 1,
+                      select: { deployedAt: true },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return records.map(({ deployedAt, pipelineRun: { commit } }) => {
+      const times = commit.pipelineRuns
+        .flatMap((run) => run.deployments)
+        .map((deployment) => deployment.deployedAt.getTime());
+
+      return {
+        deployedAt: deployedAt.toISOString(),
+        commitId: commit.id,
+        committedAt: commit.committedAt.toISOString(),
+        firstDeployedAt: new Date(Math.min(...times)).toISOString(),
+      };
+    });
   }
 
   private mapToDomain(raw: any): Deployment {

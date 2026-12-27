@@ -1,43 +1,72 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
   ChevronRight,
-  KanbanSquare,
+  ChevronsUpDown,
+  LayoutGrid,
+  LogOut,
   MoreHorizontal,
   Pin,
   PinOff,
   Plus,
   Trash2,
-  ArrowLeftRight,
+  Users,
 } from "lucide-react";
-import { Brand } from "../components/Brand";
+
 import { api } from "../api/api";
+import { BrandMark } from "../components/Brand";
+import { Avatar } from "../components/ui/Avatar";
+import { Dialog } from "../components/ui/Dialog";
+import {
+  Menu,
+  MenuCheck,
+  MenuHeading,
+  MenuItem,
+  MenuLine,
+} from "../components/ui/Menu";
+import {
+  ALERT,
+  BUTTON_DANGER,
+  BUTTON_PRIMARY,
+  BUTTON_QUIET,
+  BUTTON_SECONDARY,
+} from "../components/ui/controls";
+import { usePeople } from "../context/PeopleContext";
+import { useTheme } from "../context/ThemeContext";
+import { roleLabel } from "../services/labels";
+import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 interface SidebarProps {
   workspace: Workspace;
+  workspaces: Workspace[];
   projects: Project[];
-  activeProject: Project | null;
+  activeProject: Project;
+  onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
   onSwitchWorkspace: () => void;
+  onOpenMembers: () => void;
+  onLogout: () => void | Promise<void>;
+  /** Called when something here changes the main area, to close the phone drawer. */
+  onNavigate: () => void;
 }
 
 const PINNED_STORAGE_KEY_PREFIX = "devforge_pinned_";
 
-const MENU_ITEM =
-  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-ink transition duration-150 hover:bg-hover active:bg-subtle";
-const MENU_ITEM_DANGER =
-  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-rose-600 transition duration-150 hover:bg-rose-50 hover:text-rose-700 active:bg-rose-100 dark:text-rose-400 dark:hover:bg-rose-500/10 dark:hover:text-rose-300";
+const THEMES: { mode: ThemeMode; label: string }[] = [
+  { mode: "DARK", label: "Dark" },
+  { mode: "LIGHT", label: "Light" },
+  { mode: "AUTO", label: "Light by day, dark by night" },
+];
 
 function getStoredPinnedIds(workspaceId: string): string[] {
   try {
     const raw = localStorage.getItem(`${PINNED_STORAGE_KEY_PREFIX}${workspaceId}`);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
@@ -55,594 +84,413 @@ function storePinnedIds(workspaceId: string, ids: string[]): void {
   }
 }
 
+const messageOf = (err: unknown, fallback: string): string =>
+  err instanceof Error ? err.message : fallback;
+
 export const Sidebar: React.FC<SidebarProps> = ({
   workspace,
+  workspaces,
   projects,
   activeProject,
+  onSelectWorkspace,
   onSelectProject,
   onProjectCreated,
   onProjectUpdated,
   onProjectDeleted,
   onSwitchWorkspace,
+  onOpenMembers,
+  onLogout,
+  onNavigate,
 }) => {
-  const [isCreatingProject, setIsCreatingProject] = useState(false);
-  const [newProjectName, setNewProjectName] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [createError, setCreateError] = useState<string | null>(null);
-
-  // Pin state per workspace
+  const { members, membersById } = usePeople();
+  const { mode, setMode } = useTheme();
+  const [isCreating, setIsCreating] = useState(false);
+  const [isArchivedOpen, setIsArchivedOpen] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
     getStoredPinnedIds(workspace.id),
   );
 
-  // Archived section toggle
-  const [isArchivedExpanded, setIsArchivedExpanded] = useState(false);
+  const role = workspace.membership?.role;
+  // The server decides; these only keep buttons that would be refused away.
+  const canCreate = role !== "VIEWER";
+  const canManage = role === "OWNER" || role === "ADMIN";
+  const me = membersById.get(workspace.membership?.userId ?? "");
+  const otherWorkspaces = workspaces.filter(({ id }) => id !== workspace.id);
 
-  // Action menu state
-  const [openMenuProjectId, setOpenMenuProjectId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const active = projects.filter((project) => project.status !== "ARCHIVED");
+  const archived = projects.filter((project) => project.status === "ARCHIVED");
+  const isPinned = (project: Project): boolean => pinnedIds.includes(project.id);
+  const ordered = [
+    ...active.filter(isPinned),
+    ...active.filter((project) => !isPinned(project)),
+  ];
 
-  // Deletion modal state
-  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-
-  // Sync pinned IDs when workspace changes or clean up stale IDs
+  // A pin outlives its project when someone else deletes it. Forget those.
   useEffect(() => {
     const stored = getStoredPinnedIds(workspace.id);
-    const validIds = stored.filter((id) =>
-      projects.some((p) => p.id === id),
-    );
-    setPinnedIds(validIds);
-    if (validIds.length !== stored.length) {
-      storePinnedIds(workspace.id, validIds);
+    const valid = stored.filter((id) => projects.some((p) => p.id === id));
+    setPinnedIds(valid);
+    if (valid.length !== stored.length) {
+      storePinnedIds(workspace.id, valid);
     }
   }, [workspace.id, projects]);
 
-  // Close project action menu on outside click or Escape
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setOpenMenuProjectId(null);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpenMenuProjectId(null);
-        if (!isDeleting) {
-          setProjectToDelete(null);
-        }
-      }
-    };
-
-    if (openMenuProjectId || projectToDelete) {
-      document.addEventListener("mousedown", handleOutsideClick);
-      document.addEventListener("keydown", handleKeyDown);
-    }
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [openMenuProjectId, projectToDelete, isDeleting]);
-
-  const handleTogglePin = (projectId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenMenuProjectId(null);
-
-    setPinnedIds((prev) => {
-      const next = prev.includes(projectId)
-        ? prev.filter((id) => id !== projectId)
-        : [...prev, projectId];
-      storePinnedIds(workspace.id, next);
-      return next;
-    });
+  const togglePin = (project: Project): void => {
+    const next = isPinned(project)
+      ? pinnedIds.filter((id) => id !== project.id)
+      : [...pinnedIds, project.id];
+    setPinnedIds(next);
+    storePinnedIds(workspace.id, next);
   };
 
-  const handleArchiveProject = async (project: Project, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenMenuProjectId(null);
-
+  const setArchived = async (project: Project, archive: boolean): Promise<void> => {
+    setError(null);
     try {
-      const updated = await api.archiveProject(workspace.id, project.id);
-      onProjectUpdated(updated);
-    } catch (err) {
-      console.error("Failed to archive project:", err);
-    }
-  };
-
-  const handleRestoreProject = async (project: Project, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenMenuProjectId(null);
-
-    try {
-      const updated = await api.restoreProject(workspace.id, project.id);
-      onProjectUpdated(updated);
-    } catch (err) {
-      console.error("Failed to restore project:", err);
-    }
-  };
-
-  const handleOpenDeleteModal = (project: Project, e: React.MouseEvent) => {
-    e.stopPropagation();
-    setOpenMenuProjectId(null);
-    setDeleteError(null);
-    setProjectToDelete(project);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!projectToDelete || isDeleting) return;
-
-    setIsDeleting(true);
-    setDeleteError(null);
-
-    try {
-      await api.deleteProject(workspace.id, projectToDelete.id);
-
-      // Clean up pinned state if pinned
-      setPinnedIds((prev) => {
-        const next = prev.filter((id) => id !== projectToDelete.id);
-        storePinnedIds(workspace.id, next);
-        return next;
-      });
-
-      const deletedId = projectToDelete.id;
-      setProjectToDelete(null);
-      onProjectDeleted(deletedId);
-    } catch (err) {
-      console.error("Failed to delete project:", err);
-      setDeleteError(
-        err instanceof Error ? err.message : "Failed to delete project.",
+      onProjectUpdated(
+        archive
+          ? await api.archiveProject(workspace.id, project.id)
+          : await api.restoreProject(workspace.id, project.id),
       );
+    } catch (err) {
+      setError(messageOf(err, "The project could not be changed."));
+    }
+  };
+
+  const handleLogout = async (): Promise<void> => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await onLogout();
     } finally {
+      setIsLoggingOut(false);
+    }
+  };
+
+  const renderProject = (project: Project): React.ReactNode => {
+    const isOpen = project.id === activeProject.id;
+    const isArchived = project.status === "ARCHIVED";
+
+    return (
+      <li
+        key={project.id}
+        className={`group relative flex items-center rounded-md transition-colors ${
+          isOpen ? "bg-subtle text-ink" : "text-ink-secondary hover:bg-hover hover:text-ink"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            onSelectProject(project);
+            onNavigate();
+          }}
+          aria-current={isOpen ? "page" : undefined}
+          className={`flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md pl-2.5 pr-1 text-left md:h-8 ${
+            isOpen ? "font-semibold" : ""
+          }`}
+        >
+          <span className="truncate">{project.name}</span>
+          {isPinned(project) && !isArchived && (
+            <Pin className="h-3 w-3 shrink-0 text-ink-muted" aria-label="Pinned" />
+          )}
+        </button>
+        {(canManage || !isArchived) && <Menu
+          label={`Actions for ${project.name}`}
+          align="end"
+          trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
+          className="mr-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-ink-muted opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 md:h-6 md:w-6 [@media(hover:none)]:opacity-100"
+        >
+          {!isArchived && (
+            <MenuItem
+              icon={isPinned(project) ? PinOff : Pin}
+              onSelect={() => togglePin(project)}
+            >
+              {isPinned(project) ? "Unpin" : "Pin to top"}
+            </MenuItem>
+          )}
+          {canManage && (
+            <>
+              {!isArchived && <MenuLine />}
+              <MenuItem
+                icon={isArchived ? ArchiveRestore : Archive}
+                onSelect={() => void setArchived(project, !isArchived)}
+              >
+                {isArchived ? "Restore" : "Archive"}
+              </MenuItem>
+              <MenuLine />
+              <MenuItem
+                icon={Trash2}
+                tone="danger"
+                onSelect={() => setProjectToDelete(project)}
+              >
+                Delete project…
+              </MenuItem>
+            </>
+          )}
+        </Menu>}
+      </li>
+    );
+  };
+
+  return (
+    <aside className="flex h-full flex-col text-sm">
+      <div className="shrink-0 p-2">
+        <Menu
+          trigger={
+            <>
+              <BrandMark className="h-6 w-6 shrink-0 text-accent" />
+              <span className="min-w-0 flex-1 truncate text-left font-display text-[15px]">
+                {workspace.name}
+              </span>
+              <ChevronsUpDown className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden="true" />
+            </>
+          }
+          className="flex h-11 w-full items-center gap-2 rounded-md px-2 transition-colors hover:bg-hover aria-expanded:bg-hover"
+        >
+          {otherWorkspaces.length > 0 && <MenuHeading>Switch to</MenuHeading>}
+          {otherWorkspaces.map((other) => (
+            <MenuItem key={other.id} onSelect={() => onSelectWorkspace(other)}>
+              {other.name}
+            </MenuItem>
+          ))}
+          {otherWorkspaces.length > 0 && <MenuLine />}
+          <MenuItem icon={LayoutGrid} onSelect={onSwitchWorkspace}>
+            All workspaces
+          </MenuItem>
+        </Menu>
+      </div>
+
+      <nav aria-label="Projects" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-2">
+        <div className="mb-1 flex h-8 items-center justify-between pl-2.5">
+          <h2 className="text-[13px] text-ink-muted">Projects</h2>
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => setIsCreating(true)}
+              aria-label="New project"
+              title="New project"
+              className="mr-1 inline-flex h-8 w-8 items-center justify-center rounded text-ink-muted transition-colors hover:bg-hover hover:text-ink md:h-6 md:w-6"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+
+        {error && (
+          <p role="alert" className={`${ALERT} mb-2 text-[13px]`}>
+            {error}
+          </p>
+        )}
+
+        {isCreating && (
+          <NewProjectForm
+            workspaceId={workspace.id}
+            onCancel={() => setIsCreating(false)}
+            onCreated={(project) => {
+              setIsCreating(false);
+              onProjectCreated(project);
+              onNavigate();
+            }}
+          />
+        )}
+
+        <ul className="space-y-0.5">{ordered.map(renderProject)}</ul>
+
+        {archived.length > 0 && (
+          <div className="mt-4">
+            <button
+              type="button"
+              onClick={() => setIsArchivedOpen((current) => !current)}
+              aria-expanded={isArchivedOpen}
+              className="flex h-8 w-full items-center gap-1 rounded-md pl-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
+            >
+              <ChevronRight
+                className={`h-3.5 w-3.5 transition-transform ${isArchivedOpen ? "rotate-90" : ""}`}
+                aria-hidden="true"
+              />
+              Archived
+              <span className="tabular-nums">{archived.length}</span>
+            </button>
+            {isArchivedOpen && (
+              <ul className="space-y-0.5">{archived.map(renderProject)}</ul>
+            )}
+          </div>
+        )}
+      </nav>
+
+      <div className="shrink-0 border-t border-line p-2">
+        <button
+          type="button"
+          onClick={onOpenMembers}
+          className="flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-ink-secondary transition-colors hover:bg-hover hover:text-ink md:h-8"
+        >
+          <Users className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+          Members
+          {members.length > 0 && (
+            <span className="ml-auto text-[13px] tabular-nums text-ink-muted">
+              {members.length}
+            </span>
+          )}
+        </button>
+
+        <Menu
+          trigger={
+            <>
+              <Avatar name={me?.user.displayName} tone={me?.userId} />
+              <span className="min-w-0 flex-1 truncate text-left">
+                {isLoggingOut ? "Logging out…" : (me?.user.displayName ?? "Account")}
+              </span>
+              <span className="text-[13px] text-ink-muted">{roleLabel(role)}</span>
+            </>
+          }
+          className="mt-0.5 flex h-11 w-full items-center gap-2.5 rounded-md px-2 text-ink-secondary transition-colors hover:bg-hover hover:text-ink aria-expanded:bg-hover md:h-10"
+        >
+          <MenuHeading>Theme</MenuHeading>
+          {THEMES.map((theme) => (
+            <MenuCheck
+              key={theme.mode}
+              exclusive
+              checked={mode === theme.mode}
+              onSelect={() => setMode(theme.mode)}
+            >
+              {theme.label}
+            </MenuCheck>
+          ))}
+          <MenuLine />
+          <MenuItem icon={LogOut} onSelect={() => void handleLogout()}>
+            Log out
+          </MenuItem>
+        </Menu>
+      </div>
+
+      {projectToDelete && (
+        <DeleteProjectDialog
+          workspaceId={workspace.id}
+          project={projectToDelete}
+          onClose={() => setProjectToDelete(null)}
+          onDeleted={() => {
+            storePinnedIds(
+              workspace.id,
+              pinnedIds.filter((id) => id !== projectToDelete.id),
+            );
+            setProjectToDelete(null);
+            onProjectDeleted(projectToDelete.id);
+          }}
+        />
+      )}
+    </aside>
+  );
+};
+
+const NewProjectForm: React.FC<{
+  workspaceId: string;
+  onCreated: (project: Project) => void;
+  onCancel: () => void;
+}> = ({ workspaceId, onCreated, onCancel }) => {
+  const [name, setName] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (event: React.FormEvent): Promise<void> => {
+    event.preventDefault();
+    if (!name.trim() || isSaving) return;
+
+    setIsSaving(true);
+    setError(null);
+    try {
+      onCreated(await api.createProject(workspaceId, name.trim()));
+    } catch (err) {
+      setError(messageOf(err, "The project could not be created."));
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onCancel();
+      }}
+      className="mb-2 space-y-2 px-0.5"
+    >
+      <input
+        type="text"
+        autoFocus
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        placeholder="Project name"
+        aria-label="Project name"
+        disabled={isSaving}
+        className="field"
+      />
+      {error && (
+        <p role="alert" className="text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+      <div className="flex justify-end gap-1.5">
+        <button type="button" onClick={onCancel} disabled={isSaving} className={BUTTON_QUIET}>
+          Cancel
+        </button>
+        <button
+          type="submit"
+          disabled={isSaving || !name.trim()}
+          className={`${BUTTON_PRIMARY} md:h-8`}
+        >
+          {isSaving ? "Creating…" : "Create"}
+        </button>
+      </div>
+    </form>
+  );
+};
+
+const DeleteProjectDialog: React.FC<{
+  workspaceId: string;
+  project: Project;
+  onClose: () => void;
+  onDeleted: () => void;
+}> = ({ workspaceId, project, onClose, onDeleted }) => {
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleDelete = async (): Promise<void> => {
+    setIsDeleting(true);
+    setError(null);
+    try {
+      await api.deleteProject(workspaceId, project.id);
+      onDeleted();
+    } catch (err) {
+      setError(messageOf(err, "The project could not be deleted."));
       setIsDeleting(false);
     }
   };
 
-  const handleCreateProject = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault();
-
-    const name = newProjectName.trim();
-    if (!name || isSubmitting) return;
-
-    setIsSubmitting(true);
-    setCreateError(null);
-
-    try {
-      const created = await api.createProject(workspace.id, name);
-      setNewProjectName("");
-      setIsCreatingProject(false);
-      onProjectCreated(created);
-    } catch (err) {
-      console.error("Failed to create project from sidebar:", err);
-      setCreateError(
-        err instanceof Error ? err.message : "Failed to create project.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  // Partition projects into active and archived
-  const activeProjects = projects.filter((p) => p.status !== "ARCHIVED");
-  const archivedProjects = projects.filter((p) => p.status === "ARCHIVED");
-
-  // Sort active projects: pinned first
-  const pinnedActiveProjects = activeProjects.filter((p) =>
-    pinnedIds.includes(p.id),
-  );
-  const unpinnedActiveProjects = activeProjects.filter(
-    (p) => !pinnedIds.includes(p.id),
-  );
-  const sortedActiveProjects = [
-    ...pinnedActiveProjects,
-    ...unpinnedActiveProjects,
-  ];
-
   return (
-    <aside className="flex h-full w-60 shrink-0 flex-col border-r border-line bg-surface text-sm font-sans select-none">
-      {/* BRAND & ACTIVE WORKSPACE */}
-      <div className="shrink-0 border-b border-line bg-card p-4">
-        <Brand className="text-xl" />
-
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <span className="block text-xs text-ink-muted">Workspace</span>
-            <span className="block truncate text-sm font-semibold text-ink">
-              {workspace.name}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onSwitchWorkspace}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
-            title="Switch workspace"
-            aria-label="Switch workspace"
-          >
-            <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-
-      {/* CORE NAVIGATION */}
-      <nav aria-label="Main" className="shrink-0 space-y-0.5 border-b border-line p-3">
-        <div
-          aria-current="page"
-          className="flex items-center gap-2 rounded-lg bg-subtle px-2.5 py-2 text-sm font-semibold text-ink"
-        >
-          <KanbanSquare className="h-4 w-4 text-accent" aria-hidden="true" />
-          Work stream
-        </div>
-      </nav>
-
-      {/* PROJECTS SECTION */}
-      <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between px-1">
-            <span className="text-xs font-medium text-ink-muted">Projects</span>
-            <button
-              type="button"
-              onClick={() => {
-                setCreateError(null);
-                setIsCreatingProject((prev) => !prev);
-              }}
-              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
-              title="Create project"
-              aria-label="Create project"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </div>
-
-          {/* INLINE CREATE PROJECT FORM */}
-          {isCreatingProject && (
-            <form
-              onSubmit={handleCreateProject}
-              className="mb-3 space-y-2 rounded-xl border border-line bg-card p-3 shadow-xs"
-            >
-              <input
-                type="text"
-                autoFocus
-                value={newProjectName}
-                onChange={(e) => {
-                  setNewProjectName(e.target.value);
-                  if (createError) setCreateError(null);
-                }}
-                placeholder="Project name"
-                aria-label="Project name"
-                disabled={isSubmitting}
-                className="w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm text-ink placeholder:text-ink-muted outline-none focus:border-focus focus:bg-input font-sans transition duration-150"
-              />
-              {createError && (
-                <p className="text-xs font-medium text-rose-700 dark:text-rose-400">
-                  {createError}
-                </p>
-              )}
-              <div className="flex items-center justify-end gap-1.5 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsCreatingProject(false);
-                    setNewProjectName("");
-                    setCreateError(null);
-                  }}
-                  disabled={isSubmitting}
-                  className="rounded-lg px-2.5 py-1 text-xs font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSubmitting || !newProjectName.trim()}
-                  className="rounded-lg bg-accent px-3.5 py-1 text-xs font-semibold text-accent-fg transition duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:opacity-40"
-                >
-                  {isSubmitting ? "Creating…" : "Create"}
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* ACTIVE PROJECT LIST */}
-          {activeProjects.length === 0 ? (
-            <div className="px-1 py-4 text-center">
-              <p className="text-sm text-ink-secondary">No active projects</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setCreateError(null);
-                  setIsCreatingProject(true);
-                }}
-                className="mt-2 text-sm font-semibold text-ink underline underline-offset-4 transition duration-150 hover:text-accent"
-              >
-                Create project
-              </button>
-            </div>
-          ) : (
-            <nav className="space-y-0.5">
-              {sortedActiveProjects.map((project) => {
-                const isActive = activeProject?.id === project.id;
-                const isPinned = pinnedIds.includes(project.id);
-                const isMenuOpen = openMenuProjectId === project.id;
-
-                return (
-                  <div
-                    key={project.id}
-                    className={[
-                      "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition duration-150",
-                      isActive
-                        ? "bg-subtle font-semibold text-ink"
-                        : "text-ink-secondary hover:bg-hover hover:text-ink font-normal",
-                    ].join(" ")}
-                  >
-                    {/* PROJECT CLICK TARGET */}
-                    <button
-                      type="button"
-                      onClick={() => onSelectProject(project)}
-                      aria-current={isActive ? "page" : undefined}
-                      className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
-                    >
-                      {isPinned && (
-                        <Pin
-                          className="h-3 w-3 shrink-0 text-ink-muted"
-                          aria-label="Pinned"
-                        />
-                      )}
-                      <span className="block truncate font-sans">
-                        {project.name}
-                      </span>
-                    </button>
-
-                    {/* ACTION MENU TRIGGER */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setOpenMenuProjectId((prev) =>
-                          prev === project.id ? null : project.id,
-                        );
-                      }}
-                      aria-label={`Actions for ${project.name}`}
-                      aria-haspopup="true"
-                      aria-expanded={isMenuOpen}
-                      className={[
-                        "ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-line/50 hover:text-ink",
-                        isMenuOpen
-                          ? "bg-line/50 text-ink opacity-100"
-                          : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
-                      ].join(" ")}
-                      title="Project actions"
-                    >
-                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    {/* PROJECT ACTION DROPDOWN */}
-                    {isMenuOpen && (
-                      <div
-                        ref={menuRef}
-                        className="absolute right-0 top-full z-50 mt-1 w-48 rounded-xl border border-line bg-card p-1.5 font-sans text-sm shadow-xl animate-in fade-in zoom-in-95 duration-100"
-                      >
-                        <button
-                          type="button"
-                          onClick={(e) => handleTogglePin(project.id, e)}
-                          className={MENU_ITEM}
-                        >
-                          {isPinned ? (
-                            <PinOff className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                          ) : (
-                            <Pin className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                          )}
-                          <span>{isPinned ? "Unpin project" : "Pin project"}</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={(e) => handleArchiveProject(project, e)}
-                          className={MENU_ITEM}
-                        >
-                          <Archive className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                          <span>Archive project</span>
-                        </button>
-
-                        <div className="my-1 border-t border-line" />
-
-                        <button
-                          type="button"
-                          onClick={(e) => handleOpenDeleteModal(project, e)}
-                          className={MENU_ITEM_DANGER}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                          <span>Delete project…</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </nav>
-          )}
-        </div>
-
-        {/* ARCHIVED SECTION */}
-        {archivedProjects.length > 0 && (
-          <div className="border-t border-line pt-2">
-            <button
-              type="button"
-              onClick={() => setIsArchivedExpanded((prev) => !prev)}
-              aria-expanded={isArchivedExpanded}
-              className="flex w-full items-center justify-between rounded-md px-1 py-1 text-xs font-medium text-ink-muted transition duration-150 hover:text-ink"
-            >
-              <div className="flex items-center gap-1">
-                <ChevronRight
-                  className={`h-3.5 w-3.5 transition-transform duration-150 ${
-                    isArchivedExpanded ? "rotate-90" : ""
-                  }`}
-                  aria-hidden="true"
-                />
-                <span>Archived</span>
-              </div>
-              <span className="text-xs tabular-nums text-ink-muted">
-                {archivedProjects.length}
-              </span>
-            </button>
-
-            {isArchivedExpanded && (
-              <div className="mt-1 space-y-0.5">
-                {archivedProjects.map((project) => {
-                  const isActive = activeProject?.id === project.id;
-                  const isMenuOpen = openMenuProjectId === project.id;
-
-                  return (
-                    <div
-                      key={project.id}
-                      className={[
-                        "group relative flex items-center justify-between rounded-lg px-2.5 py-1.5 text-sm transition duration-150",
-                        isActive
-                          ? "bg-subtle font-semibold text-ink"
-                          : "text-ink-muted hover:bg-hover hover:text-ink font-normal",
-                      ].join(" ")}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onSelectProject(project)}
-                        aria-current={isActive ? "page" : undefined}
-                        className="flex min-w-0 flex-1 items-center gap-1.5 py-0.5 text-left"
-                      >
-                        <span className="block truncate font-sans">
-                          {project.name}
-                        </span>
-                      </button>
-
-                      {/* ACTION MENU TRIGGER */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpenMenuProjectId((prev) =>
-                            prev === project.id ? null : project.id,
-                          );
-                        }}
-                        aria-label={`Actions for ${project.name}`}
-                        aria-haspopup="true"
-                        aria-expanded={isMenuOpen}
-                        className={[
-                          "ml-1.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-line/50 hover:text-ink",
-                          isMenuOpen
-                            ? "bg-line/50 text-ink opacity-100"
-                            : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100",
-                        ].join(" ")}
-                        title="Project actions"
-                      >
-                        <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                      </button>
-
-                      {/* ARCHIVED PROJECT ACTION DROPDOWN */}
-                      {isMenuOpen && (
-                        <div
-                          ref={menuRef}
-                          className="absolute right-0 top-full z-50 mt-1 w-48 rounded-xl border border-line bg-card p-1.5 font-sans text-sm shadow-xl animate-in fade-in zoom-in-95 duration-100"
-                        >
-                          <button
-                            type="button"
-                            onClick={(e) => handleRestoreProject(project, e)}
-                            className={MENU_ITEM}
-                          >
-                            <ArchiveRestore className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-                            <span>Restore project</span>
-                          </button>
-
-                          <div className="my-1 border-t border-line" />
-
-                          <button
-                            type="button"
-                            onClick={(e) => handleOpenDeleteModal(project, e)}
-                            className={MENU_ITEM_DANGER}
-                          >
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            <span>Delete project…</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* DESTRUCTIVE DELETION CONFIRMATION MODAL */}
-      {projectToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim backdrop-blur-xs p-4">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-project-title"
-            className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-400">
-                <Trash2 className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div>
-                <h3
-                  id="delete-project-title"
-                  className="font-sans text-base font-semibold text-ink"
-                >
-                  Delete project
-                </h3>
-                <p className="font-sans text-sm text-ink-secondary">
-                  This cannot be undone.
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3 font-sans text-sm text-ink">
-              <p>
-                Permanently delete{" "}
-                <strong className="font-semibold text-ink">
-                  {projectToDelete.name}
-                </strong>
-                ?
-              </p>
-
-              <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs leading-relaxed text-rose-900 dark:border-rose-400/30 dark:bg-rose-500/10 dark:text-rose-200">
-                All work items, workflows, technical specifications and
-                pipelines in this project will be deleted with it.
-              </div>
-
-              {deleteError && (
-                <div className="rounded-lg border border-rose-300 bg-rose-100 p-2.5 text-xs font-medium text-rose-800 dark:border-rose-400/40 dark:bg-rose-500/15 dark:text-rose-200">
-                  {deleteError}
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end gap-2 border-t border-line pt-3">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isDeleting) setProjectToDelete(null);
-                }}
-                disabled={isDeleting}
-                className="rounded-full border border-line bg-card px-4 py-1.5 text-sm font-medium text-ink-secondary transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={isDeleting}
-                className="rounded-full bg-rose-600 px-4 py-1.5 text-sm font-semibold text-white transition duration-150 hover:bg-rose-700 active:scale-[0.98] disabled:opacity-50"
-              >
-                {isDeleting ? "Deleting…" : "Delete project"}
-              </button>
-            </div>
-          </div>
-        </div>
+    <Dialog title={`Delete ${project.name}?`} onClose={onClose} locked={isDeleting}>
+      <p className="text-ink-secondary">
+        Its work items, workflows, specifications and pipelines are deleted with
+        it. This cannot be undone. To keep them, archive the project instead.
+      </p>
+      {error && (
+        <p role="alert" className={`${ALERT} mt-4`}>
+          {error}
+        </p>
       )}
-    </aside>
+      <div className="mt-6 flex justify-end gap-2">
+        <button type="button" onClick={onClose} disabled={isDeleting} className={BUTTON_SECONDARY}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={isDeleting}
+          className={BUTTON_DANGER}
+        >
+          {isDeleting ? "Deleting…" : "Delete project"}
+        </button>
+      </div>
+    </Dialog>
   );
 };

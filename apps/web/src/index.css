@@ -7,36 +7,44 @@
      an opacity (see tailwind.config.js). Components never name a colour; they
      use the semantic classes (bg-surface, text-ink-muted, border-line ...).
 
-     Light: warm ivory paper, deep pine ink and accent. */
-  --c-page: 250 248 243;
-  --c-surface: 244 241 233;
-  --c-subtle: 238 234 224;
+     The app is the forge of the landing page with the lights on. Surfaces are
+     iron. Ember (accent) means "being worked on" and "press this"; cool is
+     metal that has been finished; danger and warn are what they say.
+
+     Light: cold steel under daylight. */
+  --c-page: 247 247 249;
+  --c-surface: 237 238 242;
+  --c-subtle: 228 229 235;
   --c-card: 255 255 255;
   --c-input: 255 255 255;
-  --c-hover: 236 232 221;
+  --c-hover: 231 232 238;
 
-  --c-line: 226 221 208;
-  --c-line-subtle: 234 230 219;
-  --c-line-soft: 239 235 225;
-  --c-line-strong: 190 184 168;
+  --c-line: 214 215 223;
+  --c-line-subtle: 224 225 232;
+  --c-line-soft: 230 231 237;
+  --c-line-strong: 160 161 174;
 
-  --c-ink: 20 32 27;
-  --c-ink-secondary: 74 86 79;
-  --c-ink-muted: 88 100 93;
+  --c-ink: 26 23 30;
+  --c-ink-secondary: 72 68 80;
+  --c-ink-muted: 98 95 108;
 
-  --c-accent: 31 92 69;
-  --c-accent-hover: 23 72 58;
+  --c-accent: 180 60 9;
+  --c-accent-hover: 156 50 6;
   --c-accent-fg: 255 255 255;
-  --c-focus: 31 92 69;
+  --c-focus: 180 60 9;
 
-  --c-scrim: rgb(20 32 27 / 0.4);
-  --c-scrollbar: rgb(209 203 188);
-  --c-scrollbar-hover: rgb(176 169 150);
-  --c-selection: 214 236 216;
-  --c-selection-fg: 20 32 27;
+  --c-cool: 18 102 122;
+  --c-danger: 184 32 44;
+  --c-warn: 136 84 4;
+
+  --c-scrim: rgb(26 23 30 / 0.45);
+  --c-scrollbar: rgb(196 197 208);
+  --c-scrollbar-hover: rgb(160 161 174);
+  --c-selection: 255 214 184;
+  --c-selection-fg: 26 23 30;
 
   font-family:
-    Inter,
+    Archivo,
     ui-sans-serif,
     system-ui,
     -apple-system,
@@ -46,40 +54,46 @@
 
   color: rgb(var(--c-ink));
   background: rgb(var(--c-page));
+  color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
 
-/* Dark: graphite with a faint blue cast (not black, not green), ivory text and the
-   brand mint as the one accent. Neutral surfaces keep the mint reading as colour. */
+/* Dark: iron at night, the same metal as the landing page. */
 [data-theme="dark"],
 .dark {
-  --c-page: 23 23 33;
-  --c-surface: 26 26 37;
-  --c-subtle: 39 39 53;
-  --c-card: 30 30 42;
-  --c-input: 26 26 37;
-  --c-hover: 44 44 60;
+  --c-page: 19 16 21;
+  --c-surface: 14 11 15;
+  --c-subtle: 40 36 43;
+  --c-card: 30 26 33;
+  --c-input: 14 11 15;
+  --c-hover: 38 34 41;
 
-  --c-line: 47 47 64;
-  --c-line-subtle: 38 38 52;
-  --c-line-soft: 38 38 52;
-  --c-line-strong: 78 78 98;
+  --c-line: 49 44 53;
+  --c-line-subtle: 40 36 43;
+  --c-line-soft: 40 36 43;
+  --c-line-strong: 104 96 108;
 
-  --c-ink: 237 237 243;
-  --c-ink-secondary: 195 195 204;
-  --c-ink-muted: 154 154 168;
+  --c-ink: 240 237 236;
+  --c-ink-secondary: 200 194 196;
+  --c-ink-muted: 156 148 154;
 
-  --c-accent: 126 209 166;
-  --c-accent-hover: 152 222 185;
-  --c-accent-fg: 11 36 24;
-  --c-focus: 126 209 166;
+  --c-accent: 255 148 77;
+  --c-accent-hover: 255 170 112;
+  --c-accent-fg: 32 14 4;
+  --c-focus: 255 170 112;
 
-  --c-scrim: rgb(8 8 14 / 0.8);
-  --c-scrollbar: rgb(62 62 82);
-  --c-scrollbar-hover: rgb(126 209 166);
-  --c-selection: 48 74 92;
-  --c-selection-fg: 237 237 243;
+  --c-cool: 126 190 204;
+  --c-danger: 255 132 124;
+  --c-warn: 236 190 104;
+
+  --c-scrim: rgb(6 4 8 / 0.72);
+  --c-scrollbar: rgb(66 60 70);
+  --c-scrollbar-hover: rgb(104 96 108);
+  --c-selection: 110 52 20;
+  --c-selection-fg: 255 240 230;
+
+  color-scheme: dark;
 }
 
 * {
@@ -98,7 +112,7 @@ body {
   min-height: 100vh;
   background: rgb(var(--c-page));
   color: rgb(var(--c-ink));
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -142,8 +156,8 @@ button:disabled {
 }
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -159,27 +173,132 @@ button:disabled {
   background: var(--c-scrollbar-hover);
 }
 
-/* Status badges: the Tailwind amber and rose palette is light-only, so dark
-   mode restates the two combinations the app uses. */
-[data-theme="dark"] .border-amber-200.bg-amber-50,
-.dark .border-amber-200.bg-amber-50 {
-  border-color: rgba(217, 119, 6, 0.35) !important;
-  background-color: rgba(217, 119, 6, 0.12) !important;
-  color: #fcd34d !important;
-}
-
-[data-theme="dark"] .border-rose-200.bg-rose-50,
-.dark .border-rose-200.bg-rose-50 {
-  border-color: rgba(225, 29, 72, 0.35) !important;
-  background-color: rgba(225, 29, 72, 0.12) !important;
-  color: #fda4af !important;
-}
-
-
-/* Titles and the wordmark: Instrument Sans at weight 480, a touch of positive
-   tracking. Declared after the utilities so it wins over font-normal and
-   tracking-tight on the headings that use font-display. */
+/* Titles and the wordmark: the wide cut of Archivo, like letters struck into
+   plate. Declared after the utilities so it wins over a weight on the same
+   heading. */
 .font-display {
-  font-weight: 480;
-  letter-spacing: 0.005em;
+  font-stretch: 112%;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+
+/* A field with no box until you point at it or type in it: text you can edit
+   where it stands. */
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-line bg-input px-3 py-2 text-sm text-ink outline-none transition-colors placeholder:text-ink-muted hover:border-line-strong focus:border-focus disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .field-quiet {
+    @apply rounded-md border border-transparent bg-transparent text-ink outline-none transition-colors placeholder:text-ink-muted enabled:hover:border-line enabled:hover:bg-hover/50 focus:border-focus focus:bg-input disabled:cursor-default disabled:opacity-100;
+  }
+}
+
+/* Side sheets and dialogs arrive; nothing else in the app moves by itself. */
+@keyframes sheet-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+@keyframes dialog-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+dialog::backdrop {
+  background: var(--c-scrim);
+}
+
+/* An item reads as one column in the side panel, and as text with its
+   properties beside it wherever there is room: full width, or a tablet. */
+.item-view {
+  container-type: inline-size;
+}
+
+/* The progress bar goes first when an open item takes the room. */
+.project-header {
+  container-type: inline-size;
+}
+.project-progress {
+  display: none;
+}
+@container (min-width: 760px) {
+  .project-progress {
+    display: flex;
+  }
+  .project-progress + .project-create {
+    margin-left: 0;
+  }
+}
+
+/* The list is a table where its own width allows, and two lines per item on a
+   phone or beside an open item. */
+.item-list {
+  container-type: inline-size;
+}
+.list-column,
+.list-inline {
+  display: none;
+}
+.list-assignee {
+  width: 48px;
+}
+.list-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (min-width: 680px) {
+  .item-list table {
+    table-layout: fixed;
+  }
+  .list-column {
+    display: table-cell;
+  }
+  .list-inline {
+    display: inline;
+  }
+  .list-assignee {
+    width: 180px;
+  }
+  .list-head {
+    position: static;
+    clip-path: none;
+  }
+  .list-line {
+    flex-direction: row;
+    align-items: baseline;
+  }
+  .list-line > a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .list-marks {
+    display: none;
+  }
+}
+
+@container (min-width: 700px) {
+  .item-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 40px;
+  }
+  .item-properties {
+    order: 2;
+  }
+}
+
+/* The picture's floor fades into the black around it: its shape is fixed and
+   the panel's is not, so its edges would show. */
+.gate-still {
+  aspect-ratio: 1.2;
+  width: min(100%, 120dvh);
+  mask-image: linear-gradient(to right, transparent, #000 4%, #000 96%, transparent),
+    linear-gradient(to top, transparent, #000 14%);
+  mask-composite: intersect;
 }

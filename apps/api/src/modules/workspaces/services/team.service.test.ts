@@ -117,6 +117,19 @@ test("createTeam allows OWNER and ADMIN, rejects DEVELOPER and VIEWER", async ()
   );
 });
 
+test("createTeam accepts names in other scripts, more than once", async () => {
+  const { ws1, teamService } = await setupTestContext();
+  const create = () =>
+    teamService.createTeam({ workspaceId: ws1.id, actorUserId: "owner-1", name: "टीम" });
+
+  const first = await create();
+  const second = await create();
+
+  assert.equal(first.name, "टीम");
+  assert.match(first.slug, /^team-[0-9a-f]{6}$/);
+  assert.notEqual(first.slug, second.slug);
+});
+
 test("addTeamMember adds a valid workspace member to a team", async () => {
   const { ws1, teamService } = await setupTestContext();
 

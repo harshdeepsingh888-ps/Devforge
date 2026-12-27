@@ -96,6 +96,8 @@ export interface WorkflowDetails {
 
 export interface WorkItem {
   id: string;
+  /** What people call the item, as in CR-42; absent from an older API. */
+  key?: string;
   workspaceId?: string;
   projectId?: string;
   title: string;
@@ -145,6 +147,40 @@ export interface WorkItemHistory {
   toAssigneeUserId?: string | null;
   metadataJson?: string | null;
   createdAt: string;
+}
+
+/** What is behind a work item: the decisions, the code, and where it runs. */
+export interface ItemThread {
+  decisions: {
+    id: string;
+    title: string;
+    status: "PROPOSED" | "ACCEPTED" | "REJECTED" | "DEPRECATED";
+    decision: string;
+  }[];
+  /** Newest first; `commitCount` also counts older ones left out. */
+  commits: ThreadCommit[];
+  commitCount: number;
+}
+
+export interface ThreadCommit {
+  id: string;
+  sha: string;
+  message: string;
+  authorName: string;
+  committedAt: string;
+  url: string;
+  builds: {
+    id: string;
+    pipelineName: string;
+    status: string;
+    startedAt: string;
+    deployments: {
+      id: string;
+      environment: string;
+      status: string;
+      deployedAt: string;
+    }[];
+  }[];
 }
 
 export interface UpdateWorkItemInput {

@@ -17,6 +17,10 @@ import {
   type ProjectRepository,
 } from "./modules/projects/project.repository.js";
 import { projectRoutes } from "./modules/projects/project.routes.js";
+import {
+  demoRoutes,
+  type DemoRoutesOptions,
+} from "./modules/demo/demo.routes.js";
 import { pathOnly } from "./http/path-only.js";
 import { readinessRoutes } from "./routes/readiness.routes.js";
 import { webAssetsPlugin, type WebAssetsOptions } from "./routes/web-assets.js";
@@ -76,6 +80,9 @@ import { InMemoryDeploymentRepository } from "./modules/cicd/repositories/memory
 import type { DeploymentRepository } from "./modules/cicd/repositories/deployment.repository.js";
 import { CicdService } from "./modules/cicd/services/cicd.service.js";
 import { cicdRoutes } from "./modules/cicd/routes/cicd.routes.js";
+import { InMemoryItemThreadRepository } from "./modules/traceability/in-memory-item-thread.repository.js";
+import type { ItemThreadRepository } from "./modules/traceability/item-thread.js";
+import { traceabilityRoutes } from "./modules/traceability/traceability.routes.js";
 
 export const API_BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -150,6 +157,13 @@ export interface BuildAppOptions {
   workItemService?: WorkItemService;
   authenticationService?:
     AuthenticationServiceContract;
+  /**
+   * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
+   * not exist and answers 404. See server.ts, where DEMO_ENABLED decides.
+   */
+  demoService?: DemoRoutesOptions["demoService"] | undefined;
+  /** Demos one client address may start per hour. */
+  demoMaxPerAddressPerHour?: number | undefined;
   accessTokenService?: AccessTokenService;
   gitService?: GitService;
   repositoryRepository?: RepositoryRepository;
@@ -162,6 +176,7 @@ export interface BuildAppOptions {
   pipelineRepository?: PipelineRepository;
   pipelineRunRepository?: PipelineRunRepository;
   buildLogRepository?: BuildLogRepository;
+  itemThreadRepository?: ItemThreadRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
   /**
@@ -323,7 +338,20 @@ export function buildApp(
     options.buildLogRepository ?? new InMemoryBuildLogRepository();
 
   const deploymentRepository =
-    options.deploymentRepository ?? new InMemoryDeploymentRepository();
+    options.deploymentRepository ??
+    new InMemoryDeploymentRepository(pipelineRunRepository, commitRepository);
+
+  const itemThreadRepository =
+    options.itemThreadRepository ??
+    new InMemoryItemThreadRepository({
+      adrs: adrRepository,
+      architectureLinks: architectureLinkRepository,
+      commits: commitRepository,
+      gitLinks: gitLinkRepository,
+      pipelines: pipelineRepository,
+      runs: pipelineRunRepository,
+      deployments: deploymentRepository,
+    });
 
   const cicdService =
     options.cicdService ??
@@ -570,6 +598,19 @@ export function buildApp(
         );
       }
 
+      if (options.demoService) {
+        await application.register(
+          demoRoutes,
+          {
+            prefix: "/api/demo",
+            demoService: options.demoService,
+            ...(options.demoMaxPerAddressPerHour !== undefined && {
+              maxPerAddressPerHour: options.demoMaxPerAddressPerHour,
+            }),
+          },
+        );
+      }
+
       await application.register(
         workspaceRoutes,
         {
@@ -652,6 +693,16 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           cicdService,
+        },
+      );
+
+      await application.register(
+        traceabilityRoutes,
+        {
+          prefix: "/api/workspaces/:workspaceId",
+          workspaceService,
+          workItemRepository,
+          itemThreadRepository,
         },
       );
     },

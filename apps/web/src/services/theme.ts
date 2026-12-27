@@ -5,7 +5,7 @@ export const THEME_STORAGE_KEY = "devforge_theme_mode";
 
 /**
  * Returns the persisted theme mode preference from localStorage,
- * falling back to "AUTO" if none is stored or invalid.
+ * falling back to "DARK", the look of the landing page, if none is stored or invalid.
  */
 export function getStoredThemeMode(): ThemeMode {
   try {
@@ -16,7 +16,7 @@ export function getStoredThemeMode(): ThemeMode {
   } catch (err) {
     console.error("Failed to read theme mode from storage:", err);
   }
-  return "AUTO";
+  return "DARK";
 }
 
 /**

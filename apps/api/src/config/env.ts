@@ -80,6 +80,10 @@ export const env = {
   // serves both the API and the app; unset in development.
   webDistDir: process.env.WEB_DIST_DIR?.trim() || undefined,
 
+  // Kill switch for "Try the demo" (POST /api/demo/sessions). Off unless the
+  // value is exactly "true"; with it off the route does not exist.
+  demoEnabled: process.env.DEMO_ENABLED === "true",
+
   // Temporary: logs the client address so TRUST_PROXY can be calibrated.
   logClientAddress: process.env.LOG_CLIENT_ADDRESS === "true",
 

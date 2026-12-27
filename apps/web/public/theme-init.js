@@ -5,7 +5,7 @@
 // would run after the first paint and bring the flash back.
 (function () {
   try {
-    var mode = localStorage.getItem("devforge_theme_mode") || "AUTO";
+    var mode = localStorage.getItem("devforge_theme_mode") || "DARK";
     var resolved = "light";
     if (mode === "LIGHT") {
       resolved = "light";

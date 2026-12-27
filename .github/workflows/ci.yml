@@ -106,6 +106,29 @@ jobs:
           trap 'status=$?; kill "$server_pid" 2>/dev/null || true; if [ "$status" -ne 0 ]; then echo "--- server log ---"; cat "$RUNNER_TEMP/api-down.log"; fi' EXIT
           node scripts/smoke.mjs http://127.0.0.1:5002 --expect-database-down
 
+      # The backup script, run for real on the migrated database (which by now holds
+      # the smoke test's rows): dump, restore into a second empty database, compare,
+      # encrypt, and read the result back with the matching private key. It uses the
+      # same PostgreSQL image as the scheduled backup workflow, so a broken script or
+      # tool setup shows up here instead of on the first night.
+      - name: Backup script round trip
+        run: |
+          set -euo pipefail
+          psql "postgresql://devforge_ci:devforge_ci_password@localhost:5432/postgres" \
+            -v ON_ERROR_STOP=1 -c 'CREATE DATABASE restore_check'
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=ci-backup-test' \
+            -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem"
+          SOURCE_DATABASE_URL="postgresql://devforge_ci:devforge_ci_password@localhost:5432/devforge_ci" \
+          RESTORE_CHECK_DATABASE_URL="postgresql://devforge_ci:devforge_ci_password@localhost:5432/restore_check" \
+          BACKUP_CERT_FILE="$RUNNER_TEMP/cert.pem" \
+          PG_DOCKER_IMAGE=postgres:16-alpine \
+          OUT_DIR="$RUNNER_TEMP/backup-out" \
+            bash scripts/db-backup.sh
+          openssl cms -decrypt -binary -inform DER -in "$RUNNER_TEMP"/backup-out/*.dump.cms \
+            -inkey "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/roundtrip.dump"
+          list="$(docker run --rm -v "$RUNNER_TEMP:/t" postgres:16-alpine pg_restore --list /t/roundtrip.dump)"
+          grep -q 'TABLE DATA public User ' <<<"$list"
+
       # Builds the image from a clean checkout, the way a host will, then runs it
       # against the migrated service database. Register and login exercise the
       # native password hashing module, whose Alpine (musl) build is the likeliest

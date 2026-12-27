@@ -5,7 +5,7 @@ import React, {
   useState,
 } from "react";
 
-import { api } from "./api/api";
+import { api, type DemoSession } from "./api/api";
 import {
   clearStoredTokens,
   getStoredRefreshToken,
@@ -22,6 +22,8 @@ import { resolveView } from "./services/route-resolution";
 import { buildPath, parseRoute } from "./services/routes";
 import { useRoute } from "./hooks/useRoute";
 
+import { Gate, LoadingScreen } from "./components/Gate";
+import { BUTTON_PRIMARY } from "./components/ui/controls";
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
 import { Landing } from "./pages/Landing";
@@ -390,6 +392,19 @@ export const App: React.FC = () => {
   };
 
   /*
+   * "Try the demo" has made and signed in a throwaway account. Open its
+   * board directly, so the visitor sees a working app, not a workspace list.
+   */
+  const handleDemoStarted = (session: DemoSession): void => {
+    handleAuthenticated();
+    navigate({
+      kind: "project",
+      workspaceId: session.workspaceId,
+      projectId: session.projectId,
+    });
+  };
+
+  /*
    * WORKSPACE SELECTION
    */
   const handleSelectWorkspace = (
@@ -501,9 +516,8 @@ export const App: React.FC = () => {
     workspaceId: string,
     projectId: string,
   ): void => {
-    // Going back is not safe to repeat, and a repeat is easy to trigger: the
-    // work stream keeps a desktop and a mobile inspector mounted at once and
-    // both listen for Escape, so one keypress closes twice. Ignore every
+    // Going back is not safe to repeat, and a repeat is easy to trigger: a
+    // held Escape key or a double click on the close button. Ignore every
     // close after the first until the address has actually changed.
     if (closingItemRef.current) {
       return;
@@ -707,6 +721,7 @@ export const App: React.FC = () => {
         <Landing
           onSignIn={() => navigate({ kind: "sign-in" })}
           onRegister={() => navigate({ kind: "register" })}
+          onDemoStarted={handleDemoStarted}
         />
       );
     }
@@ -725,6 +740,7 @@ export const App: React.FC = () => {
         onAuthenticated={
           handleAuthenticated
         }
+        onDemoStarted={handleDemoStarted}
       />
     );
   }
@@ -737,25 +753,11 @@ export const App: React.FC = () => {
    */
   if (error) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page p-4 font-sans text-xs select-none">
-        <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <div className="font-bold text-rose-700 text-sm font-sans">
-            DevForge could not load
-          </div>
-
-          <div className="text-ink-muted">
-            {error}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="rounded-full bg-accent px-5 py-2 font-semibold text-accent-fg transition hover:bg-accent-hover shadow-xs"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
+      <Gate title="DevForge could not load" intro={error}>
+        <button type="button" onClick={handleRetry} className={BUTTON_PRIMARY}>
+          Try again
+        </button>
+      </Gate>
     );
   }
 
@@ -768,11 +770,7 @@ export const App: React.FC = () => {
     decision.view === "loading" ||
     decision.view === "redirect"
   ) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page font-mono text-xs text-ink-muted">
-        Loading...
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   /*
@@ -813,6 +811,7 @@ export const App: React.FC = () => {
         onWorkspaceJoined={
           handleWorkspaceJoined
         }
+        onLogout={handleLogout}
       />
     );
   }
@@ -839,6 +838,7 @@ export const App: React.FC = () => {
         onProjectCreated={(project) =>
           handleProjectCreated(workspace.id, project)
         }
+        onSwitchWorkspace={handleSwitchWorkspace}
       />
     );
   }
@@ -851,8 +851,10 @@ export const App: React.FC = () => {
   return (
     <AppShell
       workspace={workspace}
+      workspaces={workspaces}
       projects={projects}
       activeProject={project}
+      onSelectWorkspace={handleSelectWorkspace}
       onSelectProject={(selected) =>
         selectProject(workspace.id, selected)
       }

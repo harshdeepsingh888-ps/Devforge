@@ -1,4 +1,4 @@
-FROM node:24-alpine AS dependencies
+FROM node:26-alpine AS dependencies
 
 WORKDIR /app
 
@@ -20,7 +20,7 @@ RUN npm run db:generate --workspace @devforge/api
 RUN npm run build --workspace @devforge/api
 
 
-FROM node:24-alpine AS web-builder
+FROM node:26-alpine AS web-builder
 
 WORKDIR /app
 
@@ -37,7 +37,7 @@ COPY apps/web ./apps/web
 RUN npm run build --workspace @devforge/web
 
 
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 
 WORKDIR /app
 

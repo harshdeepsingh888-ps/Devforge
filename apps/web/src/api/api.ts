@@ -6,11 +6,16 @@ import {
   setStoredToken,
 } from "../services/api-client";
 
+import type { DecisionText } from "../services/decisions";
 import type {
   AcceptedInvitation,
   ItemThread,
   Comment,
   CreatedInvitation,
+  Decision,
+  DecisionMove,
+  DecisionRecord,
+  DecisionSummary,
   DeliveryMetrics,
   InvitationPreview,
   Project,
@@ -352,6 +357,69 @@ export const api = {
   ): Promise<WorkItemHistory[]> {
     return apiFetch<WorkItemHistory[]>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/history`,
+    );
+  },
+
+  /** Newest first, without the text. */
+  async getDecisions(workspaceId: string): Promise<DecisionSummary[]> {
+    return apiFetch<DecisionSummary[]>(`/api/workspaces/${workspaceId}/adrs`);
+  },
+
+  async getDecision(workspaceId: string, decisionId: string): Promise<Decision> {
+    return apiFetch<Decision>(`/api/workspaces/${workspaceId}/adrs/${decisionId}`);
+  },
+
+  async createDecision(
+    workspaceId: string,
+    input: DecisionText & { projectId: string | null },
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(`/api/workspaces/${workspaceId}/adrs`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
+  async updateDecision(
+    workspaceId: string,
+    decisionId: string,
+    text: DecisionText,
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(`/api/workspaces/${workspaceId}/adrs/${decisionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(text),
+    });
+  },
+
+  async moveDecision(
+    workspaceId: string,
+    decisionId: string,
+    move: DecisionMove,
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(
+      `/api/workspaces/${workspaceId}/adrs/${decisionId}/${move}`,
+      { method: "POST" },
+    );
+  },
+
+  async linkDecision(
+    workspaceId: string,
+    decisionId: string,
+    workItemId: string,
+  ): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/architecture/links/adr-work-item`, {
+      method: "POST",
+      body: JSON.stringify({ adrId: decisionId, workItemId }),
+    });
+  },
+
+  async unlinkDecision(
+    workspaceId: string,
+    decisionId: string,
+    workItemId: string,
+  ): Promise<void> {
+    await apiFetch(
+      `/api/workspaces/${workspaceId}/adrs/${decisionId}/work-items/${workItemId}`,
+      { method: "DELETE" },
     );
   },
 

@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   ChevronRight,
   ChevronsUpDown,
+  Diamond,
   LayoutGrid,
   LogOut,
   MoreHorizontal,
@@ -13,6 +14,7 @@ import {
   Rocket,
   Trash2,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 
 import { api } from "../api/api";
@@ -33,24 +35,38 @@ import {
   BUTTON_QUIET,
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
+import { useNavigate } from "../context/NavigateContext";
 import { usePeople } from "../context/PeopleContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleLabel } from "../services/labels";
 import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
+/** The screens that belong to the workspace and not to one project. */
+export type WorkspaceSection = "delivery" | "decisions";
+
+export const SECTION_NAMES: Record<WorkspaceSection, string> = {
+  delivery: "Delivery",
+  decisions: "Decisions",
+};
+
+const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
+  { section: "decisions", icon: Diamond },
+  { section: "delivery", icon: Rocket },
+];
+
 interface SidebarProps {
   workspace: Workspace;
   workspaces: Workspace[];
   projects: Project[];
-  /** Null on the Delivery screen. */
+  /** Null on a screen that belongs to no project. */
   activeProject: Project | null;
   onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
-  onOpenDelivery: () => void;
+  openSection: WorkspaceSection | null;
   onSwitchWorkspace: () => void;
   onOpenMembers: () => void;
   onLogout: () => void | Promise<void>;
@@ -100,7 +116,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onProjectCreated,
   onProjectUpdated,
   onProjectDeleted,
-  onOpenDelivery,
+  openSection,
   onSwitchWorkspace,
   onOpenMembers,
   onLogout,
@@ -108,6 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const { members, membersById } = usePeople();
   const { mode, setMode } = useTheme();
+  const navigate = useNavigate();
   const [isCreating, setIsCreating] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
@@ -266,24 +283,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </Menu>
       </div>
 
-      <div className="shrink-0 px-2">
-        <button
-          type="button"
-          onClick={() => {
-            onOpenDelivery();
-            onNavigate();
-          }}
-          aria-current={activeProject ? undefined : "page"}
-          className={`flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 transition-colors md:h-8 ${
-            activeProject
-              ? "text-ink-secondary hover:bg-hover hover:text-ink"
-              : "bg-subtle font-semibold text-ink"
-          }`}
-        >
-          <Rocket className="h-4 w-4 text-ink-muted" aria-hidden="true" />
-          Delivery
-        </button>
-      </div>
+      <nav aria-label="Workspace" className="shrink-0 space-y-0.5 px-2">
+        {SECTIONS.map(({ section, icon: Icon }) => (
+          <button
+            key={section}
+            type="button"
+            onClick={() => {
+              navigate({ kind: section, workspaceId: workspace.id });
+              onNavigate();
+            }}
+            aria-current={section === openSection ? "page" : undefined}
+            className={`flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 transition-colors md:h-8 ${
+              section === openSection
+                ? "bg-subtle font-semibold text-ink"
+                : "text-ink-secondary hover:bg-hover hover:text-ink"
+            }`}
+          >
+            <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            {SECTION_NAMES[section]}
+          </button>
+        ))}
+      </nav>
 
       <nav aria-label="Projects" className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-2">
         <div className="mb-1 flex h-8 items-center justify-between pl-2.5">

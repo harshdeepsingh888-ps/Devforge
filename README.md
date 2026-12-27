@@ -4,8 +4,8 @@
 
 A developer workspace for keeping a project's work, decisions and delivery
 history in one place. You plan work on a board, see who did what and when, and
-(in the API, so far) tie architecture decisions to the commits and deployments
-that came out of them.
+write down the decisions behind it. Commits, builds and deployments can be tied to
+that work too, through the API so far.
 
 **Live demo:** <https://devforge-u4t8.onrender.com>. See [the demo's limits](#the-live-demo)
 before you put anything in it.
@@ -37,8 +37,11 @@ Everything in this list is in the web app and covered by tests.
 - **Comments and history.** Each work item has comments and a history log that
   names the person: "Priya moved it from Backlog to In Progress", "You commented".
   People who have since left the workspace are still named.
-- **Addresses that work.** Every workspace, project and open work item has its
-  own URL, so links can be shared and the back button behaves. An address is only
+- **Decisions.** Propose one, have an admin or owner accept or reject it, and link
+  it to the work it explains. The text is locked once it is decided.
+- **Delivery.** What reached production, how often, and how long each commit took.
+- **Addresses that work.** Every workspace, project, decision and open work item
+  has its own URL, so links can be shared and the back button behaves. An address is only
   a hint: if you cannot see what it points at, you get the same "not found, or
   you do not have access" page as for something that does not exist.
 - **Light, dark and automatic themes.**
@@ -59,8 +62,8 @@ These parts have routes, validation, tests and storage, but **no screens to add 
 edit them yet**, and they only record what you send them; nothing connects to a
 real Git host or CI system.
 
-- **Architecture decisions and specs.** ADRs and technical specs with a status
-  lifecycle, linked to work items and to each other.
+- **Technical specs.** Specs with a status lifecycle, linked to work items and to
+  architecture decisions. (Decisions themselves have their own screen.)
 - **Repositories and commits.** Commit records linked to ADRs and work items.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
   environment. The app shows them on work items and on the Delivery screen, which

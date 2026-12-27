@@ -11,6 +11,7 @@ import {
   linkAdrSpecSchema,
   linkAdrWorkItemSchema,
   linkSpecWorkItemSchema,
+  DECISION_BODY_LIMIT_BYTES,
   listAdrsSchema,
   updateAdrSchema,
   updateSpecSchema,
@@ -44,7 +45,7 @@ export const architectureRoutes: FastifyPluginAsync<
       decision: string;
       consequences: string;
     };
-  }>("/adrs", { schema: createAdrSchema }, async (request, reply) => {
+  }>("/adrs", { schema: createAdrSchema, bodyLimit: DECISION_BODY_LIMIT_BYTES }, async (request, reply) => {
     const actorUserId = request.auth!.userId;
     try {
       const adr = await architectureService.createAdr({
@@ -97,7 +98,7 @@ export const architectureRoutes: FastifyPluginAsync<
       decision?: string;
       consequences?: string;
     };
-  }>("/adrs/:adrId", { schema: updateAdrSchema }, async (request, reply) => {
+  }>("/adrs/:adrId", { schema: updateAdrSchema, bodyLimit: DECISION_BODY_LIMIT_BYTES }, async (request, reply) => {
     const actorUserId = request.auth!.userId;
     try {
       const adr = await architectureService.updateAdr(

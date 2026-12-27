@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { api } from "../api/api";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
+import { RouteLink } from "../context/NavigateContext";
 import { formatWhen } from "../services/activity-labels";
 import {
   PERIODS,
@@ -21,14 +22,13 @@ interface Loaded {
 
 interface DeliveryProps {
   workspaceId: string;
-  onOpenItem: (projectId: string, itemId: string) => void;
 }
 
 const formatDay = (iso: string): string =>
   new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 
 /** What reached production in this workspace, how often, and how fast. */
-export const Delivery: React.FC<DeliveryProps> = ({ workspaceId, onOpenItem }) => {
+export const Delivery: React.FC<DeliveryProps> = ({ workspaceId }) => {
   const [days, setDays] = useState<Period>(30);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -95,7 +95,7 @@ export const Delivery: React.FC<DeliveryProps> = ({ workspaceId, onOpenItem }) =
           ) : loaded.metrics.deployments === 0 ? (
             <NothingShipped days={loaded.days} onLookBack={() => setDays(90)} />
           ) : (
-            <Shipped {...loaded} onOpenItem={onOpenItem} />
+            <Shipped {...loaded} workspaceId={workspaceId} />
           )}
         </div>
       </div>
@@ -127,11 +127,11 @@ const NothingShipped: React.FC<{ days: Period; onLookBack: () => void }> = ({
   </div>
 );
 
-const Shipped: React.FC<Loaded & Pick<DeliveryProps, "onOpenItem">> = ({
+const Shipped: React.FC<Loaded & DeliveryProps> = ({
   days,
   metrics,
   releases,
-  onOpenItem,
+  workspaceId,
 }) => {
   const slowest = Math.max(...releases.map(({ leadTimeMs }) => leadTimeMs ?? 0), 1);
   const { deployments, medianLeadTimeMs, leadTimeCommits } = metrics;
@@ -187,7 +187,7 @@ const Shipped: React.FC<Loaded & Pick<DeliveryProps, "onOpenItem">> = ({
             key={release.id}
             release={release}
             slowest={slowest}
-            onOpenItem={onOpenItem}
+            workspaceId={workspaceId}
           />
         ))}
       </ol>
@@ -203,8 +203,8 @@ const Shipped: React.FC<Loaded & Pick<DeliveryProps, "onOpenItem">> = ({
 const ReleaseRow: React.FC<{
   release: Release;
   slowest: number;
-  onOpenItem: DeliveryProps["onOpenItem"];
-}> = ({ release, slowest, onOpenItem }) => {
+  workspaceId: string;
+}> = ({ release, slowest, workspaceId }) => {
   const { commit, leadTimeMs, isFirst } = release;
   const href = commitHref(commit.url);
   const sha = commit.sha.slice(0, 7);
@@ -214,14 +214,13 @@ const ReleaseRow: React.FC<{
       <div className="min-w-0">
         <p className="break-words font-medium">{commitTitle(commit.message)}</p>
         {commit.workItems.map((item) => (
-          <button
+          <RouteLink
             key={item.id}
-            type="button"
-            onClick={() => onOpenItem(item.projectId, item.id)}
-            className="block max-w-full py-1 text-left text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors [overflow-wrap:anywhere] hover:text-ink hover:decoration-ink"
+            to={{ kind: "work-item", workspaceId, projectId: item.projectId, itemId: item.id }}
+            className="block w-fit max-w-full py-1 text-ink-secondary underline decoration-line-strong underline-offset-4 transition-colors [overflow-wrap:anywhere] hover:text-ink hover:decoration-ink"
           >
             {item.title}
-          </button>
+          </RouteLink>
         ))}
         <p className="mt-0.5 text-[13px] text-ink-muted">
           {href ? (

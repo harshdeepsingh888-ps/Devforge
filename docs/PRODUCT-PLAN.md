@@ -132,7 +132,7 @@ find it in the web app but did not check exhaustively.
 | GitHub webhook or App recording commits, pull requests, deploys | Now | Verified absent. The API stores them only if a client posts them |
 | Commits and PRs linked to items from those keys | Now | API can link by id; no key parsing |
 | Work item screen showing decisions, commits, PRs, deploys | Now | No screens |
-| Decisions (ADR) screens | Now | API only |
+| Decisions (ADR) screens | Now | Done: list, write, accept, reject, link (2026-12-27) |
 | Delivery dashboard | Now | Done: the Delivery screen (2026-12-27). Recovery time and failure rate need incident data that does not exist |
 | Incident tracking | Later | Does not exist |
 | GitLab and Bitbucket | Later | Schema names the providers; nothing implemented |

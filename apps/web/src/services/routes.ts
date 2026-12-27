@@ -7,6 +7,9 @@
  *   /sign-in, /register                    the account screen, in either mode
  *   /w/<workspaceId>                       a workspace
  *   /w/<workspaceId>/delivery              what the workspace released
+ *   /w/<workspaceId>/decisions             what the workspace decided
+ *   /w/<workspaceId>/decisions/new         writing a decision
+ *   /w/<workspaceId>/decisions/<decisionId>   one decision
  *   /w/<workspaceId>/p/<projectId>         a project
  *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
  *
@@ -20,6 +23,9 @@ export type AppRoute =
   | { kind: "register" }
   | { kind: "workspace"; workspaceId: string }
   | { kind: "delivery"; workspaceId: string }
+  | { kind: "decisions"; workspaceId: string }
+  | { kind: "new-decision"; workspaceId: string }
+  | { kind: "decision"; workspaceId: string; decisionId: string }
   | { kind: "project"; workspaceId: string; projectId: string }
   | {
       kind: "work-item";
@@ -89,10 +95,22 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (
     segments.length === 3 &&
-    section === "delivery" &&
+    (section === "delivery" || section === "decisions") &&
     isRouteId(workspaceId)
   ) {
-    return { kind: "delivery", workspaceId };
+    return { kind: section, workspaceId };
+  }
+
+  if (
+    segments.length === 4 &&
+    section === "decisions" &&
+    isRouteId(workspaceId) &&
+    isRouteId(segments[3]!)
+  ) {
+    // No id is this short, so the word cannot hide a decision.
+    return segments[3] === "new"
+      ? { kind: "new-decision", workspaceId }
+      : { kind: "decision", workspaceId, decisionId: segments[3]! };
   }
 
   if (
@@ -135,7 +153,12 @@ export function buildPath(route: AppRoute): string {
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
     case "delivery":
-      return `/w/${requireId(route.workspaceId)}/delivery`;
+    case "decisions":
+      return `/w/${requireId(route.workspaceId)}/${route.kind}`;
+    case "new-decision":
+      return `/w/${requireId(route.workspaceId)}/decisions/new`;
+    case "decision":
+      return `/w/${requireId(route.workspaceId)}/decisions/${requireId(route.decisionId)}`;
     case "project":
       return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}`;
     case "work-item":

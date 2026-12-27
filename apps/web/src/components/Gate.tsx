@@ -52,8 +52,8 @@ export const Gate: React.FC<GateProps> = ({ title, intro, onHome, children }) =>
         <img
           src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
           alt=""
-          width={1800}
-          height={1800}
+          width={1920}
+          height={1600}
           decoding="async"
           className="gate-still h-auto"
         />

@@ -10,13 +10,16 @@ import type {
 
 export interface WorkspaceRepository {
   /**
+   * Creates the workspace together with its first member, the OWNER, in one
+   * step: if either write fails, neither is kept.
+   *
    * Slugs are unique across the whole server. Throws
    * WorkspaceSlugAlreadyExistsError, with nothing written, when the slug is
    * taken, including when a concurrent create took it first.
    */
   create(
     input: CreateWorkspaceInput,
-  ): Promise<Workspace>;
+  ): Promise<WorkspaceWithMembership>;
 
   findById(
     workspaceId: string,

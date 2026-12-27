@@ -11,7 +11,7 @@ import {
 } from "../workspace.errors.js";
 import type { WorkspaceRepository } from "../workspace.repository.js";
 import type {
-  Workspace,
+  CreateWorkspaceInput,
   WorkspaceMember,
   WorkspaceMemberWithUser,
   WorkspaceRole,
@@ -109,21 +109,15 @@ export class WorkspaceService {
     input: CreateWorkspaceParams,
   ): Promise<WorkspaceWithMembership> {
     const slug = chooseSlug(input.name, input.slug, "workspace");
-    const name = input.name.trim();
-    const workspace = isExplicitSlug(input.slug)
-      ? await this.repository.create({ name, slug })
-      : await this.createWithDerivedSlug(name, slug);
-
-    const membership = await this.repository.addMember({
-      workspaceId: workspace.id,
-      userId: input.creatorUserId,
-      role: "OWNER",
-    });
-
-    return {
-      ...workspace,
-      membership,
+    const workspace = {
+      name: input.name.trim(),
+      slug,
+      ownerUserId: input.creatorUserId,
     };
+
+    return isExplicitSlug(input.slug)
+      ? this.repository.create(workspace)
+      : this.createWithDerivedSlug(workspace);
   }
 
   /**
@@ -133,14 +127,13 @@ export class WorkspaceService {
    * than a lookup beforehand, so losing a race to the same slug is handled too.
    */
   private async createWithDerivedSlug(
-    name: string,
-    baseSlug: string,
-  ): Promise<Workspace> {
-    let slug = baseSlug;
+    workspace: CreateWorkspaceInput,
+  ): Promise<WorkspaceWithMembership> {
+    let slug = workspace.slug;
 
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.repository.create({ name, slug });
+        return await this.repository.create({ ...workspace, slug });
       } catch (error) {
         if (
           !(error instanceof WorkspaceSlugAlreadyExistsError) ||
@@ -148,7 +141,7 @@ export class WorkspaceService {
         ) {
           throw error;
         }
-        slug = withRandomSuffix(baseSlug);
+        slug = withRandomSuffix(workspace.slug);
       }
     }
   }

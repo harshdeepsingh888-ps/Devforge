@@ -64,3 +64,24 @@ test("workspaces with the same name can be created at the same time, but an expl
   assert.equal(rejected.length, 1);
   assert.ok(rejected[0]?.reason instanceof WorkspaceSlugAlreadyExistsError);
 });
+
+test("a workspace is not left behind when its owner cannot be added", async (t) => {
+  await prisma.$connect();
+
+  const slug = `no-owner-${randomUUID()}`;
+
+  t.after(async () => {
+    await prisma.workspace.deleteMany({ where: { slug } });
+    await prisma.$disconnect();
+  });
+
+  // An access token outlives its account: a demo account is purged, for one.
+  await assert.rejects(
+    new WorkspaceService(new PrismaWorkspaceRepository(prisma)).createWorkspace({
+      name: slug,
+      creatorUserId: `deleted-${randomUUID()}`,
+    }),
+  );
+
+  assert.equal(await prisma.workspace.count({ where: { slug } }), 0);
+});

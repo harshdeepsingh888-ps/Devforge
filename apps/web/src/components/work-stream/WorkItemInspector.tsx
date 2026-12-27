@@ -114,8 +114,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   return (
     <aside
       aria-label={item.title}
-      className={`item-view fixed inset-0 z-30 flex flex-col bg-page md:left-[232px] lg:static lg:border-l lg:border-line ${
-        isWide ? "lg:min-w-0 lg:flex-1" : "lg:w-[440px] lg:shrink-0 xl:w-[480px]"
+      className={`item-view fixed inset-0 z-30 flex flex-col bg-page md:left-[232px] xl:static xl:border-l xl:border-line ${
+        isWide ? "xl:min-w-0 xl:flex-1" : "xl:w-[480px] xl:shrink-0"
       }`}
     >
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line pl-5 pr-2 md:h-14">
@@ -139,7 +139,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             onClick={onToggleWide}
             aria-label={isWide ? "Show beside the board" : "Show in full width"}
             title={isWide ? "Show beside the board" : "Show in full width"}
-            className={`${BUTTON_ICON} hidden lg:inline-flex`}
+            className={`${BUTTON_ICON} hidden xl:inline-flex`}
           >
             {isWide ? (
               <Minimize2 className="h-4 w-4" aria-hidden="true" />

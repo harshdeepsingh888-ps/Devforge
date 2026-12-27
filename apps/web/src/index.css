@@ -232,6 +232,56 @@ dialog::backdrop {
   }
 }
 
+/* The list is a table where its own width allows, and two lines per item on a
+   phone or beside an open item. */
+.item-list {
+  container-type: inline-size;
+}
+.list-column,
+.list-inline {
+  display: none;
+}
+.list-assignee {
+  width: 48px;
+}
+.list-head {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@container (min-width: 680px) {
+  .item-list table {
+    table-layout: fixed;
+  }
+  .list-column {
+    display: table-cell;
+  }
+  .list-inline {
+    display: inline;
+  }
+  .list-assignee {
+    width: 180px;
+  }
+  .list-head {
+    position: static;
+    clip-path: none;
+  }
+  .list-line {
+    flex-direction: row;
+    align-items: baseline;
+  }
+  .list-line > a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .list-marks {
+    display: none;
+  }
+}
+
 @container (min-width: 700px) {
   .item-columns {
     display: grid;

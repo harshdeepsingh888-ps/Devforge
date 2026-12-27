@@ -22,7 +22,7 @@ export const ItemLink: React.FC<{
       event.preventDefault();
       onOpen(item);
     }}
-    className={`outline-none after:absolute after:inset-0 after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-focus ${className}`}
+    className={`focus-visible:outline-none after:absolute after:inset-0 after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-focus ${className}`}
   >
     {item.title}
   </a>

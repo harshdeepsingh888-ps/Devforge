@@ -280,7 +280,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     <div className="flex min-h-0 flex-1">
       <main
         className={`flex min-w-0 flex-1 flex-col ${
-          isItemWide && selection.state === "open" ? "lg:hidden" : ""
+          isItemWide && selection.state === "open" ? "xl:hidden" : ""
         }`}
       >
         <ProjectHeader

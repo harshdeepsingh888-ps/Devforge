@@ -141,11 +141,12 @@ export function formatWhen(iso: string | null | undefined): string {
 
 /**
  * Comments and changes as one list, newest first. A "commented" entry is left
- * out: the comment itself is in the list.
+ * out: the comment itself is in the list. Edits by one person in a row become
+ * one line, the newest: the server does not record what each of them changed.
  */
 export function mergeActivity<
   C extends { createdAt: string },
-  H extends { createdAt: string; action: string },
+  H extends { createdAt: string; action: string; actorUserId: string },
 >(
   comments: readonly C[],
   history: readonly H[],
@@ -166,5 +167,15 @@ export function mergeActivity<
       })),
   ]
     .sort((a, b) => b.at - a.at)
-    .map(({ entry }) => entry);
+    .map(({ entry }) => entry)
+    .filter((entry, index, all) => {
+      const newer = all[index - 1];
+      return !(
+        entry.kind === "change" &&
+        entry.change.action === "UPDATED" &&
+        newer?.kind === "change" &&
+        newer.change.action === "UPDATED" &&
+        newer.change.actorUserId === entry.change.actorUserId
+      );
+    });
 }

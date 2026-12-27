@@ -16,7 +16,7 @@ interface ItemListProps extends Pick<ItemActions, "hrefOf" | "onOpen"> {
   selectedItemId: string | null;
 }
 
-const COLUMN = "hidden px-3 md:table-cell";
+const COLUMN = "list-column px-3";
 
 /** The same work as the board, as one table grouped by state. */
 export const ItemList: React.FC<ItemListProps> = ({
@@ -37,15 +37,15 @@ export const ItemList: React.FC<ItemListProps> = ({
   ];
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6">
-      <table className="w-full border-collapse text-sm md:table-fixed">
-        <thead className="sr-only md:not-sr-only">
+    <div className="item-list min-h-0 flex-1 overflow-y-auto px-4 pb-6 md:px-6">
+      <table className="w-full border-collapse text-sm">
+        <thead className="list-head">
           <tr className="text-left text-[13px] text-ink-muted [&>th]:h-9 [&>th]:font-normal">
             <th scope="col" className="pr-3">Item</th>
             <th scope="col" className={`${COLUMN} w-[112px]`}>Type</th>
             <th scope="col" className={`${COLUMN} w-[112px]`}>Priority</th>
             <th scope="col" className={`${COLUMN} w-[80px] text-right`}>Points</th>
-            <th scope="col" className="w-12 pl-3 md:w-[190px]">Assignee</th>
+            <th scope="col" className="list-assignee pl-3">Assignee</th>
           </tr>
         </thead>
         {groups.map((state) => {
@@ -81,20 +81,20 @@ export const ItemList: React.FC<ItemListProps> = ({
                     }`}
                   >
                     <td className="py-2 pr-3">
-                      <span className="flex min-w-0 flex-col gap-x-3 gap-y-0.5 md:flex-row md:items-baseline">
-                        <ItemKey itemKey={item.key} className="hidden md:inline" />
+                      <span className="list-line flex min-w-0 flex-col gap-x-3 gap-y-0.5">
+                        <ItemKey itemKey={item.key} className="list-inline" />
                         <ItemLink
                           item={item}
                           href={hrefOf(item)}
                           onOpen={onOpen}
-                          className="font-medium md:truncate"
+                          className="font-medium"
                         />
                         {parent && (
-                          <span className="hidden min-w-0 shrink-[2] truncate text-[13px] text-ink-muted md:inline">
+                          <span className="list-inline min-w-0 shrink-[2] truncate text-[13px] text-ink-muted">
                             {parent}
                           </span>
                         )}
-                        <span className="flex gap-3 md:hidden">
+                        <span className="list-marks flex gap-3">
                           <TypeMark type={item.type} />
                           <PriorityMark priority={item.priority} />
                         </span>
@@ -109,7 +109,7 @@ export const ItemList: React.FC<ItemListProps> = ({
                       {assignee && (
                         <span className="flex items-center gap-2 text-ink-secondary">
                           <Avatar name={assignee.user.displayName} tone={assignee.userId} />
-                          <span className="hidden truncate md:inline">
+                          <span className="list-inline truncate">
                             {assignee.user.displayName}
                           </span>
                         </span>

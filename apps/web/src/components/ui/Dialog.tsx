@@ -31,6 +31,9 @@ export const Dialog: React.FC<DialogProps> = ({
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Opening focuses the first control, which is the close button. React's
+    // autoFocus cannot help: it runs while the dialog is still hidden.
+    dialog?.querySelector<HTMLElement>("[data-first-field]")?.focus();
     return () => dialog?.close();
   }, []);
 

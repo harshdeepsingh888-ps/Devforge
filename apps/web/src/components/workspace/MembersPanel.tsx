@@ -221,7 +221,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
         {/* MEMBERS */}
         <section aria-labelledby="members-list-heading">
           <h3 id="members-list-heading" className={labelClass}>
-            Members · {members.length}
+            {members.length} {members.length === 1 ? "person" : "people"}
           </h3>
           {memberError && (
             <div role="alert" className={`mt-2 ${ALERT}`}>
@@ -418,7 +418,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
             {/* PENDING INVITATIONS */}
             <section aria-labelledby="pending-heading" className="border-t border-line pt-5">
               <h3 id="pending-heading" className={labelClass}>
-                Pending invitations · {pending.length}
+                Pending invitations
               </h3>
               {revokeError && (
                 <div role="alert" className={`mt-2 ${ALERT}`}>
@@ -434,7 +434,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                       <div className="min-w-0">
                         <div className="truncate font-medium">{invitation.email}</div>
                         <div className="text-[13px] text-ink-muted">
-                          {roleLabel(invitation.role)} · {formatExpiry(invitation.expiresAt)}
+                          {roleLabel(invitation.role)}, {formatExpiry(invitation.expiresAt)}
                         </div>
                       </div>
                       <button
@@ -454,7 +454,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
               {settled.length > 0 && (
                 <details className="mt-3">
                   <summary className="cursor-pointer text-[13px] text-ink-secondary">
-                    History · {settled.length}
+                    Past invitations
                   </summary>
                   <ul className="mt-1 divide-y divide-line-soft">
                     {settled.map((invitation) => (

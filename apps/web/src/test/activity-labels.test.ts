@@ -145,14 +145,34 @@ test("activity: comments and changes are one list, newest first, each comment on
   const merged = mergeActivity(
     [{ id: "c1", createdAt: "2026-01-02T00:00:00Z" }],
     [
-      { id: "h1", action: "CREATED", createdAt: "2026-01-01T00:00:00Z" },
-      { id: "h2", action: "COMMENTED", createdAt: "2026-01-02T00:00:00Z" },
-      { id: "h3", action: "TRANSITIONED", createdAt: "2026-01-03T00:00:00Z" },
+      { id: "h1", action: "CREATED", actorUserId: "a", createdAt: "2026-01-01T00:00:00Z" },
+      { id: "h2", action: "COMMENTED", actorUserId: "a", createdAt: "2026-01-02T00:00:00Z" },
+      { id: "h3", action: "TRANSITIONED", actorUserId: "a", createdAt: "2026-01-03T00:00:00Z" },
     ],
   );
 
   assert.deepEqual(
     merged.map((entry) => (entry.kind === "comment" ? entry.comment.id : entry.change.id)),
     ["h3", "c1", "h1"],
+  );
+});
+
+test("activity: one person's edits in a row are one line, another person's are not", () => {
+  const edit = (id: string, actorUserId: string, day: number) => ({
+    id,
+    action: "UPDATED",
+    actorUserId,
+    createdAt: `2026-01-0${day}T00:00:00Z`,
+  });
+
+  const merged = mergeActivity(
+    [{ id: "c1", createdAt: "2026-01-02T12:00:00Z" }],
+    [edit("a1", "a", 1), edit("a2", "a", 2), edit("a3", "a", 3), edit("a4", "a", 4), edit("b1", "b", 5)],
+  );
+
+  // The comment separates a2 from a3, so both stretches keep their newest.
+  assert.deepEqual(
+    merged.map((entry) => (entry.kind === "comment" ? entry.comment.id : entry.change.id)),
+    ["b1", "a4", "c1", "a2"],
   );
 });

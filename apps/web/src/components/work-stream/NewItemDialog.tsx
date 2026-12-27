@@ -84,7 +84,7 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
             id="new-item-title"
             type="text"
             required
-            autoFocus
+            data-first-field
             maxLength={255}
             value={title}
             onChange={(event) => setTitle(event.target.value)}

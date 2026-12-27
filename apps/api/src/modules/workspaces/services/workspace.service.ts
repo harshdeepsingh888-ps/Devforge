@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import {
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
@@ -8,6 +10,7 @@ import {
 } from "../workspace.errors.js";
 import type { WorkspaceRepository } from "../workspace.repository.js";
 import type {
+  Workspace,
   WorkspaceMember,
   WorkspaceMemberWithUser,
   WorkspaceRole,
@@ -22,6 +25,13 @@ export function slugify(text: string): string {
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+/**
+ * How many slugs to try for a workspace named by its creator: the plain one,
+ * then suffixed ones. A suffix has 16 million values, so a second collision is
+ * already very unlikely; the limit only keeps the loop finite.
+ */
+const MAX_DERIVED_SLUG_ATTEMPTS = 5;
 
 export interface CreateWorkspaceParams {
   name: string;
@@ -55,22 +65,17 @@ export class WorkspaceService {
   async createWorkspace(
     input: CreateWorkspaceParams,
   ): Promise<WorkspaceWithMembership> {
-    const rawSlug = input.slug && input.slug.trim().length > 0 ? input.slug : input.name;
-    const slug = slugify(rawSlug);
+    const hasExplicitSlug = input.slug !== undefined && input.slug.trim().length > 0;
+    const slug = slugify(hasExplicitSlug ? input.slug! : input.name);
 
     if (!slug) {
       throw new Error("Invalid workspace name or slug.");
     }
 
-    const existing = await this.repository.findBySlug(slug);
-    if (existing) {
-      throw new WorkspaceSlugAlreadyExistsError();
-    }
-
-    const workspace = await this.repository.create({
-      name: input.name.trim(),
-      slug,
-    });
+    const name = input.name.trim();
+    const workspace = hasExplicitSlug
+      ? await this.repository.create({ name, slug })
+      : await this.createWithDerivedSlug(name, slug);
 
     const membership = await this.repository.addMember({
       workspaceId: workspace.id,
@@ -82,6 +87,33 @@ export class WorkspaceService {
       ...workspace,
       membership,
     };
+  }
+
+  /**
+   * Slugs are unique across the whole server, but the creator only picked a
+   * name, and any number of people may use the same one. When the plain slug
+   * is taken, a random suffix is added. The repository's error decides, rather
+   * than a lookup beforehand, so losing a race to the same slug is handled too.
+   */
+  private async createWithDerivedSlug(
+    name: string,
+    baseSlug: string,
+  ): Promise<Workspace> {
+    let slug = baseSlug;
+
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.repository.create({ name, slug });
+      } catch (error) {
+        if (
+          !(error instanceof WorkspaceSlugAlreadyExistsError) ||
+          attempt >= MAX_DERIVED_SLUG_ATTEMPTS
+        ) {
+          throw error;
+        }
+        slug = `${baseSlug}-${randomBytes(3).toString("hex")}`;
+      }
+    }
   }
 
   async listUserWorkspaces(

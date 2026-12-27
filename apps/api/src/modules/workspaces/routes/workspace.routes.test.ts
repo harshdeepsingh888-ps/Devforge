@@ -101,6 +101,36 @@ test("POST /api/workspaces returns 409 for duplicate slug", async (t) => {
   assert.equal(response.json().error, "WORKSPACE_SLUG_ALREADY_EXISTS");
 });
 
+test("POST /api/workspaces lets two users pick the same name", async (t) => {
+  const repository = new InMemoryWorkspaceRepository();
+  const app = buildApp({
+    serverOptions: { logger: false },
+    workspaceRepository: repository,
+    workspaceService: new WorkspaceService(repository),
+  });
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const create = async (userId: string) =>
+    app.inject({
+      method: "POST",
+      url: "/api/workspaces",
+      headers: await getAuthHeader(userId),
+      payload: { name: "Acme" },
+    });
+
+  const first = await create("user-1");
+  const second = await create("user-2");
+
+  assert.equal(first.statusCode, 201);
+  assert.equal(first.json().data.slug, "acme");
+  assert.equal(second.statusCode, 201);
+  assert.equal(second.json().data.name, "Acme");
+  assert.match(second.json().data.slug, /^acme-[0-9a-f]{6}$/);
+});
+
 test("GET /api/workspaces returns workspaces for the authenticated user", async (t) => {
   const repository = new InMemoryWorkspaceRepository();
   const service = new WorkspaceService(repository);

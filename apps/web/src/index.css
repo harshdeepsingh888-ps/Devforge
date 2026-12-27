@@ -292,3 +292,13 @@ dialog::backdrop {
     order: 2;
   }
 }
+
+/* The picture's floor fades into the black around it: the picture is square and
+   the panel is not, so its edges would show. */
+.gate-still {
+  aspect-ratio: 1;
+  width: min(100%, 100dvh);
+  mask-image: linear-gradient(to right, transparent, #000 9%, #000 91%, transparent),
+    linear-gradient(to top, transparent, #000 14%);
+  mask-composite: intersect;
+}

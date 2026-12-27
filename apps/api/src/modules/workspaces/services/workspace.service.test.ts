@@ -3,17 +3,38 @@ import test from "node:test";
 
 import { InMemoryWorkspaceRepository } from "../repositories/memory/in-memory-workspace.repository.js";
 import {
+  InvalidNameError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
   WorkspacePermissionDeniedError,
 } from "../workspace.errors.js";
-import { WorkspaceService, slugify } from "./workspace.service.js";
+import { WorkspaceService, chooseSlug, slugify } from "./workspace.service.js";
 
 test("slugify correctly formats workspace names and custom slugs", () => {
   assert.equal(slugify("DevForge SaaS Platform!"), "devforge-saas-platform");
   assert.equal(slugify("  My  Workspace _ 123 "), "my-workspace-123");
   assert.equal(slugify("---test--slug---"), "test-slug");
+});
+
+test("chooseSlug falls back for names in other scripts and rejects unusable input", () => {
+  for (const name of ["कंपनी", "株式会社", "Компания", "١٢٣"]) {
+    assert.match(chooseSlug(name, undefined, "team"), /^team-[0-9a-f]{6}$/);
+  }
+
+  // Whatever is left after dropping the other characters is still used.
+  assert.equal(chooseSlug("कंपनी Labs", undefined, "team"), "labs");
+  assert.equal(chooseSlug("कंपनी", "company", "team"), "company");
+
+  for (const [name, slug] of [
+    ["   ", undefined],
+    ["   ", "company"],
+    ["!!!", undefined],
+    ["Company", "!!!"],
+    ["Company", "कंपनी"],
+  ] as const) {
+    assert.throws(() => chooseSlug(name, slug, "team"), InvalidNameError);
+  }
 });
 
 test("creates a workspace and automatically assigns creator as OWNER", async () => {

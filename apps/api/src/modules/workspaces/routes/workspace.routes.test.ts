@@ -451,3 +451,43 @@ test("POST /api/workspaces/:workspaceId/teams returns 409 for a duplicate slug",
   assert.equal(duplicateRes.statusCode, 409);
   assert.equal(duplicateRes.json().error, "TEAM_SLUG_ALREADY_EXISTS");
 });
+
+test("workspaces and teams accept names in other scripts and answer 400 for unusable ones", async (t) => {
+  const { app, workspace } = await createWorkspaceWithOwner();
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const headers = await getAuthHeader("user-owner-1");
+
+  for (const [url, prefix] of [
+    ["/api/workspaces", "workspace"],
+    [`/api/workspaces/${workspace.id}/teams`, "team"],
+  ] as const) {
+    const post = (payload: { name: string; slug?: string }) =>
+      app.inject({ method: "POST", url, headers, payload });
+
+    const created = await post({ name: "कंपनी" });
+    assert.equal(created.statusCode, 201);
+    assert.equal(created.json().data.name, "कंपनी");
+    assert.match(created.json().data.slug, new RegExp(`^${prefix}-[0-9a-f]{6}$`));
+
+    for (const payload of [
+      { name: "!!!" },
+      { name: "   ", slug: "blank" },
+      { name: "Company", slug: "!!!" },
+    ]) {
+      const refused = await post(payload);
+      assert.equal(refused.statusCode, 400);
+      assert.equal(refused.json().error, "VALIDATION_ERROR");
+      assert.match(refused.json().message, /^(Name|Slug) /);
+    }
+
+    // Schema failures keep the usual body, including the request id.
+    const tooShort = await post({ name: "" });
+    assert.equal(tooShort.statusCode, 400);
+    assert.equal(tooShort.json().message, "Request validation failed.");
+    assert.equal(typeof tooShort.json().requestId, "string");
+  }
+});

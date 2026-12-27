@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import type { WorkItemRepository } from "../../../work-management/repositories/work-item.repository.js";
-import { WorkspaceOwnerRequiredError } from "../../workspace.errors.js";
+import {
+  WorkspaceOwnerRequiredError,
+  WorkspaceSlugAlreadyExistsError,
+} from "../../workspace.errors.js";
 import type {
   AddWorkspaceMemberInput,
   CreateWorkspaceInput,
@@ -43,6 +46,14 @@ export class InMemoryWorkspaceRepository
   async create(
     input: CreateWorkspaceInput,
   ): Promise<Workspace> {
+    // Stands in for the unique index on Workspace.slug. Nothing is awaited
+    // between this check and the write, so concurrent creates cannot both pass.
+    for (const existing of this.workspaces.values()) {
+      if (existing.slug === input.slug) {
+        throw new WorkspaceSlugAlreadyExistsError();
+      }
+    }
+
     const timestamp =
       new Date().toISOString();
 

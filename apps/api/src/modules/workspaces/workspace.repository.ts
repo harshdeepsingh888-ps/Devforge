@@ -9,6 +9,11 @@ import type {
 } from "./workspace.types.js";
 
 export interface WorkspaceRepository {
+  /**
+   * Slugs are unique across the whole server. Throws
+   * WorkspaceSlugAlreadyExistsError, with nothing written, when the slug is
+   * taken, including when a concurrent create took it first.
+   */
   create(
     input: CreateWorkspaceInput,
   ): Promise<Workspace>;

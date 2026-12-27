@@ -4,7 +4,10 @@ import type {
 } from "../../../../generated/prisma/client.js";
 import { prisma } from "../../../../infrastructure/database/prisma.js";
 
-import { WorkspaceOwnerRequiredError } from "../../workspace.errors.js";
+import {
+  WorkspaceOwnerRequiredError,
+  WorkspaceSlugAlreadyExistsError,
+} from "../../workspace.errors.js";
 import type { WorkspaceRepository } from "../../workspace.repository.js";
 
 import type {
@@ -21,6 +24,15 @@ type WorkspaceDatabaseClient = Pick<
   PrismaClient,
   "workspace" | "workspaceMember" | "teamMember" | "workItem" | "$transaction"
 >;
+
+function isUniqueConstraintViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "P2002"
+  );
+}
 
 function toWorkspaceDomain(raw: any): Workspace {
   return {
@@ -96,15 +108,23 @@ export class PrismaWorkspaceRepository
   async create(
     input: CreateWorkspaceInput,
   ): Promise<Workspace> {
-    const workspace =
-      await this.database.workspace.create({
-        data: {
-          name: input.name.trim(),
-          slug: input.slug.trim(),
-        },
-      });
+    try {
+      const workspace =
+        await this.database.workspace.create({
+          data: {
+            name: input.name.trim(),
+            slug: input.slug.trim(),
+          },
+        });
 
-    return toWorkspaceDomain(workspace);
+      return toWorkspaceDomain(workspace);
+    } catch (error) {
+      // Workspace.slug is @unique in schema.prisma; mirror the in-memory repository's behaviour.
+      if (isUniqueConstraintViolation(error)) {
+        throw new WorkspaceSlugAlreadyExistsError();
+      }
+      throw error;
+    }
   }
 
   async findById(

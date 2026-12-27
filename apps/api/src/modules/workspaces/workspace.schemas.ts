@@ -113,7 +113,8 @@ const workspaceSlugAlreadyExistsSchema = {
 export const createWorkspaceSchema = {
   tags: ["Workspaces"],
   summary: "Create a workspace",
-  description: "Creates a new multi-tenant workspace and assigns the creator as OWNER.",
+  description:
+    "Creates a new multi-tenant workspace and assigns the creator as OWNER. Without a slug, one is derived from the name, with a random suffix if it is taken. A slug sent explicitly is never changed: if it is taken, the response is 409.",
   body: {
     type: "object",
     additionalProperties: false,

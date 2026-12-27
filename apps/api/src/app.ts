@@ -81,7 +81,9 @@ import type { DeploymentRepository } from "./modules/cicd/repositories/deploymen
 import { CicdService } from "./modules/cicd/services/cicd.service.js";
 import { cicdRoutes } from "./modules/cicd/routes/cicd.routes.js";
 import { InMemoryItemThreadRepository } from "./modules/traceability/in-memory-item-thread.repository.js";
+import { InMemoryReleasedCommitRepository } from "./modules/traceability/in-memory-released-commit.repository.js";
 import type { ItemThreadRepository } from "./modules/traceability/item-thread.js";
+import type { ReleasedCommitRepository } from "./modules/traceability/release.js";
 import { traceabilityRoutes } from "./modules/traceability/traceability.routes.js";
 
 export const API_BODY_LIMIT_BYTES = 16 * 1024;
@@ -177,6 +179,7 @@ export interface BuildAppOptions {
   pipelineRunRepository?: PipelineRunRepository;
   buildLogRepository?: BuildLogRepository;
   itemThreadRepository?: ItemThreadRepository;
+  releasedCommitRepository?: ReleasedCommitRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
   /**
@@ -352,6 +355,14 @@ export function buildApp(
       runs: pipelineRunRepository,
       deployments: deploymentRepository,
     });
+
+  const releasedCommitRepository =
+    options.releasedCommitRepository ??
+    new InMemoryReleasedCommitRepository(
+      commitRepository,
+      gitLinkRepository,
+      workItemRepository,
+    );
 
   const cicdService =
     options.cicdService ??
@@ -703,6 +714,8 @@ export function buildApp(
           workspaceService,
           workItemRepository,
           itemThreadRepository,
+          deploymentRepository,
+          releasedCommitRepository,
         },
       );
     },

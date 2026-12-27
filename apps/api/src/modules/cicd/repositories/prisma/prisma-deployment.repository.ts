@@ -72,6 +72,7 @@ export class PrismaDeploymentRepository implements DeploymentRepository {
       where: { ...released, deployedAt: { gte: from, lte: to } },
       orderBy: { deployedAt: "asc" },
       select: {
+        id: true,
         deployedAt: true,
         pipelineRun: {
           select: {
@@ -97,12 +98,13 @@ export class PrismaDeploymentRepository implements DeploymentRepository {
       },
     });
 
-    return records.map(({ deployedAt, pipelineRun: { commit } }) => {
+    return records.map(({ id, deployedAt, pipelineRun: { commit } }) => {
       const times = commit.pipelineRuns
         .flatMap((run) => run.deployments)
         .map((deployment) => deployment.deployedAt.getTime());
 
       return {
+        id,
         deployedAt: deployedAt.toISOString(),
         commitId: commit.id,
         committedAt: commit.committedAt.toISOString(),

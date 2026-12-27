@@ -70,7 +70,12 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
     status: "In the app",
   },
   {
-    name: "Decisions, commits, builds and deployments",
+    name: "Decisions",
+    text: "Proposed, then accepted or rejected, and linked to the work they explain.",
+    status: "In the app",
+  },
+  {
+    name: "Commits, builds and deployments",
     text: "A work item shows the ones linked to it. Adding them still goes through the API.",
     status: "View only",
   },

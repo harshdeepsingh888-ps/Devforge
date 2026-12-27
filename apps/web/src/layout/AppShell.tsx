@@ -6,20 +6,20 @@ import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
-import { Sidebar } from "./Sidebar";
+import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
 
 interface AppShellProps {
   workspace: Workspace;
   workspaces: Workspace[];
   projects: Project[];
-  /** Null on the Delivery screen, which belongs to no project. */
+  /** Null on a screen that belongs to no project. */
   activeProject: Project | null;
   onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
-  onOpenDelivery: () => void;
+  openSection: WorkspaceSection | null;
   onSwitchWorkspace: () => void;
   onLeaveWorkspace: () => void;
   onOwnRoleChanged: (role: WorkspaceRole) => void;
@@ -62,7 +62,7 @@ const Shell: React.FC<AppShellProps> = ({
           <MenuIcon className="h-5 w-5" aria-hidden="true" />
         </button>
         <span className="min-w-0 truncate font-display text-base">
-          {activeProject?.name ?? "Delivery"}
+          {activeProject?.name ?? (sidebar.openSection && SECTION_NAMES[sidebar.openSection])}
         </span>
       </header>
 

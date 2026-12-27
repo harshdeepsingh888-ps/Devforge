@@ -7,6 +7,12 @@ const decisionText = {
   consequences: prose,
 } as const;
 
+/**
+ * The rest of the API takes 16 KiB. A decision has three long texts, and a
+ * character outside English can take three bytes, so its full length needs more.
+ */
+export const DECISION_BODY_LIMIT_BYTES = 96 * 1024;
+
 const text = { type: "string" } as const;
 
 export const listAdrsSchema = {

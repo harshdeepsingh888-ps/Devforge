@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { api } from "../../api/api";
+import { RouteLink } from "../../context/NavigateContext";
 import { formatWhen } from "../../services/activity-labels";
 import {
   buildLabel,
@@ -141,7 +142,14 @@ export const ItemThreadCard: React.FC<{
           const status = decisionLabel(decision.status);
           return (
             <Stop key={decision.id} mark="rotate-45 bg-ink">
-              <p className="break-words font-medium">{decision.title}</p>
+              <p className="break-words font-medium">
+                <RouteLink
+                  to={{ kind: "decision", workspaceId, decisionId: decision.id }}
+                  className="underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
+                >
+                  {decision.title}
+                </RouteLink>
+              </p>
               <p className="mt-0.5 max-w-[68ch] whitespace-pre-wrap break-words text-ink-secondary">
                 {decision.decision}
               </p>

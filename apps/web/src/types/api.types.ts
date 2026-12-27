@@ -154,7 +154,7 @@ export interface ItemThread {
   decisions: {
     id: string;
     title: string;
-    status: "PROPOSED" | "ACCEPTED" | "REJECTED" | "DEPRECATED";
+    status: DecisionStatus;
     decision: string;
   }[];
   /** Newest first; `commitCount` also counts older ones left out. */
@@ -181,6 +181,31 @@ export interface ThreadCommit {
       deployedAt: string;
     }[];
   }[];
+}
+
+export type DecisionStatus = "PROPOSED" | "ACCEPTED" | "REJECTED" | "DEPRECATED";
+export type DecisionMove = "accept" | "reject" | "deprecate";
+
+export interface DecisionSummary {
+  id: string;
+  /** Null when it applies to the whole workspace. */
+  projectId: string | null;
+  title: string;
+  status: DecisionStatus;
+  createdByUserId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DecisionRecord extends DecisionSummary {
+  context: string;
+  decision: string;
+  consequences: string;
+}
+
+/** With the work it explains, as the server sends one decision. */
+export interface Decision extends DecisionRecord {
+  workItems: { id: string; projectId: string; title: string }[];
 }
 
 export interface DeliveryMetrics {

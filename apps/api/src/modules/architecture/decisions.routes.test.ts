@@ -138,6 +138,12 @@ test("decisions: blank and oversized text is refused", async (t) => {
   t.after(() => app.close());
   const id = await propose("Fine");
 
+  // The longest text the schema allows has to fit through the size limit too.
+  const long = "अ".repeat(8_000);
+  const full = { context: long, decision: long, consequences: long };
+  assert.equal((await call("POST", "adrs", { title: "Long", ...full })).statusCode, 201);
+  assert.equal((await call("PATCH", `adrs/${id}`, full)).statusCode, 200);
+
   for (const bad of [{ title: "   " }, { title: "x".repeat(256) }, { context: "\n" }, { decision: "x".repeat(8_001) }]) {
     assert.equal((await call("POST", "adrs", { title: "Ok", ...TEXT, ...bad })).statusCode, 400);
     assert.equal((await call("PATCH", `adrs/${id}`, bad)).statusCode, 400);

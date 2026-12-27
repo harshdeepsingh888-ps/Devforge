@@ -53,18 +53,19 @@ Everything in this list is in the web app and covered by tests.
   <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
-## What exists only in the API
+## What is added only through the API
 
-These parts have routes, validation, tests and storage, but **no screens yet**,
-and they only record what you send them; nothing connects to a real Git host or
-CI system.
+These parts have routes, validation, tests and storage, but **no screens to add or
+edit them yet**, and they only record what you send them; nothing connects to a
+real Git host or CI system.
 
 - **Architecture decisions and specs.** ADRs and technical specs with a status
   lifecycle, linked to work items and to each other.
 - **Repositories and commits.** Commit records linked to ADRs and work items.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
-  environment, plus two of the four DORA metrics over them: how often you deploy
-  to production, and how long a commit takes to get there.
+  environment. The app shows them on work items and on the Delivery screen, which
+  lists what reached production, how often, and how long each commit took. That is
+  two of the four DORA metrics; recording them still goes through the API.
 
 Incident tracking, which the original idea included, does not exist yet.
 

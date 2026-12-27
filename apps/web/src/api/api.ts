@@ -11,9 +11,11 @@ import type {
   ItemThread,
   Comment,
   CreatedInvitation,
+  DeliveryMetrics,
   InvitationPreview,
   Project,
   ProjectStatus,
+  Release,
   Team,
   UpdateWorkItemInput,
   WorkItem,
@@ -350,6 +352,22 @@ export const api = {
   ): Promise<WorkItemHistory[]> {
     return apiFetch<WorkItemHistory[]>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/history`,
+    );
+  },
+
+  async getDeliveryMetrics(
+    workspaceId: string,
+    days: number,
+  ): Promise<DeliveryMetrics> {
+    return apiFetch<DeliveryMetrics>(
+      `/api/workspaces/${workspaceId}/delivery-metrics?days=${days}`,
+    );
+  },
+
+  /** Newest first, at most 50. */
+  async getReleases(workspaceId: string, days: number): Promise<Release[]> {
+    return apiFetch<Release[]>(
+      `/api/workspaces/${workspaceId}/releases?days=${days}`,
     );
   },
 

@@ -183,6 +183,32 @@ export interface ThreadCommit {
   }[];
 }
 
+export interface DeliveryMetrics {
+  from: string;
+  to: string;
+  deployments: number;
+  deploymentsPerWeek: number;
+  /** Null when no commit reached production for the first time. */
+  medianLeadTimeMs: number | null;
+  leadTimeCommits: number;
+}
+
+/** One time a commit reached production. */
+export interface Release {
+  id: string;
+  deployedAt: string;
+  isFirst: boolean;
+  leadTimeMs: number | null;
+  commit: {
+    id: string;
+    sha: string;
+    message: string;
+    authorName: string;
+    url: string;
+    workItems: { id: string; projectId: string; title: string }[];
+  };
+}
+
 export interface UpdateWorkItemInput {
   title?: string;
   description?: string | null;

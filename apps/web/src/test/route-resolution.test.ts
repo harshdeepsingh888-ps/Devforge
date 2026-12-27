@@ -180,3 +180,16 @@ test("@devforge/web: Route resolution — a project with no status counts as act
     },
   );
 });
+
+test("@devforge/web: Route resolution — delivery opens without a project, but only in a workspace the user has", () => {
+  const route: AppRoute = { kind: "delivery", workspaceId: "ws-a" };
+
+  assert.deepEqual(resolve(route), { view: "delivery", workspace: WS_A });
+  assert.deepEqual(resolve(route, { projects: [] }), { view: "delivery", workspace: WS_A });
+  // The sidebar lists projects, so it waits for them.
+  assert.deepEqual(resolve(route, { projectsLoadedFor: null }), { view: "loading" });
+  assert.deepEqual(resolve({ kind: "delivery", workspaceId: "someone-elses" }), {
+    view: "not-found",
+    reason: "workspace",
+  });
+});

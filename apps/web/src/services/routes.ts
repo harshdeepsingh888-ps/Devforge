@@ -6,6 +6,7 @@
  *                                          page for visitors who are signed out)
  *   /sign-in, /register                    the account screen, in either mode
  *   /w/<workspaceId>                       a workspace
+ *   /w/<workspaceId>/delivery              what the workspace released
  *   /w/<workspaceId>/p/<projectId>         a project
  *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
  *
@@ -18,6 +19,7 @@ export type AppRoute =
   | { kind: "sign-in" }
   | { kind: "register" }
   | { kind: "workspace"; workspaceId: string }
+  | { kind: "delivery"; workspaceId: string }
   | { kind: "project"; workspaceId: string; projectId: string }
   | {
       kind: "work-item";
@@ -78,7 +80,7 @@ export function parseRoute(pathname: string): AppRoute {
     return NOT_FOUND;
   }
 
-  const [, workspaceId, projectLiteral, projectId, itemsLiteral, itemId] =
+  const [, workspaceId, section, projectId, itemsLiteral, itemId] =
     segments;
 
   if (segments.length === 2 && isRouteId(workspaceId)) {
@@ -86,8 +88,16 @@ export function parseRoute(pathname: string): AppRoute {
   }
 
   if (
+    segments.length === 3 &&
+    section === "delivery" &&
+    isRouteId(workspaceId)
+  ) {
+    return { kind: "delivery", workspaceId };
+  }
+
+  if (
     segments.length === 4 &&
-    projectLiteral === "p" &&
+    section === "p" &&
     isRouteId(workspaceId) &&
     isRouteId(projectId)
   ) {
@@ -96,7 +106,7 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (
     segments.length === 6 &&
-    projectLiteral === "p" &&
+    section === "p" &&
     itemsLiteral === "items" &&
     isRouteId(workspaceId) &&
     isRouteId(projectId) &&
@@ -124,6 +134,8 @@ export function buildPath(route: AppRoute): string {
       return "/register";
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
+    case "delivery":
+      return `/w/${requireId(route.workspaceId)}/delivery`;
     case "project":
       return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}`;
     case "work-item":

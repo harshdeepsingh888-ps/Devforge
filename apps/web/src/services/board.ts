@@ -1,0 +1,178 @@
+/*
+ * What the board and the list show, and in what order. Pure, so it is testable
+ * under node --test like the other service modules.
+ */
+
+import type {
+  WorkItem,
+  WorkItemPriority,
+  WorkItemType,
+  WorkflowDetails,
+  WorkflowState,
+} from "../types/api.types";
+
+/**
+ * How far along a state is, in the app's own terms: metal is cold until
+ * someone works it, hot while they do, and cools when it is finished.
+ */
+export type Heat = "cold" | "hot" | "cool" | "dropped";
+
+export function heatOf(
+  state: Pick<WorkflowState, "category" | "isInitial" | "isTerminal">,
+): Heat {
+  switch (state.category) {
+    case "COMPLETED":
+      return "cool";
+    case "CANCELED":
+      return "dropped";
+    case "STARTED":
+      return "hot";
+    case "BACKLOG":
+    case "UNSTARTED":
+      return "cold";
+    default:
+      // A workflow made without categories still says where it starts and ends.
+      return state.isTerminal ? "cool" : state.isInitial ? "cold" : "hot";
+  }
+}
+
+/** How full a hot state's mark is: later states are further along. Between 0 and 1. */
+export function heatLevel(
+  state: WorkflowState,
+  states: readonly WorkflowState[],
+): number {
+  const heat = heatOf(state);
+
+  if (heat !== "hot") {
+    return heat === "cool" ? 1 : 0;
+  }
+
+  const hot = states.filter((candidate) => heatOf(candidate) === "hot");
+  const index = hot.findIndex((candidate) => candidate.id === state.id);
+
+  return (Math.max(index, 0) + 1) / (hot.length + 1);
+}
+
+/** The states an item may move to next, in the workflow's order. */
+export function nextStates(
+  item: Pick<WorkItem, "workflowStateId">,
+  workflow: WorkflowDetails | null,
+): WorkflowState[] {
+  if (!workflow || !item.workflowStateId) {
+    return [];
+  }
+
+  const targets = new Set(
+    workflow.transitions
+      .filter((transition) => transition.fromStateId === item.workflowStateId)
+      .map((transition) => transition.toStateId),
+  );
+
+  return workflow.states.filter((state) => targets.has(state.id));
+}
+
+/** Stands for "nobody" in a list of people to filter by. */
+export const UNASSIGNED = "unassigned";
+
+export interface ItemFilters {
+  text: string;
+  types: readonly WorkItemType[];
+  priorities: readonly WorkItemPriority[];
+  /** User ids, or UNASSIGNED. */
+  assignees: readonly string[];
+}
+
+export const NO_FILTERS: ItemFilters = {
+  text: "",
+  types: [],
+  priorities: [],
+  assignees: [],
+};
+
+export const isFiltering = (filters: ItemFilters): boolean =>
+  filters.text.trim() !== "" ||
+  filters.types.length > 0 ||
+  filters.priorities.length > 0 ||
+  filters.assignees.length > 0;
+
+/**
+ * Within one filter any choice matches; across filters all must. Every word of
+ * the text must appear somewhere in the item's key, title, description or the
+ * title of what it belongs to, in any order.
+ */
+export function filterItems(
+  items: readonly WorkItem[],
+  filters: ItemFilters,
+): WorkItem[] {
+  const words = filters.text.toLowerCase().split(/\s+/).filter(Boolean);
+  const titles = new Map(items.map((item) => [item.id, item.title]));
+
+  const allows = <T>(chosen: readonly T[], value: T): boolean =>
+    chosen.length === 0 || chosen.includes(value);
+
+  return items.filter((item) => {
+    if (
+      !allows(filters.types, item.type ?? "TASK") ||
+      !allows(filters.priorities, item.priority ?? "MEDIUM") ||
+      !allows(filters.assignees, item.assigneeUserId ?? UNASSIGNED)
+    ) {
+      return false;
+    }
+
+    const parent = item.parentId ? titles.get(item.parentId) : "";
+    const haystack =
+      `${item.key ?? ""} ${item.title} ${item.description ?? ""} ${parent ?? ""}`.toLowerCase();
+
+    return words.every((word) => haystack.includes(word));
+  });
+}
+
+const PRIORITY_ORDER: Record<WorkItemPriority, number> = {
+  URGENT: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
+
+/** Most urgent first, then newest first. */
+export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
+  return [...items].sort(
+    (a, b) =>
+      PRIORITY_ORDER[a.priority ?? "MEDIUM"] -
+        PRIORITY_ORDER[b.priority ?? "MEDIUM"] ||
+      (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
+  );
+}
+
+/** How many items are finished. Canceled ones count on neither side. */
+export function progressOf(
+  items: readonly WorkItem[],
+  states: readonly WorkflowState[],
+): Record<Heat, number> & { total: number } {
+  const heats = new Map(states.map((state) => [state.id, heatOf(state)]));
+  const counts = { cold: 0, hot: 0, cool: 0, dropped: 0 };
+
+  for (const item of items) {
+    counts[heats.get(item.workflowStateId ?? "") ?? "cold"] += 1;
+  }
+
+  return { ...counts, total: counts.cold + counts.hot + counts.cool };
+}
+
+/** Adds the value if it is missing, removes it if it is there. */
+export const toggled = <T>(values: readonly T[], value: T): T[] =>
+  values.includes(value)
+    ? values.filter((candidate) => candidate !== value)
+    : [...values, value];
+
+/** What may be the parent of an item of this type. An epic has none. */
+export function parentTypesFor(type: WorkItemType): readonly WorkItemType[] {
+  switch (type) {
+    case "EPIC":
+      return [];
+    case "FEATURE":
+      return ["EPIC"];
+    default:
+      return ["EPIC", "FEATURE"];
+  }
+}

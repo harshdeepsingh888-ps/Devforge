@@ -1,12 +1,12 @@
 import React from "react";
 import {
   ArrowDown,
+  Blocks,
   Bug,
   ChevronsUp,
   Flame,
   Layers,
   Minus,
-  Sparkles,
   SquareCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -16,14 +16,15 @@ import type { WorkItemPriority, WorkItemType } from "../../types/api.types";
 
 /*
  * The small icons that say what kind of work an item is and how urgent it is.
- * Colour is never the only signal: each has an icon shape and a word.
+ * Colour is never the only signal: each has an icon shape and a word. A plain
+ * task stays grey, so a bug or something urgent is what stands out.
  */
 
 const TYPE_MARKS: Record<WorkItemType, { icon: LucideIcon; tone: string }> = {
-  BUG: { icon: Bug, tone: "text-[#B8553F] dark:text-[#E58C77]" },
-  TASK: { icon: SquareCheck, tone: "text-[#4B7A9A] dark:text-[#86B4D2]" },
-  FEATURE: { icon: Sparkles, tone: "text-accent" },
-  EPIC: { icon: Layers, tone: "text-[#A07F45] dark:text-[#D4B27A]" },
+  BUG: { icon: Bug, tone: "text-danger" },
+  TASK: { icon: SquareCheck, tone: "text-ink-muted" },
+  FEATURE: { icon: Blocks, tone: "text-ink-muted" },
+  EPIC: { icon: Layers, tone: "text-ink-muted" },
 };
 
 const PRIORITY_MARKS: Record<
@@ -32,8 +33,8 @@ const PRIORITY_MARKS: Record<
 > = {
   LOW: { icon: ArrowDown, tone: "text-ink-muted" },
   MEDIUM: { icon: Minus, tone: "text-ink-muted" },
-  HIGH: { icon: ChevronsUp, tone: "text-amber-700 dark:text-amber-400" },
-  URGENT: { icon: Flame, tone: "text-rose-600 dark:text-rose-400" },
+  HIGH: { icon: ChevronsUp, tone: "text-warn" },
+  URGENT: { icon: Flame, tone: "text-danger" },
 };
 
 /** The type's icon and name: "Bug", "Feature". */
@@ -73,3 +74,16 @@ export const PriorityMark: React.FC<{
     </span>
   );
 };
+
+/** What people call the item: "CR-42". One click selects it, ready to copy. */
+export const ItemKey: React.FC<{
+  itemKey: string | undefined;
+  className?: string;
+}> = ({ itemKey, className = "" }) =>
+  itemKey ? (
+    <span
+      className={`select-all whitespace-nowrap text-xs font-medium tabular-nums text-ink-muted ${className}`}
+    >
+      {itemKey}
+    </span>
+  ) : null;

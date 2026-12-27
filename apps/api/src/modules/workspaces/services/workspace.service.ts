@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 
 import {
+  InvalidNameError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
@@ -24,6 +25,48 @@ export function slugify(text: string): string {
     .replace(/[^\w\s-]/g, "")
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function withRandomSuffix(base: string): string {
+  return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
+function isExplicitSlug(slug: string | undefined): slug is string {
+  return slug !== undefined && slug.trim().length > 0;
+}
+
+/**
+ * The slug for a new workspace or team: the one the client sent, or else one
+ * derived from the name. Slugs are ASCII only, so a name written entirely in
+ * another script, such as Hindi or Japanese, leaves nothing to derive from and
+ * gets `<fallbackPrefix>-<random hex>` instead.
+ */
+export function chooseSlug(
+  name: string,
+  explicitSlug: string | undefined,
+  fallbackPrefix: string,
+): string {
+  if (name.trim().length === 0) {
+    throw new InvalidNameError("Name cannot be empty.");
+  }
+
+  if (isExplicitSlug(explicitSlug)) {
+    const slug = slugify(explicitSlug);
+    if (!slug) {
+      throw new InvalidNameError("Slug must contain at least one letter (a-z) or digit.");
+    }
+    return slug;
+  }
+
+  const derived = slugify(name);
+  if (derived) {
+    return derived;
+  }
+
+  if (!/[\p{L}\p{N}]/u.test(name)) {
+    throw new InvalidNameError("Name must contain at least one letter or digit.");
+  }
+  return withRandomSuffix(fallbackPrefix);
 }
 
 /**
@@ -65,15 +108,9 @@ export class WorkspaceService {
   async createWorkspace(
     input: CreateWorkspaceParams,
   ): Promise<WorkspaceWithMembership> {
-    const hasExplicitSlug = input.slug !== undefined && input.slug.trim().length > 0;
-    const slug = slugify(hasExplicitSlug ? input.slug! : input.name);
-
-    if (!slug) {
-      throw new Error("Invalid workspace name or slug.");
-    }
-
+    const slug = chooseSlug(input.name, input.slug, "workspace");
     const name = input.name.trim();
-    const workspace = hasExplicitSlug
+    const workspace = isExplicitSlug(input.slug)
       ? await this.repository.create({ name, slug })
       : await this.createWithDerivedSlug(name, slug);
 
@@ -111,7 +148,7 @@ export class WorkspaceService {
         ) {
           throw error;
         }
-        slug = `${baseSlug}-${randomBytes(3).toString("hex")}`;
+        slug = withRandomSuffix(baseSlug);
       }
     }
   }

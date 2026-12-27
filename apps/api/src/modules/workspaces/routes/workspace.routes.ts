@@ -9,6 +9,7 @@ import {
   createTeamSchema,
 } from "../workspace.schemas.js";
 import {
+  InvalidNameError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
@@ -46,6 +47,12 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRoutesOptions> = async
 
       return reply.code(201).send({ data: workspace });
     } catch (error) {
+      if (error instanceof InvalidNameError) {
+        return reply.code(400).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       if (error instanceof WorkspaceSlugAlreadyExistsError) {
         return reply.code(409).send({
           error: error.code,
@@ -184,6 +191,12 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRoutesOptions> = async
       });
       return reply.code(201).send({ data: team });
     } catch (error) {
+      if (error instanceof InvalidNameError) {
+        return reply.code(400).send({
+          error: error.code,
+          message: error.message,
+        });
+      }
       if (error instanceof WorkspaceNotFoundError) {
         return reply.code(404).send({
           error: error.code,

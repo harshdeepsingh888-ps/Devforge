@@ -90,6 +90,19 @@ const workspaceMemberParamsSchema = {
   },
 } as const;
 
+// Every 400 of the route is serialized through this, including malformed JSON
+// (BAD_REQUEST), so the code is not a `const`: that would overwrite it.
+const badRequestSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["error", "message"],
+  properties: {
+    error: { type: "string", examples: ["VALIDATION_ERROR"] },
+    message: { type: "string" },
+    requestId: { type: "string" },
+  },
+} as const;
+
 const teamSlugAlreadyExistsSchema = {
   type: "object",
   additionalProperties: false,
@@ -126,6 +139,7 @@ export const createWorkspaceSchema = {
   },
   response: {
     201: workspaceResponseSchema,
+    400: badRequestSchema,
     409: workspaceSlugAlreadyExistsSchema,
   },
 } as const;
@@ -379,6 +393,7 @@ export const createTeamSchema = {
     },
     403: forbiddenSchema,
     404: workspaceNotFoundSchema,
+    400: badRequestSchema,
     409: teamSlugAlreadyExistsSchema,
   },
 } as const;

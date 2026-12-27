@@ -51,7 +51,7 @@ const navLink = "rounded-md px-3 py-2 text-ink-secondary hover:text-ink";
 const heading =
   "font-display text-[clamp(28px,3.4vw,44px)] leading-[1.08] [text-wrap:balance]";
 
-type Status = "In the app" | "API only" | "Not yet";
+type Status = "In the app" | "View only" | "API only" | "Not yet";
 
 const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   {
@@ -70,13 +70,13 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
     status: "In the app",
   },
   {
-    name: "Decisions",
-    text: "Architecture decisions with their context and consequences, linked to work items.",
-    status: "API only",
+    name: "Decisions, commits, builds and deployments",
+    text: "A work item shows the ones linked to it. Adding them still goes through the API.",
+    status: "View only",
   },
   {
-    name: "Commits, builds and deployments",
-    text: "Records you send to the API, and delivery metrics worked out from them.",
+    name: "Delivery metrics",
+    text: "Deployments per week and lead time to production, worked out from those records.",
     status: "API only",
   },
   {
@@ -88,6 +88,7 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
 
 const STATUS_LOOK: Record<Status, string> = {
   "In the app": "text-accent",
+  "View only": "text-ink",
   "API only": "text-ink-secondary",
   "Not yet": "text-ink-muted",
 };

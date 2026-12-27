@@ -18,6 +18,7 @@ import { PrismaPipelineRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaPipelineRunRepository } from "./modules/cicd/repositories/prisma/prisma-pipeline-run.repository.js";
 import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/prisma-build-log.repository.js";
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
+import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-thread.repository.js";
 import { DemoService } from "./modules/demo/demo.service.js";
 import { PrismaDemoRepository } from "./modules/demo/prisma-demo.repository.js";
 import { Argon2PasswordService } from "./modules/auth/services/password.service.js";
@@ -70,6 +71,16 @@ const demoService = env.demoEnabled
         workItemHistoryRepository,
       ),
       workflows: workflowRepository,
+      delivery: {
+        adrs: adrRepository,
+        architectureLinks: architectureLinkRepository,
+        repositories: repositoryRepository,
+        commits: commitRepository,
+        gitLinks: gitLinkRepository,
+        pipelines: pipelineRepository,
+        runs: pipelineRunRepository,
+        deployments: deploymentRepository,
+      },
       demoRepository: new PrismaDemoRepository(),
     })
   : undefined;
@@ -107,6 +118,7 @@ const app = buildApp({
   pipelineRunRepository,
   buildLogRepository,
   deploymentRepository,
+  itemThreadRepository: new PrismaItemThreadRepository(prisma),
 });
 
 async function startServer(): Promise<void> {

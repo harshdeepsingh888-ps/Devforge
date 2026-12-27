@@ -107,17 +107,26 @@ export class PrismaWorkspaceRepository
 
   async create(
     input: CreateWorkspaceInput,
-  ): Promise<Workspace> {
+  ): Promise<WorkspaceWithMembership> {
     try {
-      const workspace =
+      // A nested create runs in one transaction with its parent, so a failed
+      // membership (the user is gone, for example) leaves no workspace behind.
+      const { members: [owner], ...workspace } =
         await this.database.workspace.create({
           data: {
             name: input.name.trim(),
             slug: input.slug.trim(),
+            members: {
+              create: { userId: input.ownerUserId, role: "OWNER" },
+            },
           },
+          include: { members: true },
         });
 
-      return toWorkspaceDomain(workspace);
+      return {
+        ...toWorkspaceDomain(workspace),
+        membership: toWorkspaceMemberDomain(owner),
+      };
     } catch (error) {
       // Workspace.slug is @unique in schema.prisma; mirror the in-memory repository's behaviour.
       if (isUniqueConstraintViolation(error)) {

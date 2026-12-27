@@ -36,8 +36,7 @@ async function setupArchitectureTestContext() {
   );
 
   // Setup Workspace A
-  const wsA = await workspaceRepo.create({ name: "Workspace A", slug: "ws-a" });
-  await workspaceRepo.addMember({ workspaceId: wsA.id, userId: "user-owner-a", role: "OWNER" });
+  const wsA = await workspaceRepo.create({ name: "Workspace A", slug: "ws-a", ownerUserId: "user-owner-a" });
   await workspaceRepo.addMember({ workspaceId: wsA.id, userId: "user-admin-a", role: "ADMIN" });
   await workspaceRepo.addMember({ workspaceId: wsA.id, userId: "user-dev-a", role: "DEVELOPER" });
   await workspaceRepo.addMember({ workspaceId: wsA.id, userId: "user-viewer-a", role: "VIEWER" });
@@ -46,8 +45,7 @@ async function setupArchitectureTestContext() {
   const projA2 = await projectRepo.create({ workspaceId: wsA.id, name: "Project A2" });
 
   // Setup Workspace B (Separate Tenant)
-  const wsB = await workspaceRepo.create({ name: "Workspace B", slug: "ws-b" });
-  await workspaceRepo.addMember({ workspaceId: wsB.id, userId: "user-owner-b", role: "OWNER" });
+  const wsB = await workspaceRepo.create({ name: "Workspace B", slug: "ws-b", ownerUserId: "user-owner-b" });
   const projB1 = await projectRepo.create({ workspaceId: wsB.id, name: "Project B1" });
 
   return {

@@ -45,7 +45,7 @@ export class InMemoryWorkspaceRepository
 
   async create(
     input: CreateWorkspaceInput,
-  ): Promise<Workspace> {
+  ): Promise<WorkspaceWithMembership> {
     // Stands in for the unique index on Workspace.slug. Nothing is awaited
     // between this check and the write, so concurrent creates cannot both pass.
     for (const existing of this.workspaces.values()) {
@@ -70,7 +70,16 @@ export class InMemoryWorkspaceRepository
       workspace,
     );
 
-    return workspace;
+    const membership = await this.addMember({
+      workspaceId: workspace.id,
+      userId: input.ownerUserId,
+      role: "OWNER",
+    });
+
+    return {
+      ...workspace,
+      membership,
+    };
   }
 
   async findById(

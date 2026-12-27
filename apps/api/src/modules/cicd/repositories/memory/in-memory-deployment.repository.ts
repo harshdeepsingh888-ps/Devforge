@@ -70,6 +70,7 @@ export class InMemoryDeploymentRepository implements DeploymentRepository {
         .map((other) => Date.parse(other.deployedAt));
 
       releases.push({
+        id: deployment.id,
         deployedAt: deployedAt.toISOString(),
         commitId: commit.id,
         committedAt: commit.committedAt,

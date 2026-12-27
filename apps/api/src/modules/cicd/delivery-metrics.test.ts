@@ -16,7 +16,7 @@ function release(
   deployedAt: string,
   firstDeployedAt = deployedAt,
 ): ProductionRelease {
-  return { commitId, committedAt, deployedAt, firstDeployedAt };
+  return { id: deployedAt, commitId, committedAt, deployedAt, firstDeployedAt };
 }
 
 test("delivery metrics: nothing deployed gives zero and no lead time", () => {

@@ -131,7 +131,8 @@ for (const { name, runs, commits, deployments, createParents } of subjects) {
           deployedAt: string,
           environment: DeploymentEnvironment = "PROD",
           status: DeploymentStatus = "DEPLOYED",
-        ): Promise<void> {
+        ): Promise<string> {
+          const id = randomUUID();
           const runId = randomUUID();
           await runs.create({
             id: runId,
@@ -148,7 +149,7 @@ for (const { name, runs, commits, deployments, createParents } of subjects) {
             updatedAt: now,
           });
           await deployments.create({
-            id: randomUUID(),
+            id,
             workspaceId: ids.workspaceId,
             pipelineRunId: runId,
             environment,
@@ -156,6 +157,7 @@ for (const { name, runs, commits, deployments, createParents } of subjects) {
             deployedAt,
             createdAt: now,
           });
+          return id;
         },
       };
     }
@@ -170,9 +172,9 @@ for (const { name, runs, commits, deployments, createParents } of subjects) {
     await ours.deploy(old, "2026-11-02T00:00:00.000Z");
     await ours.deploy(fresh, "2026-12-03T01:00:00.000Z", "STAGING");
     await ours.deploy(fresh, "2026-12-03T02:00:00.000Z", "PROD", "FAILED");
-    await ours.deploy(fresh, "2026-12-03T03:00:00.000Z");
+    const first = await ours.deploy(fresh, "2026-12-03T03:00:00.000Z");
     await ours.deploy(fresh, "2026-12-04T00:00:00.000Z", "PROD", "ROLLED_BACK");
-    await ours.deploy(old, "2026-12-05T00:00:00.000Z");
+    const again = await ours.deploy(old, "2026-12-05T00:00:00.000Z");
     await ours.deploy(fresh, "2026-12-20T00:00:00.000Z");
     await theirs.deploy(foreign, "2026-12-03T04:00:00.000Z");
 
@@ -184,12 +186,14 @@ for (const { name, runs, commits, deployments, createParents } of subjects) {
       ),
       [
         {
+          id: first,
           deployedAt: "2026-12-03T03:00:00.000Z",
           commitId: fresh,
           committedAt: "2026-12-03T00:00:00.000Z",
           firstDeployedAt: "2026-12-03T03:00:00.000Z",
         },
         {
+          id: again,
           deployedAt: "2026-12-05T00:00:00.000Z",
           commitId: old,
           committedAt: "2026-11-01T00:00:00.000Z",

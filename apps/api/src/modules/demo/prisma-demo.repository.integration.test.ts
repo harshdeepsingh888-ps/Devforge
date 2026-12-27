@@ -14,6 +14,7 @@ import { PrismaCommitRepository } from "../git/repositories/prisma/prisma-commit
 import { PrismaGitLinkRepository } from "../git/repositories/prisma/prisma-git-link.repository.js";
 import { PrismaRepositoryRepository } from "../git/repositories/prisma/prisma-repository.repository.js";
 import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
+import { PrismaReleasedCommitRepository } from "../traceability/prisma-released-commit.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
@@ -158,6 +159,16 @@ test("the sweep removes expired demos completely and spares real accounts and sh
     ),
     { decisions: [], commits: [], commitCount: 0 },
   );
+
+  // The commit that shipped it, with the work it was for.
+  const shippedId = thread.commits[0]!.id;
+  const releasedCommits = new PrismaReleasedCommitRepository(prisma);
+  const [shipped] = await releasedCommits.findByIds(lonely.workspaceId, [shippedId]);
+  assert.equal(shipped!.sha, thread.commits[0]!.sha);
+  assert.deepEqual(shipped!.workItems, [
+    { id: fixed.id, projectId: fixed.projectId, title: fixed.title },
+  ]);
+  assert.deepEqual(await releasedCommits.findByIds(shared.workspaceId, [shippedId]), []);
 
   const lonelyMemberIds = (
     await prisma.workspaceMember.findMany({

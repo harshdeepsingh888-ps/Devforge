@@ -1,5 +1,7 @@
 /** One successful production deployment, with what is needed to measure it. */
 export interface ProductionRelease {
+  /** The deployment's id. */
+  id: string;
   deployedAt: string;
   commitId: string;
   committedAt: string;

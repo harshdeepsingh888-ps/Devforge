@@ -1,14 +1,19 @@
 import type { FastifyPluginAsync } from "fastify";
 
+import { deliveryMetricsSchema } from "../cicd/cicd.schemas.js";
+import type { DeploymentRepository } from "../cicd/repositories/deployment.repository.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
 import { createWorkspaceTenantGuard } from "../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
 import type { ItemThreadRepository } from "./item-thread.js";
+import { describeReleases, type ReleasedCommitRepository } from "./release.js";
 
 export interface TraceabilityRoutesOptions {
   workspaceService: WorkspaceService;
   workItemRepository: WorkItemRepository;
   itemThreadRepository: ItemThreadRepository;
+  deploymentRepository: DeploymentRepository;
+  releasedCommitRepository: ReleasedCommitRepository;
 }
 
 const text = { type: "string" } as const;
@@ -65,11 +70,47 @@ const itemThreadSchema = {
   },
 };
 
+const releasesSchema = {
+  params: deliveryMetricsSchema.params,
+  querystring: deliveryMetricsSchema.querystring,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: listOf({
+          id: text,
+          deployedAt: text,
+          isFirst: { type: "boolean" },
+          leadTimeMs: { type: "integer", nullable: true },
+          commit: {
+            type: "object",
+            properties: {
+              id: text,
+              sha: text,
+              message: text,
+              authorName: text,
+              url: text,
+              workItems: listOf({ id: text, projectId: text, title: text }),
+            },
+          },
+        }),
+      },
+    },
+  },
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export const traceabilityRoutes: FastifyPluginAsync<
   TraceabilityRoutesOptions
 > = async (app, options) => {
-  const { workspaceService, workItemRepository, itemThreadRepository } =
-    options;
+  const {
+    workspaceService,
+    workItemRepository,
+    itemThreadRepository,
+    deploymentRepository,
+    releasedCommitRepository,
+  } = options;
 
   app.addHook("preHandler", createWorkspaceTenantGuard(workspaceService));
 
@@ -91,6 +132,25 @@ export const traceabilityRoutes: FastifyPluginAsync<
         data: await itemThreadRepository.findByWorkItem(
           workspaceId,
           workItemId,
+        ),
+      };
+    },
+  );
+
+  // What reached production: the releases that /delivery-metrics counts.
+  app.get<{ Params: { workspaceId: string }; Querystring: { days: number } }>(
+    "/releases",
+    { schema: releasesSchema },
+    async (request) => {
+      const { workspaceId } = request.params;
+      const to = new Date();
+      const from = new Date(to.getTime() - request.query.days * DAY_MS);
+
+      return {
+        data: await describeReleases(
+          workspaceId,
+          await deploymentRepository.findProductionReleases(workspaceId, from, to),
+          releasedCommitRepository,
         ),
       };
     },

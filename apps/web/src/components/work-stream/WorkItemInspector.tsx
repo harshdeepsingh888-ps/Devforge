@@ -1,1100 +1,303 @@
-import React, { useEffect, useState } from "react";
-import { ArrowRight, Trash2, X } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+
 import { api } from "../../api/api";
-import { Avatar } from "../ui/Avatar";
-import { TypeMark } from "../ui/WorkItemMarks";
-import {
-  describeHistoryAction,
-  formatWhen,
-  personLabel,
-} from "../../services/activity-labels";
+import { heatOf, nextStates } from "../../services/board";
 import type {
-  Comment,
   Project,
-  Team,
+  UpdateWorkItemInput,
   WorkItem,
-  WorkItemHistory,
-  WorkItemPriority,
   WorkflowDetails,
+  WorkflowState,
   Workspace,
-  WorkspaceMember,
 } from "../../types/api.types";
+import { GrowingText } from "../ui/GrowingText";
+import { Menu, MenuItem } from "../ui/Menu";
+import { StateMark } from "../ui/StateMark";
+import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
+import { ALERT, BUTTON_ICON } from "../ui/controls";
+import { ItemActivity } from "./ItemActivity";
+import { ItemProperties } from "./ItemProperties";
 import { ItemThreadCard } from "./ItemThreadCard";
+import { StateTrack } from "./StateTrack";
 
 interface WorkItemInspectorProps {
   item: WorkItem;
   workspace: Workspace;
   project: Project;
-  workflowDetails: WorkflowDetails | null;
+  workflow: WorkflowDetails | null;
   allItems: WorkItem[];
-  members?: WorkspaceMember[];
-  teams?: Team[];
+  /** Takes the whole main area instead of standing beside the board. */
+  isWide: boolean;
+  onToggleWide: () => void;
   onClose: () => void;
   onItemUpdated: (updatedItem: WorkItem) => void;
-  onTransitionState: (item: WorkItem, targetStateId: string) => Promise<void>;
+  /** Answers with what went wrong, or null when the item moved. */
+  onMove: (item: WorkItem, target: WorkflowState) => Promise<string | null>;
   onDeleteRequest: (item: WorkItem) => void;
-  onTeamCreated?: (team: Team) => void;
-  onSelectItem?: (item: WorkItem) => void;
+  onSelectItem: (item: WorkItem) => void;
+  onAddChild: (parent: WorkItem) => void;
 }
-
-const PRIORITY_OPTIONS: {
-  value: WorkItemPriority;
-  label: string;
-  badgeClass: string;
-}[] = [
-  {
-    value: "LOW",
-    label: "Low",
-    badgeClass: "border-line bg-surface text-ink-secondary",
-  },
-  {
-    value: "MEDIUM",
-    label: "Medium",
-    badgeClass: "border-line bg-surface text-ink font-semibold",
-  },
-  {
-    value: "HIGH",
-    label: "High",
-    badgeClass: "border-amber-200 bg-amber-50 text-amber-900 font-bold",
-  },
-  {
-    value: "URGENT",
-    label: "Urgent",
-    badgeClass: "border-rose-200 bg-rose-50 text-rose-900 font-bold",
-  },
-];
 
 export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   item,
   workspace,
   project,
-  workflowDetails,
+  workflow,
   allItems,
-  members = [],
-  teams = [],
+  isWide,
+  onToggleWide,
   onClose,
   onItemUpdated,
-  onTransitionState,
+  onMove,
   onDeleteRequest,
-  onTeamCreated,
   onSelectItem,
+  onAddChild,
 }) => {
-  // EDITABLE STATE
   const [title, setTitle] = useState(item.title);
-  const [description, setDescription] = useState(item.description || "");
-  const [storyPointsStr, setStoryPointsStr] = useState(
-    item.storyPoints != null ? String(item.storyPoints) : "",
-  );
-
-  const [isSavingTitle, setIsSavingTitle] = useState(false);
-  const [isSavingDesc, setIsSavingDesc] = useState(false);
-  const [isSavingPriority, setIsSavingPriority] = useState(false);
-  const [isSavingStoryPoints, setIsSavingStoryPoints] = useState(false);
-  const [isSavingAssignee, setIsSavingAssignee] = useState(false);
-  const [isSavingTeam, setIsSavingTeam] = useState(false);
-  const [isSavingParent, setIsSavingParent] = useState(false);
-  const [isTransitioningStatus, setIsTransitioningStatus] = useState(false);
-
-  // INLINE TEAM CREATION STATE
-  const [isCreatingTeam, setIsCreatingTeam] = useState(false);
-  const [newTeamName, setNewTeamName] = useState("");
-  const [isSubmittingTeam, setIsSubmittingTeam] = useState(false);
-  const [teamError, setTeamError] = useState<string | null>(null);
-
-  // COMMENTS & HISTORY STATE
-  const [comments, setComments] = useState<Comment[]>([]);
-  const [isLoadingComments, setIsLoadingComments] = useState(false);
-  const [newCommentContent, setNewCommentContent] = useState("");
-  const [isAddingComment, setIsAddingComment] = useState(false);
-
-  const [history, setHistory] = useState<WorkItemHistory[]>([]);
-  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
-
-  const [activeTab, setActiveTab] = useState<"DETAILS" | "COMMENTS" | "HISTORY">("DETAILS");
+  const [description, setDescription] = useState(item.description ?? "");
   const [error, setError] = useState<string | null>(null);
 
   const role = workspace.membership?.role;
-  const currentUserId = workspace.membership?.userId;
-  const isViewer = role === "VIEWER";
-  const canCreateTeam = role === "OWNER" || role === "ADMIN";
+  const canEdit = role !== "VIEWER";
+  const states = workflow?.states ?? [];
+  const children = allItems.filter(({ parentId }) => parentId === item.id);
+  const doneCount = children.filter((child) =>
+    states.some((state) => state.id === child.workflowStateId && heatOf(state) === "cool"),
+  ).length;
+  const canHaveChildren = item.type === "EPIC" || item.type === "FEATURE";
 
-  // SYNC PROPS TO LOCAL STATE ON ITEM CHANGE
+  // The menus, dialogs and fields inside keep Escape to themselves.
   useEffect(() => {
-    setTitle(item.title);
-    setDescription(item.description || "");
-    setStoryPointsStr(item.storyPoints != null ? String(item.storyPoints) : "");
-    setError(null);
-    setIsCreatingTeam(false);
-    setNewTeamName("");
-    setTeamError(null);
-  }, [item.id, item.title, item.description, item.storyPoints]);
-
-  // LISTEN FOR ESCAPE KEY TO CLOSE INSPECTOR
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (isCreatingTeam) {
-          setIsCreatingTeam(false);
-          setTeamError(null);
-        } else {
-          onClose();
-        }
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape" && !document.querySelector("dialog[open]")) {
+        onClose();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [onClose, isCreatingTeam]);
+  }, [onClose]);
 
-  // LOAD COMMENTS & HISTORY WHEN ITEM CHANGES
-  useEffect(() => {
-    let isMounted = true;
-
-    async function loadData() {
-      setIsLoadingComments(true);
-      setIsLoadingHistory(true);
-
+  const save = useCallback(
+    async (updates: UpdateWorkItemInput): Promise<boolean> => {
+      setError(null);
       try {
-        const [cList, hList] = await Promise.allSettled([
-          api.getComments(workspace.id, item.id),
-          api.getWorkItemHistory(workspace.id, item.id),
-        ]);
-
-        if (isMounted) {
-          if (cList.status === "fulfilled") setComments(cList.value);
-          if (hList.status === "fulfilled") setHistory(hList.value);
-        }
-      } catch {
-        // silent fail fallback
-      } finally {
-        if (isMounted) {
-          setIsLoadingComments(false);
-          setIsLoadingHistory(false);
-        }
-      }
-    }
-
-    void loadData();
-
-    return () => {
-      isMounted = false;
-    };
-  }, [workspace.id, item.id]);
-
-  // TITLE SAVE
-  const handleSaveTitle = async () => {
-    const trimmed = title.trim();
-    if (!trimmed || trimmed === item.title || isSavingTitle || isViewer) return;
-
-    setIsSavingTitle(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { title: trimmed },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setTitle(item.title);
-      setError(err instanceof Error ? err.message : "Failed to update title");
-    } finally {
-      setIsSavingTitle(false);
-    }
-  };
-
-  // DESCRIPTION SAVE
-  const handleSaveDescription = async () => {
-    const trimmed = description.trim();
-    const currentDesc = item.description || "";
-    if (trimmed === currentDesc || isSavingDesc || isViewer) return;
-
-    setIsSavingDesc(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { description: trimmed || null },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setDescription(item.description || "");
-      setError(
-        err instanceof Error ? err.message : "Failed to update description",
-      );
-    } finally {
-      setIsSavingDesc(false);
-    }
-  };
-
-  // PRIORITY CHANGE
-  const handlePriorityChange = async (newPriority: WorkItemPriority) => {
-    if (newPriority === item.priority || isSavingPriority || isViewer) return;
-
-    setIsSavingPriority(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { priority: newPriority },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update priority",
-      );
-    } finally {
-      setIsSavingPriority(false);
-    }
-  };
-
-  // STORY POINTS SAVE
-  const handleSaveStoryPoints = async () => {
-    if (isViewer) return;
-    const trimmed = storyPointsStr.trim();
-    const parsed = trimmed === "" ? null : Number(trimmed);
-
-    if (isNaN(parsed as number)) {
-      setError("Story points must be a valid number");
-      setStoryPointsStr(item.storyPoints != null ? String(item.storyPoints) : "");
-      return;
-    }
-
-    if (parsed === item.storyPoints || isSavingStoryPoints) return;
-
-    setIsSavingStoryPoints(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { storyPoints: parsed },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setStoryPointsStr(item.storyPoints != null ? String(item.storyPoints) : "");
-      setError(
-        err instanceof Error ? err.message : "Failed to update story points",
-      );
-    } finally {
-      setIsSavingStoryPoints(false);
-    }
-  };
-
-  // ASSIGNEE CHANGE
-  const handleAssigneeChange = async (newUserId: string | null) => {
-    if (newUserId === item.assigneeUserId || isSavingAssignee || isViewer) return;
-
-    setIsSavingAssignee(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { assigneeUserId: newUserId },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not update assignee.",
-      );
-    } finally {
-      setIsSavingAssignee(false);
-    }
-  };
-
-  // TEAM CHANGE
-  const handleTeamChange = async (newTeamId: string | null) => {
-    if (newTeamId === item.teamId || isSavingTeam || isViewer) return;
-
-    setIsSavingTeam(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { teamId: newTeamId },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not update team.",
-      );
-    } finally {
-      setIsSavingTeam(false);
-    }
-  };
-
-  // PARENT CHANGE
-  const handleParentChange = async (newParentId: string | null) => {
-    if (
-      newParentId === (item.parentId || null) ||
-      isSavingParent ||
-      isViewer
-    ) {
-      return;
-    }
-
-    setIsSavingParent(true);
-    setError(null);
-
-    try {
-      const updated = await api.updateWorkItem(
-        workspace.id,
-        item.id,
-        { parentId: newParentId },
-        project.id,
-      );
-      onItemUpdated(updated);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to update parent work item.",
-      );
-    } finally {
-      setIsSavingParent(false);
-    }
-  };
-
-  // CREATE TEAM SUBMIT & AUTO-ASSIGNMENT
-  const handleCreateTeamSubmit = async () => {
-    const trimmedName = newTeamName.trim();
-    if (!trimmedName || isSubmittingTeam || !canCreateTeam) return;
-
-    setIsSubmittingTeam(true);
-    setTeamError(null);
-    setError(null);
-
-    let createdTeam: Team | null = null;
-
-    try {
-      createdTeam = await api.createTeam(workspace.id, trimmedName);
-      if (onTeamCreated) {
-        onTeamCreated(createdTeam);
-      }
-      setIsCreatingTeam(false);
-      setNewTeamName("");
-    } catch (err) {
-      setTeamError(
-        err instanceof Error ? err.message : "Could not create team.",
-      );
-      setIsSubmittingTeam(false);
-      return;
-    }
-
-    setIsSubmittingTeam(false);
-
-    // Auto-assign newly created team to the selected work item
-    if (createdTeam) {
-      try {
-        const updated = await api.updateWorkItem(
-          workspace.id,
-          item.id,
-          { teamId: createdTeam.id },
-          project.id,
+        onItemUpdated(
+          await api.updateWorkItem(workspace.id, item.id, updates, project.id),
         );
-        onItemUpdated(updated);
+        return true;
       } catch (err) {
-        setError("Team created, but could not assign it to this work item.");
+        setError(err instanceof Error ? err.message : "The change was not saved.");
+        return false;
       }
+    },
+    [workspace.id, project.id, item.id, onItemUpdated],
+  );
+
+  const saveTitle = async (): Promise<void> => {
+    const next = title.replace(/\s+/g, " ").trim();
+    if (!next || next === item.title) {
+      setTitle(item.title);
+    } else if (!(await save({ title: next }))) {
+      setTitle(item.title);
     }
   };
 
-  // STATUS TRANSITION
-  const handleStatusChange = async (targetStateId: string) => {
-    if (targetStateId === item.workflowStateId || isTransitioningStatus || isViewer) return;
-
-    setIsTransitioningStatus(true);
-    setError(null);
-
-    try {
-      await onTransitionState(item, targetStateId);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to transition state",
-      );
-    } finally {
-      setIsTransitioningStatus(false);
+  // Unlike a title, a long text that failed to save stays in the field.
+  const saveDescription = async (): Promise<void> => {
+    const next = description.trim();
+    if (next !== (item.description ?? "")) {
+      await save({ description: next || null });
     }
   };
-
-  // ADD COMMENT
-  const handleAddComment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const content = newCommentContent.trim();
-    if (!content || isAddingComment || isViewer) return;
-
-    setIsAddingComment(true);
-    try {
-      const created = await api.addComment(workspace.id, item.id, content);
-      setComments((prev) => [...prev, created]);
-      setNewCommentContent("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to add comment");
-    } finally {
-      setIsAddingComment(false);
-    }
-  };
-
-  // RESOLVE WORKFLOW STATES & TRANSITIONS
-  const currentStateObj = workflowDetails?.states.find(
-    (s) => s.id === item.workflowStateId,
-  );
-
-  const allowedTransitions = workflowDetails
-    ? workflowDetails.transitions.filter(
-        (t) => t.fromStateId === item.workflowStateId,
-      )
-    : [];
-
-  const allowedTargetStates = workflowDetails
-    ? workflowDetails.states.filter((s) =>
-        allowedTransitions.some((t) => t.toStateId === s.id),
-      )
-    : [];
-
-  const itemType = (item.type || "TASK").toUpperCase();
-
-  // Filter valid candidate parents from the current project, excluding self
-  const potentialParents = allItems.filter(
-    (candidate) =>
-      candidate.id !== item.id &&
-      (!candidate.projectId || candidate.projectId === project.id),
-  );
-
-  let candidateParents: WorkItem[] = [];
-  if (itemType === "EPIC") {
-    // EPIC cannot have a parent
-    candidateParents = [];
-  } else if (itemType === "FEATURE") {
-    // FEATURE must have an EPIC parent
-    candidateParents = potentialParents.filter(
-      (c) => (c.type || "TASK").toUpperCase() === "EPIC",
-    );
-  } else {
-    // TASK or BUG can have EPIC or FEATURE parent
-    candidateParents = potentialParents.filter((c) => {
-      const t = (c.type || "TASK").toUpperCase();
-      return t === "EPIC" || t === "FEATURE";
-    });
-  }
-
-  const directChildren = allItems.filter(
-    (candidate) =>
-      candidate.parentId === item.id &&
-      (!candidate.projectId || candidate.projectId === project.id),
-  );
-
-  const parentItem = item.parentId
-    ? allItems.find((i) => i.id === item.parentId)
-    : null;
 
   return (
-    <aside className="flex h-full w-full flex-col border-l border-line bg-card font-sans text-xs text-ink select-none">
-      {/* HEADER BAR */}
-      <div className="flex h-14 shrink-0 items-center justify-between border-b border-line bg-card px-5">
-        <TypeMark type={item.type} className="text-sm" />
-
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
-          title="Close (Esc)"
-          aria-label="Close details"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      {/* ERROR NOTIFICATION */}
-      {error && (
-        <div className="m-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-sans">
-          {error}
-        </div>
-      )}
-
-      {/* CONTENT SCROLL AREA */}
-      <div className="flex-1 overflow-y-auto p-5 space-y-4 bg-surface ">
-        {/* TOP SECTION: TITLE & DESCRIPTION */}
-        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3.5">
-          {/* TITLE FIELD */}
-          <div>
-            <label className="mb-1 block text-xs font-sans font-bold text-ink-muted">
-              Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              onBlur={handleSaveTitle}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveTitle();
-              }}
-              disabled={isSavingTitle || isViewer}
-              className="w-full rounded-lg border border-transparent bg-transparent px-2.5 py-1.5 font-sans text-sm font-bold tracking-tight text-ink outline-none transition duration-150 hover:border-line focus:border-focus focus:bg-input disabled:opacity-60"
-            />
-          </div>
-
-          {/* DESCRIPTION FIELD */}
-          <div>
-            <label className="mb-1 block text-xs font-sans font-bold text-ink-muted">
-              Description
-            </label>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              onBlur={handleSaveDescription}
-              placeholder="No description provided. Click to add details…"
-              disabled={isSavingDesc || isViewer}
-              className="w-full rounded-xl border border-line bg-surface p-3 font-sans text-xs leading-relaxed text-ink placeholder:text-ink-muted outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60"
-            />
-          </div>
-        </div>
-
-        <ItemThreadCard workspaceId={workspace.id} workItemId={item.id} />
-
-        {/* PROPERTIES CARD */}
-        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
-          <div className="text-xs font-sans font-semibold text-ink-muted ">
-            Properties
-          </div>
-
-          {/* STATUS ROW */}
-          <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-xs font-sans font-medium text-ink-secondary">Status</span>
-            {allowedTargetStates.length > 0 && !isViewer ? (
-              <select
-                value={item.workflowStateId || ""}
-                disabled={isTransitioningStatus}
-                onChange={(e) => handleStatusChange(e.target.value)}
-                className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input font-sans transition duration-150"
-              >
-                <option value={item.workflowStateId || ""} disabled>
-                  {currentStateObj ? currentStateObj.name : "Select status"}
-                </option>
-                {allowedTargetStates.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    Move to {s.name}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <span className="text-sm font-medium text-ink">
-                {currentStateObj ? currentStateObj.name : "Unknown"}
-              </span>
-            )}
-          </div>
-
-          {/* PRIORITY ROW */}
-          <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-xs font-sans font-medium text-ink-secondary">Priority</span>
-            <select
-              value={item.priority || "MEDIUM"}
-              disabled={isSavingPriority || isViewer}
-              onChange={(e) =>
-                handlePriorityChange(e.target.value as WorkItemPriority)
-              }
-              className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-sans transition duration-150"
+    <aside
+      aria-label={item.title}
+      className={`item-view fixed inset-0 z-30 flex flex-col bg-page md:left-[232px] lg:static lg:border-l lg:border-line ${
+        isWide ? "lg:min-w-0 lg:flex-1" : "lg:w-[440px] lg:shrink-0 xl:w-[480px]"
+      }`}
+    >
+      <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line pl-5 pr-2 md:h-14">
+        <TypeMark type={item.type} className="text-[13px]" />
+        <ItemKey itemKey={item.key} className="text-[13px]" />
+        <div className="ml-auto flex items-center">
+          {canEdit && (
+            <Menu
+              label="More actions"
+              align="end"
+              trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
+              className={BUTTON_ICON}
             >
-              {PRIORITY_OPTIONS.map((p) => (
-                <option key={p.value} value={p.value}>
-                  {p.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* TYPE ROW */}
-          <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-xs font-sans font-medium text-ink-secondary">Type</span>
-            <TypeMark type={item.type} className="text-sm" />
-          </div>
-
-          {/* STORY POINTS ROW (EDITABLE) */}
-          <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-xs font-sans font-medium text-ink-secondary">Story points</span>
-            <input
-              type="number"
-              min={0}
-              step={1}
-              value={storyPointsStr}
-              placeholder="Unestimated"
-              disabled={isSavingStoryPoints || isViewer}
-              onChange={(e) => setStoryPointsStr(e.target.value)}
-              onBlur={handleSaveStoryPoints}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleSaveStoryPoints();
-              }}
-              className="w-24 rounded-lg border border-line bg-surface px-2.5 py-1 text-right text-xs text-ink placeholder:text-ink-muted outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-mono transition duration-150"
-            />
-          </div>
-
-          {/* ASSIGNEE ROW */}
-          <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-            <span className="text-xs font-sans font-medium text-ink-secondary">Assignee</span>
-            <div className="flex items-center gap-2">
-            {item.assigneeUserId &&
-              (() => {
-                const assignee = members.find(
-                  (m) => m.userId === item.assigneeUserId,
-                );
-                return assignee ? (
-                  <Avatar
-                    name={assignee.user?.displayName || assignee.user?.email}
-                    tone={assignee.userId}
-                  />
-                ) : null;
-              })()}
-            <select
-              value={item.assigneeUserId || ""}
-              disabled={isSavingAssignee || isViewer}
-              onChange={(e) =>
-                handleAssigneeChange(e.target.value ? e.target.value : null)
-              }
-              className="max-w-[180px] truncate rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-sans transition duration-150"
-            >
-              <option value="">Unassigned</option>
-              {members.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.user?.displayName || m.user?.email || m.userId}
-                </option>
-              ))}
-              {item.assigneeUserId &&
-                !members.some((m) => m.userId === item.assigneeUserId) && (
-                  <option value={item.assigneeUserId} disabled>
-                    Unknown member
-                  </option>
-                )}
-            </select>
-            </div>
-          </div>
-
-          {/* TEAM ROW */}
-          <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-sans font-medium text-ink-secondary">Team</span>
-              {teams.length === 0 ? (
-                !isCreatingTeam ? (
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-ink-muted font-sans">No teams yet</span>
-                    {canCreateTeam && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setNewTeamName("");
-                          setTeamError(null);
-                          setIsCreatingTeam(true);
-                        }}
-                        className="text-xs font-sans font-bold text-ink hover:underline transition"
-                      >
-                        + Create team
-                      </button>
-                    )}
-                  </div>
-                ) : null
-              ) : (
-                <div className="flex items-center gap-1.5">
-                  <select
-                    value={item.teamId || ""}
-                    disabled={isSavingTeam || isViewer}
-                    onChange={(e) =>
-                      handleTeamChange(e.target.value ? e.target.value : null)
-                    }
-                    className="max-w-[150px] truncate rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-sans transition duration-150"
-                  >
-                    <option value="">No team</option>
-                    {teams.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.name}
-                      </option>
-                    ))}
-                    {item.teamId &&
-                      !teams.some((t) => t.id === item.teamId) && (
-                        <option value={item.teamId} disabled>
-                          Unknown team
-                        </option>
-                      )}
-                  </select>
-
-                  {canCreateTeam && !isCreatingTeam && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setNewTeamName("");
-                        setTeamError(null);
-                        setIsCreatingTeam(true);
-                      }}
-                      className="flex h-6 w-6 items-center justify-center rounded-md border border-line bg-card text-xs font-bold text-ink hover:bg-hover transition shadow-2xs"
-                      title="Create new team"
-                    >
-                      +
-                    </button>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* INLINE TEAM CREATION FORM */}
-            {isCreatingTeam && (
-              <div className="mt-1 space-y-2 rounded-xl border border-line bg-surface p-3 shadow-xs">
-                <input
-                  type="text"
-                  value={newTeamName}
-                  onChange={(e) => setNewTeamName(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      void handleCreateTeamSubmit();
-                    } else if (e.key === "Escape") {
-                      setIsCreatingTeam(false);
-                      setTeamError(null);
-                    }
-                  }}
-                  placeholder="Team name…"
-                  disabled={isSubmittingTeam}
-                  autoFocus
-                  className="w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none focus:border-focus disabled:opacity-60 font-sans"
-                />
-                {teamError && (
-                  <p className="text-xs font-medium text-rose-700 font-sans">{teamError}</p>
-                )}
-                <div className="flex items-center justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsCreatingTeam(false);
-                      setTeamError(null);
-                    }}
-                    disabled={isSubmittingTeam}
-                    className="rounded-lg border border-line px-2.5 py-0.5 text-xs font-semibold text-ink-muted hover:text-ink disabled:opacity-50 transition"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => void handleCreateTeamSubmit()}
-                    disabled={isSubmittingTeam || !newTeamName.trim()}
-                    className="rounded-lg bg-accent px-3 py-0.5 text-xs font-bold text-accent-fg hover:bg-accent-hover disabled:opacity-40 transition"
-                  >
-                    {isSubmittingTeam ? "Creating…" : "Create"}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* PARENT ROW */}
-          {itemType === "EPIC" ? (
-            <div className="flex items-center justify-between py-1.5 border-b border-line-soft last:border-b-0">
-              <span className="text-xs font-sans font-medium text-ink-secondary">Parent</span>
-              <span className="text-xs text-ink-muted italic font-mono">
-                None (EPIC cannot have parent)
-              </span>
-            </div>
-          ) : itemType === "FEATURE" ? (
-            <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-sans font-medium text-ink-secondary">Parent epic</span>
-                <select
-                  value={item.parentId || ""}
-                  disabled={isSavingParent || isViewer || candidateParents.length === 0}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      void handleParentChange(e.target.value);
-                    }
-                  }}
-                  className="max-w-[180px] truncate rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-mono transition duration-150"
-                >
-                  {!item.parentId && (
-                    <option value="" disabled>
-                      Select parent Epic...
-                    </option>
-                  )}
-                  {candidateParents.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      [{p.type || "EPIC"}] {p.title}
-                    </option>
-                  ))}
-                  {item.parentId &&
-                    !candidateParents.some((p) => p.id === item.parentId) && (
-                      <option value={item.parentId} disabled>
-                        {parentItem
-                          ? `[${parentItem.type || "EPIC"}] ${parentItem.title}`
-                          : "Unknown parent"}
-                      </option>
-                    )}
-                </select>
-              </div>
-              {candidateParents.length === 0 && !item.parentId && (
-                <p className="text-xs text-amber-700 font-sans">
-                  No Epics available in this project.
-                </p>
-              )}
-              {parentItem && onSelectItem && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => onSelectItem(parentItem)}
-                    className="text-xs font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
-                    title={`Jump to parent: ${parentItem.title}`}
-                  >
-                    <span>&uarr; Jump to parent</span>
-                    <span className="max-w-[120px] truncate text-ink-muted">
-                      ({parentItem.title})
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="flex flex-col py-1.5 gap-1.5 border-b border-line-soft last:border-b-0">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-sans font-medium text-ink-secondary">Parent</span>
-                <select
-                  value={item.parentId || ""}
-                  disabled={isSavingParent || isViewer}
-                  onChange={(e) =>
-                    void handleParentChange(
-                      e.target.value ? e.target.value : null,
-                    )
-                  }
-                  className="max-w-[180px] truncate rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink font-medium outline-none focus:border-focus focus:bg-input disabled:opacity-60 font-mono transition duration-150"
-                >
-                  <option value="">Not linked</option>
-                  {candidateParents.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      [{p.type || "ITEM"}] {p.title}
-                    </option>
-                  ))}
-                  {item.parentId &&
-                    !candidateParents.some((p) => p.id === item.parentId) && (
-                      <option value={item.parentId} disabled>
-                        {parentItem
-                          ? `[${parentItem.type || "ITEM"}] ${parentItem.title}`
-                          : "Unknown parent"}
-                      </option>
-                    )}
-                </select>
-              </div>
-              {parentItem && onSelectItem && (
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => onSelectItem(parentItem)}
-                    className="text-xs font-sans text-ink font-bold hover:underline transition flex items-center gap-1.5"
-                    title={`Jump to parent: ${parentItem.title}`}
-                  >
-                    <span>&uarr; Jump to parent</span>
-                    <span className="max-w-[120px] truncate text-ink-muted">
-                      ({parentItem.title})
-                    </span>
-                  </button>
-                </div>
-              )}
-            </div>
+              <MenuItem icon={Trash2} tone="danger" onSelect={() => onDeleteRequest(item)}>
+                Delete…
+              </MenuItem>
+            </Menu>
           )}
-        </div>
-
-        {/* CHILDREN SECTION */}
-        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-3">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-sans font-semibold text-ink-muted ">
-              Children ({directChildren.length})
-            </span>
-          </div>
-
-          {directChildren.length === 0 ? (
-            <p className="text-xs text-ink-muted font-sans">No child items linked.</p>
-          ) : (
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
-              {directChildren.map((child) => {
-                const childState = workflowDetails?.states.find(
-                  (s) => s.id === child.workflowStateId,
-                );
-                return (
-                  <div
-                    key={child.id}
-                    onClick={() => onSelectItem && onSelectItem(child)}
-                    className={`group flex items-center justify-between rounded-xl border border-line bg-surface p-2.5 transition duration-150 shadow-xs ${
-                      onSelectItem
-                        ? "cursor-pointer hover:border-line-strong hover:bg-card "
-                        : ""
-                    }`}
-                    title={
-                      onSelectItem
-                        ? `Click to inspect ${child.title}`
-                        : undefined
-                    }
-                  >
-                    <div className="flex items-center gap-2 min-w-0 flex-1">
-                      <TypeMark type={child.type} className="[&>span]:sr-only" />
-                      <span className="truncate text-xs font-semibold text-ink transition font-sans">
-                        {child.title}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                      {childState && (
-                        <span className="text-xs text-ink-muted">
-                          {childState.name}
-                        </span>
-                      )}
-                      {onSelectItem && (
-                        <ArrowRight
-                          className="h-3.5 w-3.5 text-ink-muted group-hover:text-ink"
-                          aria-hidden="true"
-                        />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        {/* COMMENTS & ACTIVITY */}
-        <div className="rounded-2xl border border-line bg-card p-4 shadow-xs space-y-4">
-          <div className="flex items-center gap-4 border-b border-line-soft pb-2">
-            <button
-              type="button"
-              onClick={() => setActiveTab("DETAILS")}
-              className={`text-xs font-sans font-bold ${
-                activeTab === "DETAILS" ? "text-ink " : "text-ink-muted "
-              }`}
-            >
-              Activity and comments
-            </button>
-          </div>
-
-          <div className="space-y-4 font-sans">
-            {/* COMMENTS SECTION */}
-            <div>
-              <span className="block text-xs font-sans font-bold text-ink-muted mb-2">
-                Comments ({comments.length})
-              </span>
-
-              {isLoadingComments ? (
-                <p className="text-xs text-ink-muted">Loading comments…</p>
-              ) : comments.length === 0 ? (
-                <p className="text-xs text-ink-muted">No comments yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {comments.map((c) => (
-                    <div
-                      key={c.id}
-                      className="rounded-xl border border-line bg-surface p-3 font-sans shadow-xs"
-                    >
-                      <div className="mb-1 flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 truncate text-xs font-semibold text-ink">
-                          {personLabel({
-                            person: c.author,
-                            userId: c.authorUserId,
-                            currentUserId,
-                          })}
-                        </span>
-                        <span className="shrink-0 font-mono text-xs text-ink-muted">
-                          {formatWhen(c.createdAt)}
-                        </span>
-                      </div>
-                      <p className="whitespace-pre-wrap break-words text-xs text-ink leading-relaxed">
-                        {c.content}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* ADD COMMENT FORM */}
-              <form onSubmit={handleAddComment} className="mt-3 space-y-2">
-                <input
-                  type="text"
-                  value={newCommentContent}
-                  onChange={(e) => setNewCommentContent(e.target.value)}
-                  placeholder="Write a comment…"
-                  disabled={isAddingComment || isViewer}
-                  className="w-full rounded-xl border border-line bg-surface px-3 py-2 font-sans text-xs text-ink placeholder:text-ink-muted outline-none transition duration-150 focus:border-focus focus:bg-input focus:ring-1 focus:ring-focus/10 disabled:opacity-60"
-                />
-                <div className="flex justify-end">
-                  <button
-                    type="submit"
-                    disabled={isAddingComment || !newCommentContent.trim() || isViewer}
-                    className="rounded-lg bg-accent px-4 py-1.5 text-xs font-bold text-accent-fg shadow-xs hover:bg-accent-hover disabled:opacity-40 transition duration-150"
-                  >
-                    {isAddingComment ? "Posting…" : "Comment"}
-                  </button>
-                </div>
-              </form>
-            </div>
-
-            {/* HISTORY LOG SECTION */}
-            <div className="border-t border-line-soft pt-3">
-              <span className="block text-xs font-sans font-bold text-ink-muted mb-2">
-                History ({history.length})
-              </span>
-
-              {isLoadingHistory ? (
-                <p className="text-xs text-ink-muted">Loading history…</p>
-              ) : history.length === 0 ? (
-                <p className="text-xs text-ink-muted">No history recorded.</p>
-              ) : (
-                <div className="space-y-1.5 max-h-36 overflow-y-auto pr-1">
-                  {history.map((h) => (
-                    <div
-                      key={h.id}
-                      className="flex items-baseline justify-between gap-2 text-xs text-ink-muted py-1 border-b border-line-soft last:border-b-0"
-                    >
-                      <span className="min-w-0 break-words">
-                        <span className="font-semibold text-ink">
-                          {personLabel({
-                            person: h.actor,
-                            userId: h.actorUserId,
-                            currentUserId,
-                          })}
-                        </span>{" "}
-                        {describeHistoryAction(h, {
-                          currentUserId,
-                          states: workflowDetails?.states ?? [],
-                          members,
-                        })}
-                      </span>
-                      <span className="shrink-0 font-mono text-xs">
-                        {formatWhen(h.createdAt)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* DANGER ZONE / DELETE BUTTON */}
-      {!isViewer && (
-        <div className="border-t border-line bg-card p-4">
           <button
             type="button"
-            onClick={() => onDeleteRequest(item)}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-card py-2 font-sans text-sm font-medium text-rose-600 transition duration-150 hover:border-rose-300 hover:bg-rose-50 active:bg-rose-100 dark:border-rose-400/30 dark:text-rose-400 dark:hover:bg-rose-500/10"
+            onClick={onToggleWide}
+            aria-label={isWide ? "Show beside the board" : "Show in full width"}
+            title={isWide ? "Show beside the board" : "Show in full width"}
+            className={`${BUTTON_ICON} hidden lg:inline-flex`}
           >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Delete work item
+            {isWide ? (
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            title="Close (Esc)"
+            className={BUTTON_ICON}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
-      )}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-4">
+        <div className="mx-auto max-w-[1040px]">
+          <h2>
+            <GrowingText
+              aria-label="Title"
+              value={title}
+              maxLength={255}
+              disabled={!canEdit}
+              onChange={(event) => setTitle(event.target.value)}
+              onBlur={() => void saveTitle()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  event.currentTarget.blur();
+                }
+              }}
+              className="field-quiet -mx-2 px-2 py-1 font-display text-[22px] leading-tight"
+            />
+          </h2>
+
+          {error && (
+            <p role="alert" className={`${ALERT} mt-3`}>
+              {error}
+            </p>
+          )}
+
+          <div className="mb-6 mt-4">
+            <StateTrack
+              states={states}
+              currentId={item.workflowStateId}
+              targets={canEdit ? nextStates(item, workflow) : []}
+              onMove={(target) => void onMove(item, target).then(setError)}
+            />
+          </div>
+
+          <div className="item-columns">
+            <div className="item-properties mb-7">
+              <ItemProperties
+                workspaceId={workspace.id}
+                item={item}
+                allItems={allItems}
+                canEdit={canEdit}
+                canCreateTeam={role === "OWNER" || role === "ADMIN"}
+                onSave={save}
+                onOpenItem={onSelectItem}
+              />
+            </div>
+
+            <div className="min-w-0 space-y-8">
+              {(canEdit || description) && (
+                <GrowingText
+                  aria-label="Description"
+                  placeholder="Add a description"
+                  value={description}
+                  disabled={!canEdit}
+                  onChange={(event) => setDescription(event.target.value)}
+                  onBlur={() => void saveDescription()}
+                  className="field-quiet -mx-2 min-h-10 px-2 py-1.5 leading-relaxed"
+                />
+              )}
+
+              <Section title="Decisions and code">
+                <ItemThreadCard workspaceId={workspace.id} workItemId={item.id} />
+              </Section>
+
+              {(canHaveChildren || children.length > 0) && (
+                <Section
+                  title="Items in this"
+                  note={children.length > 0 ? `${doneCount} of ${children.length} done` : ""}
+                  action={
+                    canEdit && (
+                      <button
+                        type="button"
+                        onClick={() => onAddChild(item)}
+                        aria-label="Add an item in this"
+                        title="Add an item in this"
+                        className={BUTTON_ICON}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )
+                  }
+                >
+                  {children.length === 0 ? (
+                    <p className="text-ink-muted">Nothing in it yet.</p>
+                  ) : (
+                    <ul className="-mx-2">
+                      {children.map((child) => {
+                        const state = states.find(({ id }) => id === child.workflowStateId);
+                        return (
+                          <li key={child.id}>
+                            <button
+                              type="button"
+                              onClick={() => onSelectItem(child)}
+                              className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-hover md:min-h-9"
+                            >
+                              {state && <StateMark state={state} states={states} />}
+                              <span className="min-w-0 flex-1 break-words">{child.title}</span>
+                              <span className="shrink-0 text-[13px] text-ink-muted">
+                                {state?.name}
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </Section>
+              )}
+
+              <Section title="Activity">
+                <ItemActivity
+                  workspaceId={workspace.id}
+                  item={item}
+                  states={states}
+                  currentUserId={workspace.membership?.userId}
+                  canEdit={canEdit}
+                />
+              </Section>
+            </div>
+          </div>
+        </div>
+      </div>
     </aside>
   );
 };
+
+const Section: React.FC<{
+  title: string;
+  note?: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}> = ({ title, note, action, children }) => (
+  <section>
+    <div className="mb-3 flex min-h-8 items-center gap-3 border-b border-line pb-1">
+      <h3 className="font-semibold">{title}</h3>
+      {note && <span className="text-[13px] text-ink-muted">{note}</span>}
+      <span className="-mr-2 ml-auto">{action}</span>
+    </div>
+    {children}
+  </section>
+);

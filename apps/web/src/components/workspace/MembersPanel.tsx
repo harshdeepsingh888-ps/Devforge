@@ -1,8 +1,13 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X } from "lucide-react";
 
 import { api } from "../../api/api";
-import { roleLabel } from "../../services/labels";
+import { roleLabel, sentenceCase } from "../../services/labels";
+import {
+  ALERT,
+  BUTTON_DANGER,
+  BUTTON_PRIMARY,
+  BUTTON_SECONDARY,
+} from "../ui/controls";
 import { Avatar } from "../ui/Avatar";
 import {
   buildInvitationLink,
@@ -25,27 +30,16 @@ import type {
 
 interface MembersPanelProps {
   workspace: Workspace;
-  onClose: () => void;
   /** The current user is no longer a member; the app returns to the workspace gate. */
   onLeave: () => void;
   /** The current user changed their own role; the app keeps its copy in step. */
   onOwnRoleChanged: (role: WorkspaceRole) => void;
 }
 
-const inputClass =
-  "w-full rounded-lg border border-line bg-card px-3 py-1.5 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus font-sans";
+const labelClass = "text-sm font-semibold text-ink";
 
-const labelClass =
-  "block text-xs font-sans font-semibold text-ink-muted ";
-
-const secondaryButtonClass =
-  "rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-ink transition hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40";
-
-const dangerButtonClass =
-  "rounded-lg border border-rose-200 bg-card px-2.5 py-1 text-xs font-medium text-rose-700 transition hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40";
-
-const roleBadgeClass =
-  "shrink-0 font-sans text-xs text-ink-secondary ";
+const secondaryButtonClass = `${BUTTON_SECONDARY} md:h-8 md:px-2.5`;
+const dangerButtonClass = `${BUTTON_DANGER} md:h-8 md:px-2.5`;
 
 function errorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -59,7 +53,6 @@ function errorMessage(err: unknown, fallback: string): string {
  */
 export const MembersPanel: React.FC<MembersPanelProps> = ({
   workspace,
-  onClose,
   onLeave,
   onOwnRoleChanged,
 }) => {
@@ -110,14 +103,6 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
   useEffect(() => {
     void load();
   }, [load]);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
 
   const handleRoleChange = async (member: WorkspaceMember, nextRole: WorkspaceRole) => {
     if (busyUserId || nextRole === member.role) return;
@@ -223,35 +208,9 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
   const mayLeave = !isLoading && canLeaveWorkspace(selfUserId, members);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="members-panel-title"
-      className="flex h-full flex-col bg-card text-ink font-sans"
-    >
-      {/* HEADER */}
-      <div className="flex items-start justify-between border-b border-line px-5 py-4">
-        <div className="min-w-0">
-          <div className="text-xs font-sans font-semibold text-ink-muted ">
-            {workspace.name}
-          </div>
-          <h2 id="members-panel-title" className="mt-0.5 text-sm font-semibold">
-            Members
-          </h2>
-        </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close members panel"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition duration-150 hover:bg-hover hover:text-ink active:bg-subtle"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-6 text-xs">
+      <div className="space-y-7">
         {loadError && (
-          <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-rose-700">
+          <div role="alert" className={ALERT}>
             {loadError}{" "}
             <button type="button" onClick={() => void load()} className="underline">
               Retry
@@ -265,7 +224,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
             Members · {members.length}
           </h3>
           {memberError && (
-            <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
+            <div role="alert" className={`mt-2 ${ALERT}`}>
               {memberError}
             </div>
           )}
@@ -286,15 +245,15 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                     <div className="flex min-w-0 items-center gap-3">
                       <Avatar name={name} tone={member.userId} size="md" />
                       <div className="min-w-0">
-                        <div className="truncate font-medium">
+                        <div className="truncate">
                           {name}
                           {isSelf && (
-                            <span className="ml-1.5 font-sans text-xs text-ink-muted">
+                            <span className="ml-1.5 text-[13px] font-normal text-ink-muted">
                               you
                             </span>
                           )}
                         </div>
-                        <div className="truncate text-xs text-ink-muted">{member.user.email}</div>
+                        <div className="truncate text-[13px] text-ink-muted">{member.user.email}</div>
                       </div>
                     </div>
 
@@ -311,7 +270,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                               void handleRoleChange(member, event.target.value as WorkspaceRole)
                             }
                             disabled={busyUserId !== null}
-                            className={`${inputClass} w-auto py-1 font-sans text-xs`}
+                            className="field w-auto py-1.5 text-[13px]"
                           >
                             {options.map((option) => (
                               <option key={option} value={option}>
@@ -321,7 +280,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                           </select>
                         </>
                       ) : (
-                        <span className={roleBadgeClass}>{roleLabel(member.role)}</span>
+                        <span className="shrink-0 text-[13px] text-ink-secondary">{roleLabel(member.role)}</span>
                       )}
 
                       {removable &&
@@ -371,7 +330,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
         {canManage && (
           <>
             {/* INVITE FORM */}
-            <section aria-labelledby="invite-heading" className="border-t border-line pt-4">
+            <section aria-labelledby="invite-heading" className="border-t border-line pt-5">
               <h3 id="invite-heading" className={labelClass}>
                 Invite someone
               </h3>
@@ -392,7 +351,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                     placeholder="name@company.com"
                     autoComplete="off"
                     disabled={isInviting}
-                    className={inputClass}
+                    className="field"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -404,7 +363,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                     value={inviteRole}
                     onChange={(event) => setInviteRole(event.target.value as WorkspaceRole)}
                     disabled={isInviting}
-                    className={inputClass}
+                    className="field"
                   >
                     {roleOptions.map((option) => (
                       <option key={option} value={option}>
@@ -415,13 +374,13 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                   <button
                     type="submit"
                     disabled={isInviting || !inviteEmail.trim()}
-                    className="shrink-0 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+                    className={BUTTON_PRIMARY}
                   >
                     {isInviting ? "Inviting…" : "Invite"}
                   </button>
                 </div>
                 {inviteError && (
-                  <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
+                  <div role="alert" className={ALERT}>
                     {inviteError}
                   </div>
                 )}
@@ -430,12 +389,12 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
               {created && (
                 <div
                   role="status"
-                  className="mt-3 rounded-lg border border-line bg-surface p-3 space-y-2"
+                  className="mt-3 space-y-2 rounded-md border border-line bg-card p-3"
                 >
                   <div className="font-medium">
                     Invitation for {created.invitation.email} as {roleLabel(created.invitation.role)}
                   </div>
-                  <p className="text-xs text-ink-secondary ">
+                  <p className="text-[13px] text-ink-secondary">
                     Share this link with them. It is shown once and cannot be retrieved later;
                     only the account registered with that email can use it.
                   </p>
@@ -446,7 +405,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                       value={buildInvitationLink(window.location.origin, created.token)}
                       aria-label="Invitation link"
                       onFocus={(event) => event.currentTarget.select()}
-                      className={`${inputClass} font-mono select-text`}
+                      className="field font-mono text-[13px]"
                     />
                     <button type="button" onClick={() => void handleCopyLink()} className={secondaryButtonClass}>
                       {copied ? "Copied" : "Copy"}
@@ -457,12 +416,12 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
             </section>
 
             {/* PENDING INVITATIONS */}
-            <section aria-labelledby="pending-heading" className="border-t border-line pt-4">
+            <section aria-labelledby="pending-heading" className="border-t border-line pt-5">
               <h3 id="pending-heading" className={labelClass}>
                 Pending invitations · {pending.length}
               </h3>
               {revokeError && (
-                <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
+                <div role="alert" className={`mt-2 ${ALERT}`}>
                   {revokeError}
                 </div>
               )}
@@ -474,7 +433,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                     <li key={invitation.id} className="flex items-center justify-between gap-3 py-2">
                       <div className="min-w-0">
                         <div className="truncate font-medium">{invitation.email}</div>
-                        <div className="text-xs text-ink-muted">
+                        <div className="text-[13px] text-ink-muted">
                           {roleLabel(invitation.role)} · {formatExpiry(invitation.expiresAt)}
                         </div>
                       </div>
@@ -494,15 +453,15 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
 
               {settled.length > 0 && (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-xs text-ink-secondary ">
+                  <summary className="cursor-pointer text-[13px] text-ink-secondary">
                     History · {settled.length}
                   </summary>
                   <ul className="mt-1 divide-y divide-line-soft">
                     {settled.map((invitation) => (
-                      <li key={invitation.id} className="flex items-center justify-between gap-3 py-1.5 text-xs">
+                      <li key={invitation.id} className="flex items-center justify-between gap-3 py-1.5 text-[13px]">
                         <span className="truncate">{invitation.email}</span>
-                        <span className="shrink-0 font-sans text-ink-muted">
-                          {invitation.status}
+                        <span className="shrink-0 text-ink-muted">
+                          {sentenceCase(invitation.status)}
                         </span>
                       </li>
                     ))}
@@ -515,20 +474,20 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
 
         {/* LEAVE WORKSPACE */}
         {!isLoading && selfUserId && (
-          <section aria-labelledby="leave-heading" className="border-t border-line pt-4">
+          <section aria-labelledby="leave-heading" className="border-t border-line pt-5">
             <h3 id="leave-heading" className={labelClass}>
               Leave workspace
             </h3>
             {leaveError && (
-              <div role="alert" className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-rose-700">
+              <div role="alert" className={`mt-2 ${ALERT}`}>
                 {leaveError}
               </div>
             )}
             {mayLeave ? (
               <div className="mt-2 space-y-2">
-                <p className="text-xs text-ink-secondary ">
+                <p className="text-[13px] text-ink-secondary">
                   You will lose access to {workspace.name}, its teams and your assignments
-                  there. An OWNER or ADMIN can invite you back.
+                  there. An owner or admin can invite you back.
                 </p>
                 {isConfirmingLeave ? (
                   <div className="flex items-center gap-2">
@@ -563,13 +522,12 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                 )}
               </div>
             ) : (
-              <p className="mt-2 text-xs text-ink-secondary ">
+              <p className="mt-2 text-[13px] text-ink-secondary">
                 You are the only owner. Make someone else an owner before leaving.
               </p>
             )}
           </section>
         )}
       </div>
-    </div>
   );
 };

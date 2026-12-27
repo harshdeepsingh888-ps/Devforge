@@ -138,3 +138,33 @@ export function formatWhen(iso: string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Comments and changes as one list, newest first. A "commented" entry is left
+ * out: the comment itself is in the list.
+ */
+export function mergeActivity<
+  C extends { createdAt: string },
+  H extends { createdAt: string; action: string },
+>(
+  comments: readonly C[],
+  history: readonly H[],
+): ({ kind: "comment"; comment: C } | { kind: "change"; change: H })[] {
+  const timeOf = (entry: { createdAt: string }): number =>
+    Date.parse(entry.createdAt) || 0;
+
+  return [
+    ...comments.map((comment) => ({
+      at: timeOf(comment),
+      entry: { kind: "comment" as const, comment },
+    })),
+    ...history
+      .filter(({ action }) => action !== "COMMENTED")
+      .map((change) => ({
+        at: timeOf(change),
+        entry: { kind: "change" as const, change },
+      })),
+  ]
+    .sort((a, b) => b.at - a.at)
+    .map(({ entry }) => entry);
+}

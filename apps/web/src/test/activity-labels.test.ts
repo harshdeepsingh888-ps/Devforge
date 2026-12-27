@@ -5,6 +5,7 @@ import {
   UNKNOWN_PERSON,
   describeHistoryAction,
   formatWhen,
+  mergeActivity,
   personLabel,
   type HistoryContext,
 } from "../services/activity-labels.ts";
@@ -138,4 +139,20 @@ test("@devforge/web: Activity labels — a timestamp that is not a date shows no
   assert.equal(formatWhen(""), "");
   assert.equal(formatWhen("not a date"), "");
   assert.notEqual(formatWhen("2026-12-07T14:32:00.000Z"), "");
+});
+
+test("activity: comments and changes are one list, newest first, each comment once", () => {
+  const merged = mergeActivity(
+    [{ id: "c1", createdAt: "2026-01-02T00:00:00Z" }],
+    [
+      { id: "h1", action: "CREATED", createdAt: "2026-01-01T00:00:00Z" },
+      { id: "h2", action: "COMMENTED", createdAt: "2026-01-02T00:00:00Z" },
+      { id: "h3", action: "TRANSITIONED", createdAt: "2026-01-03T00:00:00Z" },
+    ],
+  );
+
+  assert.deepEqual(
+    merged.map((entry) => (entry.kind === "comment" ? entry.comment.id : entry.change.id)),
+    ["h3", "c1", "h1"],
+  );
 });

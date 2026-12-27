@@ -514,9 +514,8 @@ export const App: React.FC = () => {
     workspaceId: string,
     projectId: string,
   ): void => {
-    // Going back is not safe to repeat, and a repeat is easy to trigger: the
-    // work stream keeps a desktop and a mobile inspector mounted at once and
-    // both listen for Escape, so one keypress closes twice. Ignore every
+    // Going back is not safe to repeat, and a repeat is easy to trigger: a
+    // held Escape key or a double click on the close button. Ignore every
     // close after the first until the address has actually changed.
     if (closingItemRef.current) {
       return;
@@ -866,8 +865,10 @@ export const App: React.FC = () => {
   return (
     <AppShell
       workspace={workspace}
+      workspaces={workspaces}
       projects={projects}
       activeProject={project}
+      onSelectWorkspace={handleSelectWorkspace}
       onSelectProject={(selected) =>
         selectProject(workspace.id, selected)
       }

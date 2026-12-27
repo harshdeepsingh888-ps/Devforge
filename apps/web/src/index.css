@@ -209,3 +209,36 @@ button:disabled {
 dialog::backdrop {
   background: var(--c-scrim);
 }
+
+/* An item reads as one column in the side panel, and as text with its
+   properties beside it wherever there is room: full width, or a tablet. */
+.item-view {
+  container-type: inline-size;
+}
+
+/* The progress bar goes first when an open item takes the room. */
+.project-header {
+  container-type: inline-size;
+}
+.project-progress {
+  display: none;
+}
+@container (min-width: 760px) {
+  .project-progress {
+    display: flex;
+  }
+  .project-progress + .project-create {
+    margin-left: 0;
+  }
+}
+
+@container (min-width: 700px) {
+  .item-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: 40px;
+  }
+  .item-properties {
+    order: 2;
+  }
+}

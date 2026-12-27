@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildApp } from "../app.js";
+import { trustedProxies } from "./trust-proxy.js";
 
 // The chain measured on the first Render deploy, with documentation addresses
 // in place of the real ones (RFC 5737). A request arrived with
@@ -18,7 +19,7 @@ async function loggedAddress(trustProxy: false | number): Promise<unknown> {
   const lines: string[] = [];
   const app = buildApp({
     serverOptions: {
-      trustProxy,
+      trustProxy: trustedProxies(trustProxy),
       logger: { level: "info", stream: { write: (line: string) => lines.push(line) } },
     },
     logClientAddress: true,

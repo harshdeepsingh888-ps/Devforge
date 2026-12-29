@@ -36,6 +36,21 @@ export class PrismaGitLinkRepository implements GitLinkRepository {
     }
   }
 
+  async linkCommitsToWorkItems(links: CommitWorkItemLink[]): Promise<number> {
+    // One array per column, for the same reason as in the commit repository.
+    return this.prisma.$executeRaw`
+      INSERT INTO "CommitWorkItemLink" (
+        "commitId", "workItemId", "workspaceId", "createdAt"
+      )
+      SELECT links.*, now() AT TIME ZONE 'UTC'
+      FROM unnest(
+        ${links.map((link) => link.commitId)}::text[],
+        ${links.map((link) => link.workItemId)}::text[],
+        ${links.map((link) => link.workspaceId)}::text[]
+      ) AS links
+      ON CONFLICT ("commitId", "workItemId") DO NOTHING`;
+  }
+
   async linkCommitToAdr(
     commitId: string,
     adrId: string,

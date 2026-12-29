@@ -127,6 +127,7 @@ export const getCommitTraceSchema = {
                 type: "object",
                 properties: {
                   id: { type: "string" },
+                  key: { type: "string" },
                   title: { type: "string" },
                   type: { type: "string" },
                   priority: { type: "string" },
@@ -144,6 +145,32 @@ export const getCommitTraceSchema = {
                 },
               },
             },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const getRepositoryWebhookSchema = {
+  params: {
+    type: "object",
+    additionalProperties: false,
+    required: ["workspaceId", "repoId"],
+    properties: {
+      workspaceId: { type: "string" },
+      repoId: { type: "string" },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: {
+            path: { type: "string" },
+            secret: { type: "string" },
           },
         },
       },

@@ -75,6 +75,33 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     return item ? toWorkItemDomain(item) : null;
   }
 
+  async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
+    if (keys.length === 0) return [];
+
+    const wanted = new Set(keys);
+    const parts = keys.map((key) => {
+      const dash = key.lastIndexOf("-");
+      return { projectKey: key.slice(0, dash), number: Number(key.slice(dash + 1)) };
+    });
+
+    // Every project and number that was named, in one query. That can also match
+    // pairs nobody named (CR-1 and DEV-2 also find CR-2), which are dropped here.
+    const items = await this.database.workItem.findMany({
+      where: {
+        workspaceId,
+        number: { in: [...new Set(parts.map((part) => part.number))] },
+        project: {
+          key: { in: [...new Set(parts.map((part) => part.projectKey))] },
+        },
+      },
+      include: WITH_PROJECT_KEY,
+    });
+
+    return items
+      .map((item) => toWorkItemDomain(item))
+      .filter((item) => wanted.has(item.key));
+  }
+
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | undefined,

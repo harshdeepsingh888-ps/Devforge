@@ -30,7 +30,7 @@ Everything in this list is in the web app and covered by tests.
 - **Projects.** Create, archive, restore and delete projects inside a workspace.
 - **Work items.** Epics, features, tasks and bugs, with the hierarchy enforced
   (a feature needs an epic, a task a feature). Priority, story points, assignee,
-  team and parent. A board you can drag cards on and a list, both with search
+  team and parent, and a short key such as `CR-42`. A board you can drag cards on and a list, both with search
   and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,
   Done by default) along allowed transitions.
@@ -60,12 +60,14 @@ Everything in this list is in the web app and covered by tests.
 ## What is added only through the API
 
 These parts have routes, validation, tests and storage, but **no screens to add or
-edit them yet**, and they only record what you send them; nothing connects to a
-real Git host or CI system.
+edit them yet**. GitHub can report pushes by itself once a webhook is set up; the
+rest is only what you send.
 
 - **Technical specs.** Specs with a status lifecycle, linked to work items and to
   architecture decisions. (Decisions themselves have their own screen.)
-- **Repositories and commits.** Commit records linked to ADRs and work items.
+- **Repositories and commits.** Commits linked to decisions and work items. With a
+  [GitHub webhook](docs/DEPLOY.md), a push records its commits and links them to the
+  items their messages name, such as `fix the coupon (CR-42)`.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
   environment. The app shows them on work items and on the Delivery screen, which
   lists what reached production, how often, and how long each commit took. That is

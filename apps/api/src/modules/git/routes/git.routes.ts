@@ -5,26 +5,37 @@ import {
 } from "../../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../../workspaces/services/workspace.service.js";
 import { handleGitError } from "../git.error-mapper.js";
+import { RepositoryNotFoundError } from "../git.errors.js";
 import {
   createRepositorySchema,
   getCommitTraceSchema,
+  getRepositoryWebhookSchema,
   ingestCommitSchema,
   linkCommitToAdrSchema,
   linkCommitToWorkItemSchema,
 } from "../git.schemas.js";
 import type { GitProvider } from "../git.types.js";
 import type { GitService } from "../services/git.service.js";
+import { deriveWebhookSecret } from "../webhooks/github-signature.js";
 
 export interface GitRoutesOptions {
   workspaceService: WorkspaceService;
   gitService: GitService;
+  /** Unset when the server has no webhooks; then there is nothing to show. */
+  webhookMasterSecret?: string | undefined;
+  /**
+   * Demo accounts belong to anonymous visitors, so they do not get a secret that
+   * lets them send large amounts of data.
+   */
+  isDemoUser?: ((userId: string) => Promise<boolean>) | undefined;
 }
 
 export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
   app,
   options,
 ) => {
-  const { workspaceService, gitService } = options;
+  const { workspaceService, gitService, webhookMasterSecret, isDemoUser } =
+    options;
 
   const requireWorkspaceMember = createWorkspaceTenantGuard(workspaceService);
   app.addHook("preHandler", requireWorkspaceMember);
@@ -61,6 +72,48 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
       }
     },
   );
+
+  // What to enter in the repository's webhook settings on GitHub. Whoever holds
+  // the secret can report commits, so it is for ADMIN and OWNER.
+  if (webhookMasterSecret) {
+    app.get<{
+      Params: { workspaceId: string; repoId: string };
+    }>(
+      "/repositories/:repoId/webhook",
+      {
+        schema: getRepositoryWebhookSchema,
+        preHandler: [requireWorkspaceRole("ADMIN")],
+      },
+      async (request, reply) => {
+        const { workspaceId, repoId } = request.params;
+        if (await isDemoUser?.(request.auth!.userId)) {
+          return reply.code(403).send({
+            message: "Connecting a repository is not available in the demo.",
+            error: "Forbidden",
+            statusCode: 403,
+          });
+        }
+
+        const repository = await gitService.findRepositoryById(
+          workspaceId,
+          repoId,
+        );
+        if (!repository) {
+          return handleGitError(new RepositoryNotFoundError(), reply);
+        }
+
+        return reply
+          .code(200)
+          .header("cache-control", "no-store")
+          .send({
+            data: {
+              path: `/api/webhooks/github/${repository.id}`,
+              secret: deriveWebhookSecret(webhookMasterSecret, repository.id),
+            },
+          });
+      },
+    );
+  }
 
   // 2. Ingest Commit
   app.post<{

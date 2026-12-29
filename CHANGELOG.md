@@ -5,6 +5,17 @@ numbered releases: every change goes live from `main`, so entries are grouped by
 date. Smaller changes are in the
 [merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
 
+## 29 December 2026
+
+### Added
+
+- Work items have a short key, such as `CR-42`, that you can say, search for and put
+  in a commit message. ([#50](https://github.com/harshdeepsingh888-ps/Devforge/pull/50))
+- GitHub can report pushes through a webhook. Commits are linked to the items their
+  messages name. Setting it up goes through the API for now, see
+  [the deployment guide](docs/DEPLOY.md).
+  ([#52](https://github.com/harshdeepsingh888-ps/Devforge/pull/52))
+
 ## 27 December 2026
 
 ### Added

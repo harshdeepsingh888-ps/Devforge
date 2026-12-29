@@ -32,6 +32,23 @@ export class InMemoryGitLinkRepository implements GitLinkRepository {
     return { ...link };
   }
 
+  async linkCommitsToWorkItems(links: CommitWorkItemLink[]): Promise<number> {
+    let created = 0;
+    for (const link of links) {
+      try {
+        await this.linkCommitToWorkItem(
+          link.commitId,
+          link.workItemId,
+          link.workspaceId,
+        );
+        created += 1;
+      } catch (error) {
+        if (!(error instanceof DuplicateCommitLinkError)) throw error;
+      }
+    }
+    return created;
+  }
+
   async linkCommitToAdr(
     commitId: string,
     adrId: string,

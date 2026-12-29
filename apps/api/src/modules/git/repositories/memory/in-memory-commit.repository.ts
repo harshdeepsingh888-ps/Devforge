@@ -9,6 +9,21 @@ export class InMemoryCommitRepository implements CommitRepository {
     return { ...commit };
   }
 
+  async createMissing(
+    repositoryId: string,
+    commits: Commit[],
+  ): Promise<Commit[]> {
+    const stored = new Map<string, Commit>();
+    for (const commit of commits) {
+      stored.set(
+        commit.externalId,
+        (await this.findByExternalId(repositoryId, commit.externalId)) ??
+          (await this.create(commit)),
+      );
+    }
+    return [...stored.values()];
+  }
+
   async findByExternalId(
     repositoryId: string,
     sha: string,

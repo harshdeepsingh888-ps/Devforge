@@ -23,6 +23,51 @@ export class PrismaCommitRepository implements CommitRepository {
     return this.mapToDomain(created);
   }
 
+  async createMissing(
+    repositoryId: string,
+    commits: Commit[],
+  ): Promise<Commit[]> {
+    const column = (field: keyof Commit) =>
+      commits.map((commit) => commit[field]);
+
+    // One array per column. createMany sends every value on its own, which took
+    // seconds for a big push, and GitHub hangs up after ten. The times are written
+    // out because the columns' own default is in the session's time zone, not UTC.
+    await this.prisma.$executeRaw`
+      INSERT INTO "Commit" (
+        "id", "workspaceId", "repositoryId", "externalId", "message",
+        "authorName", "authorEmail", "committedAt", "url",
+        "createdAt", "updatedAt"
+      )
+      SELECT
+        "id", "workspaceId", ${repositoryId}, "externalId", "message",
+        "authorName", "authorEmail", "committedAt", "url",
+        now() AT TIME ZONE 'UTC', now() AT TIME ZONE 'UTC'
+      FROM unnest(
+        ${column("id")}::text[],
+        ${column("workspaceId")}::text[],
+        ${column("externalId")}::text[],
+        ${column("message")}::text[],
+        ${column("authorName")}::text[],
+        ${column("authorEmail")}::text[],
+        ${commits.map((commit) => new Date(commit.committedAt).toISOString())}::timestamp[],
+        ${column("url")}::text[]
+      ) AS pushed (
+        "id", "workspaceId", "externalId", "message",
+        "authorName", "authorEmail", "committedAt", "url"
+      )
+      ON CONFLICT ("repositoryId", "externalId") DO NOTHING`;
+
+    const stored = await this.prisma.commit.findMany({
+      where: {
+        repositoryId,
+        externalId: { in: commits.map((commit) => commit.externalId) },
+      },
+    });
+
+    return stored.map((commit) => this.mapToDomain(commit));
+  }
+
   async findByExternalId(
     repositoryId: string,
     sha: string,

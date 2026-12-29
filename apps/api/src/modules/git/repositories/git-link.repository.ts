@@ -6,6 +6,8 @@ export interface GitLinkRepository {
     workItemId: string,
     workspaceId: string,
   ): Promise<CommitWorkItemLink>;
+  /** Links that exist already are skipped. Returns how many were new. */
+  linkCommitsToWorkItems(links: CommitWorkItemLink[]): Promise<number>;
   linkCommitToAdr(
     commitId: string,
     adrId: string,

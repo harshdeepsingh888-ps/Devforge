@@ -51,7 +51,7 @@ const navLink = "rounded-md px-3 py-2 text-ink-secondary hover:text-ink";
 const heading =
   "font-display text-[clamp(28px,3.4vw,44px)] leading-[1.08] [text-wrap:balance]";
 
-type Status = "In the app" | "View only" | "Not yet";
+type Status = "In the app" | "View only" | "API only" | "Not yet";
 
 const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   {
@@ -85,8 +85,13 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
     status: "In the app",
   },
   {
-    name: "GitHub and CI sync",
-    text: "Nothing is imported on its own today.",
+    name: "Commits from GitHub",
+    text: "A push links its commits to the items they name, such as CR-42. The setup has no screen yet.",
+    status: "API only",
+  },
+  {
+    name: "Builds and deployments from CI",
+    text: "Nothing reports them on its own today.",
     status: "Not yet",
   },
 ];
@@ -94,6 +99,7 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
 const STATUS_LOOK: Record<Status, string> = {
   "In the app": "text-accent",
   "View only": "text-ink",
+  "API only": "text-ink",
   "Not yet": "text-ink-muted",
 };
 

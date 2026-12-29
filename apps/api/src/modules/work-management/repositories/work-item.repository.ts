@@ -8,6 +8,9 @@ export interface WorkItemRepository {
     workItemId: string,
   ): Promise<WorkItem | null>;
 
+  /** The items with these keys ("CR-42"); keys that match nothing are skipped. */
+  findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]>;
+
   findByWorkspace(
     workspaceId: string,
     projectId?: string | undefined,

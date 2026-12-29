@@ -17,6 +17,11 @@ export class InMemoryRepositoryRepository implements RepositoryRepository {
     return { ...repo };
   }
 
+  async findByIdInAnyWorkspace(id: string): Promise<Repository | null> {
+    const repo = this.repositories.get(id);
+    return repo ? { ...repo } : null;
+  }
+
   async findByWorkspace(workspaceId: string): Promise<Repository[]> {
     return Array.from(this.repositories.values())
       .filter((r) => r.workspaceId === workspaceId)

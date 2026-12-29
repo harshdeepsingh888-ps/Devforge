@@ -31,6 +31,12 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
     return found ? this.mapToDomain(found) : null;
   }
 
+  async findByIdInAnyWorkspace(id: string): Promise<Repository | null> {
+    const found = await this.prisma.repository.findUnique({ where: { id } });
+
+    return found ? this.mapToDomain(found) : null;
+  }
+
   async findByWorkspace(workspaceId: string): Promise<Repository[]> {
     const repositories = await this.prisma.repository.findMany({
       where: { workspaceId },

@@ -1,8 +1,17 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { Brand } from "../components/Brand";
+
 import { api } from "../api/api";
+import { Gate } from "../components/Gate";
+import { NameForm, OpenList } from "../components/NameForm";
+import {
+  ALERT,
+  BUTTON_PRIMARY,
+  BUTTON_QUIET,
+  BUTTON_SECONDARY,
+  FIELD_LABEL,
+} from "../components/ui/controls";
 import { extractInvitationToken } from "../services/invitations";
+import { roleLabel } from "../services/labels";
 import type { InvitationPreview, Workspace } from "../types/api.types";
 
 interface WorkspaceGateProps {
@@ -12,6 +21,7 @@ interface WorkspaceGateProps {
   onSelectWorkspace: (workspace: Workspace) => void;
   onWorkspaceCreated: (workspace: Workspace) => void;
   onWorkspaceJoined: (workspace: Workspace) => void;
+  onLogout: () => void | Promise<void>;
 }
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -83,67 +93,55 @@ const JoinByInvitation: React.FC<{
   };
 
   return (
-    <div className="border-t border-line pt-6">
-      <h2 className="text-xs font-semibold text-ink font-sans">
-        Join by invitation
-      </h2>
-
-      <form onSubmit={handleLookup} className="mt-3 flex gap-2">
-        <label htmlFor="invitation-token" className="sr-only">
-          Invitation link or token
+    <div>
+      <form onSubmit={handleLookup}>
+        <label htmlFor="invitation-token" className={FIELD_LABEL}>
+          Join with an invitation
         </label>
-        <input
-          id="invitation-token"
-          type="text"
-          value={input}
-          onChange={(event) => {
-            setInput(event.target.value);
-            if (error) setError(null);
-          }}
-          placeholder="Paste an invitation link"
-          autoComplete="off"
-          spellCheck={false}
-          disabled={isLookingUp || isAccepting}
-          className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-mono select-text"
-        />
-        <button
-          type="submit"
-          disabled={isLookingUp || isAccepting || !input.trim()}
-          className="shrink-0 rounded-full border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:border-line-strong hover:bg-hover disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          {isLookingUp ? "Checking…" : "Check"}
-        </button>
+        <div className="flex gap-2">
+          <input
+            id="invitation-token"
+            type="text"
+            value={input}
+            onChange={(event) => {
+              setInput(event.target.value);
+              if (error) setError(null);
+            }}
+            placeholder="Paste the link"
+            autoComplete="off"
+            spellCheck={false}
+            disabled={isLookingUp || isAccepting}
+            className="field"
+          />
+          <button
+            type="submit"
+            disabled={isLookingUp || isAccepting || !input.trim()}
+            className={`${BUTTON_SECONDARY} md:h-auto`}
+          >
+            {isLookingUp ? "Checking…" : "Check"}
+          </button>
+        </div>
       </form>
 
       {error && (
-        <div
-          role="alert"
-          className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-sans"
-        >
+        <p role="alert" className={`${ALERT} mt-3`}>
           {error}
-        </div>
+        </p>
       )}
 
       {preview && (
-        <div
-          role="status"
-          className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3 shadow-xs"
-        >
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-ink">
-              {preview.workspace.name}
-            </div>
-            <div className="text-xs text-ink-muted">
-              Join as {preview.role} · invitation for {preview.email}
-            </div>
-          </div>
+        <div role="status" className="mt-4 border-l-2 border-accent pl-4">
+          <p className="font-display text-lg">{preview.workspace.name}</p>
+          <p className="text-ink-secondary">
+            {roleLabel(preview.role)}, invited as {preview.email}
+          </p>
           <button
             type="button"
             onClick={() => void handleAccept()}
             disabled={isAccepting}
-            className="shrink-0 rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${BUTTON_PRIMARY} mt-3`}
           >
-            {isAccepting ? "Joining…" : "Accept"}
+            {isAccepting ? "Joining…" : "Join workspace"}
           </button>
         </div>
       )}
@@ -157,181 +155,47 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
   onSelectWorkspace,
   onWorkspaceCreated,
   onWorkspaceJoined,
+  onLogout,
 }) => {
-  const [name, setName] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const isEmpty = workspaces.length === 0;
 
-  const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>,
-  ) => {
-    event.preventDefault();
-
-    const workspaceName = name.trim();
-    if (!workspaceName || isSubmitting) return;
-
-    setIsSubmitting(true);
-    setError(null);
-
-    try {
-      const workspace = await api.createWorkspace(workspaceName);
-      setName("");
-      onWorkspaceCreated(workspace);
-    } catch (err) {
-      console.error("Failed to create workspace:", err);
-      setError(
-        err instanceof Error ? err.message : "Failed to create workspace.",
-      );
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  /*
-   * ZERO WORKSPACES: CREATE WORKSPACE
-   */
-  if (workspaces.length === 0) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
-        <section className="w-full max-w-md space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
-          <div>
-            <Brand className="text-xl" />
-            <h1 className="mt-3 font-display text-3xl text-ink">
-              Create workspace
-            </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              Create your first workspace to start using DevForge.
-            </p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label
-                htmlFor="workspace-name"
-                className="block text-xs font-sans font-semibold text-ink-muted"
-              >
-                Workspace name *
-              </label>
-
-              <input
-                id="workspace-name"
-                name="workspaceName"
-                type="text"
-                value={name}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder="e.g. Acme Engineering"
-                autoComplete="off"
-                autoFocus
-                disabled={isSubmitting}
-                className="mt-1.5 w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-sans"
-              />
-            </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-sans"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting || !name.trim()}
-              className="w-full rounded-full bg-accent px-4 py-2.5 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isSubmitting ? "Creating…" : "Create workspace"}
-            </button>
-          </form>
-
-          <JoinByInvitation
-            initialToken={initialInvitationToken}
-            onWorkspaceJoined={onWorkspaceJoined}
-          />
-        </section>
-      </main>
-    );
-  }
-
-  /*
-   * WORKSPACES EXIST: SELECT WORKSPACE
-   */
   return (
-    <main className="flex min-h-screen items-center justify-center bg-page p-6 text-ink font-sans select-none">
-      <section className="w-full max-w-lg space-y-6 rounded-2xl border border-line bg-surface p-8 shadow-sm">
-        <div>
-          <Brand className="text-xl" />
-          <h1 className="mt-3 font-display text-3xl text-ink">
-            Select workspace
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Choose the workspace you want to open.
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          {workspaces.map((workspace) => (
-            <button
-              key={workspace.id}
-              type="button"
-              onClick={() => onSelectWorkspace(workspace)}
-              className="flex w-full items-center justify-between rounded-xl border border-line bg-card px-4 py-3 text-left transition hover:border-line-strong hover:bg-hover/40 shadow-xs"
-            >
-              <span className="font-semibold text-sm text-ink">
-                {workspace.name}
-              </span>
-              <span className="inline-flex items-center gap-1 text-xs text-ink-muted">Open<ArrowRight className="h-3.5 w-3.5" aria-hidden="true" /></span>
-            </button>
-          ))}
-        </div>
-
-        <div className="border-t border-line pt-6">
-          <h2 className="text-xs font-semibold text-ink font-sans">
-            Create another workspace
-          </h2>
-
-          <form onSubmit={handleSubmit} className="mt-3 space-y-3">
-            <input
-              type="text"
-              value={name}
-              onChange={(event) => {
-                setName(event.target.value);
-                if (error) setError(null);
-              }}
-              placeholder="Workspace name"
-              autoComplete="off"
-              disabled={isSubmitting}
-              className="w-full rounded-lg border border-line bg-card px-3.5 py-2 text-xs text-ink placeholder:text-ink-muted outline-none transition focus:border-focus focus:ring-1 focus:ring-focus/10 font-sans"
-            />
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700 font-sans"
-              >
-                {error}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmitting || !name.trim()}
-              className="rounded-full bg-accent px-4 py-2 text-xs font-semibold text-accent-fg shadow-xs transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {isSubmitting ? "Creating…" : "Create workspace"}
-            </button>
-          </form>
-        </div>
-
+    <Gate
+      title={isEmpty ? "Make a workspace" : "Your workspaces"}
+      intro={
+        isEmpty
+          ? "A workspace holds your projects and the people who work on them."
+          : undefined
+      }
+    >
+      <div className="space-y-8">
+        {!isEmpty && (
+          <OpenList
+            label="Workspaces"
+            items={workspaces}
+            noteOf={(workspace) => roleLabel(workspace.membership?.role)}
+            onOpen={onSelectWorkspace}
+          />
+        )}
+        <NameForm
+          label={isEmpty ? "Workspace name" : "New workspace"}
+          placeholder="Acme Engineering"
+          submitLabel="Create"
+          autoFocus={isEmpty && !initialInvitationToken}
+          onSubmit={async (name) => onWorkspaceCreated(await api.createWorkspace(name))}
+        />
         <JoinByInvitation
           initialToken={initialInvitationToken}
           onWorkspaceJoined={onWorkspaceJoined}
         />
-      </section>
-    </main>
+        <button
+          type="button"
+          onClick={() => void onLogout()}
+          className={`${BUTTON_QUIET} -ml-2.5`}
+        >
+          Log out
+        </button>
+      </div>
+    </Gate>
   );
 };

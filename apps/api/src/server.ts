@@ -1,6 +1,7 @@
 import { buildApp } from "./app.js";
 import { createAuthenticationModule } from "./modules/auth/auth.module.js";
 import { env, getAuthenticationConfiguration } from "./config/env.js";
+import { trustedProxies } from "./config/trust-proxy.js";
 import { prisma } from "./infrastructure/database/prisma.js";
 import { PrismaWorkspaceRepository } from "./modules/workspaces/repositories/prisma/prisma-workspace.repository.js";
 import { PrismaProjectRepository } from "./modules/projects/prisma-project.repository.js";
@@ -18,6 +19,8 @@ import { PrismaPipelineRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaPipelineRunRepository } from "./modules/cicd/repositories/prisma/prisma-pipeline-run.repository.js";
 import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/prisma-build-log.repository.js";
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
+import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-thread.repository.js";
+import { PrismaReleasedCommitRepository } from "./modules/traceability/prisma-released-commit.repository.js";
 import { DemoService } from "./modules/demo/demo.service.js";
 import { PrismaDemoRepository } from "./modules/demo/prisma-demo.repository.js";
 import { Argon2PasswordService } from "./modules/auth/services/password.service.js";
@@ -70,6 +73,16 @@ const demoService = env.demoEnabled
         workItemHistoryRepository,
       ),
       workflows: workflowRepository,
+      delivery: {
+        adrs: adrRepository,
+        architectureLinks: architectureLinkRepository,
+        repositories: repositoryRepository,
+        commits: commitRepository,
+        gitLinks: gitLinkRepository,
+        pipelines: pipelineRepository,
+        runs: pipelineRunRepository,
+        deployments: deploymentRepository,
+      },
       demoRepository: new PrismaDemoRepository(),
     })
   : undefined;
@@ -77,7 +90,7 @@ const demoService = env.demoEnabled
 const app = buildApp({
   // Without this every client behind a host's proxy shares the proxy's address,
   // and so one rate-limit bucket. See config/trust-proxy.ts before changing it.
-  serverOptions: { trustProxy: env.trustProxy },
+  serverOptions: { trustProxy: trustedProxies(env.trustProxy) },
   webAssets: env.webDistDir ? { directory: env.webDistDir } : undefined,
   logClientAddress: env.logClientAddress,
   // Makes GET /ready answer 503 when the database stops answering. Do not drop
@@ -107,6 +120,8 @@ const app = buildApp({
   pipelineRunRepository,
   buildLogRepository,
   deploymentRepository,
+  itemThreadRepository: new PrismaItemThreadRepository(prisma),
+  releasedCommitRepository: new PrismaReleasedCommitRepository(prisma),
 });
 
 async function startServer(): Promise<void> {

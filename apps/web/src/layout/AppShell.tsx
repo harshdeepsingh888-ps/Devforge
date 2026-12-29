@@ -1,17 +1,25 @@
 import React, { useState } from "react";
-import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
-import { Sidebar } from "./Sidebar";
-import { Topbar } from "./Topbar";
+import { Menu as MenuIcon } from "lucide-react";
+
 import { MembersPanel } from "../components/workspace/MembersPanel";
+import { Dialog } from "../components/ui/Dialog";
+import { BUTTON_ICON } from "../components/ui/controls";
+import { PeopleProvider, usePeople } from "../context/PeopleContext";
+import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
+import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
 
 interface AppShellProps {
   workspace: Workspace;
+  workspaces: Workspace[];
   projects: Project[];
-  activeProject: Project;
+  /** Null on a screen that belongs to no project. */
+  activeProject: Project | null;
+  onSelectWorkspace: (workspace: Workspace) => void;
   onSelectProject: (project: Project) => void;
   onProjectCreated: (project: Project) => void;
   onProjectUpdated: (project: Project) => void;
   onProjectDeleted: (projectId: string) => void;
+  openSection: WorkspaceSection | null;
   onSwitchWorkspace: () => void;
   onLeaveWorkspace: () => void;
   onOwnRoleChanged: (role: WorkspaceRole) => void;
@@ -19,112 +27,79 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-export const AppShell: React.FC<AppShellProps> = ({
-  workspace,
-  projects,
-  activeProject,
-  onSelectProject,
-  onProjectCreated,
-  onProjectUpdated,
-  onProjectDeleted,
-  onSwitchWorkspace,
+export const AppShell: React.FC<AppShellProps> = (props) => (
+  <PeopleProvider key={props.workspace.id} workspaceId={props.workspace.id}>
+    <Shell {...props} />
+  </PeopleProvider>
+);
+
+const Shell: React.FC<AppShellProps> = ({
   onLeaveWorkspace,
   onOwnRoleChanged,
-  onLogout,
   children,
+  ...sidebar
 }) => {
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const { workspace, activeProject } = sidebar;
+  const [isNavOpen, setIsNavOpen] = useState(false);
   const [isMembersOpen, setIsMembersOpen] = useState(false);
+  const { reload } = usePeople();
 
-  const handleSelectProject = (project: Project) => {
-    onSelectProject(project);
-    setMobileSidebarOpen(false);
+  const closeMembers = (): void => {
+    setIsMembersOpen(false);
+    reload();
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-page text-ink font-sans">
-      {/* TOPBAR */}
-      <Topbar
-        workspace={workspace}
-        project={activeProject}
-        projects={projects.filter((p) => p.status !== "ARCHIVED")}
-        onSelectProject={onSelectProject}
-        onSwitchWorkspace={onSwitchWorkspace}
-        onLogout={onLogout}
-        onOpenMembers={() => setIsMembersOpen(true)}
-        onToggleMobileSidebar={() => setMobileSidebarOpen(true)}
-      />
+    <div className="flex h-dvh w-screen flex-col overflow-hidden bg-page text-ink md:flex-row">
+      {/* On a phone the sidebar is behind a button and only the screen's name stays. */}
+      <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-1.5 md:hidden">
+        <button
+          type="button"
+          onClick={() => setIsNavOpen(true)}
+          aria-label="Open navigation"
+          className={BUTTON_ICON}
+        >
+          <MenuIcon className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <span className="min-w-0 truncate font-display text-base">
+          {activeProject?.name ?? (sidebar.openSection && SECTION_NAMES[sidebar.openSection])}
+        </span>
+      </header>
 
-      {/* MEMBERS & INVITATIONS DRAWER */}
-      {isMembersOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <button
-            type="button"
-            aria-label="Close members panel"
-            onClick={() => setIsMembersOpen(false)}
-            className="fixed inset-0 bg-scrim"
-          />
-          <div className="relative ml-auto flex h-full w-[420px] max-w-[90%] flex-col border-l border-line bg-card shadow-2xl">
-            <MembersPanel
-              workspace={workspace}
-              onClose={() => setIsMembersOpen(false)}
-              onLeave={onLeaveWorkspace}
-              onOwnRoleChanged={onOwnRoleChanged}
-            />
-          </div>
-        </div>
+      {isNavOpen && (
+        <button
+          type="button"
+          aria-label="Close navigation"
+          onClick={() => setIsNavOpen(false)}
+          className="fixed inset-0 z-40 bg-scrim md:hidden"
+        />
       )}
-
-      <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-        {/* DESKTOP SIDEBAR */}
-        <div className="hidden md:block shrink-0 h-full">
-          <Sidebar
-            workspace={workspace}
-            projects={projects}
-            activeProject={activeProject}
-            onSelectProject={onSelectProject}
-            onProjectCreated={onProjectCreated}
-            onProjectUpdated={onProjectUpdated}
-            onProjectDeleted={onProjectDeleted}
-            onSwitchWorkspace={onSwitchWorkspace}
-          />
-        </div>
-
-        {/* MOBILE SIDEBAR OVERLAY */}
-        {mobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 flex md:hidden">
-            <button
-              type="button"
-              aria-label="Close sidebar"
-              onClick={() => setMobileSidebarOpen(false)}
-              className="fixed inset-0 bg-black/30 backdrop-blur-xs"
-            />
-            <div className="relative flex w-64 max-w-[80%] flex-col bg-surface border-r border-line shadow-xl">
-              <Sidebar
-                workspace={workspace}
-                projects={projects}
-                activeProject={activeProject}
-                onSelectProject={handleSelectProject}
-                onProjectCreated={(p) => {
-                  onProjectCreated(p);
-                  setMobileSidebarOpen(false);
-                }}
-                onProjectUpdated={onProjectUpdated}
-                onProjectDeleted={(id) => {
-                  onProjectDeleted(id);
-                  setMobileSidebarOpen(false);
-                }}
-                onSwitchWorkspace={onSwitchWorkspace}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* MAIN INSET WORKSPACE CONTENT */}
-        <div className="min-w-0 flex-1 flex flex-col overflow-hidden bg-surface">
-          {children}
-        </div>
+      <div
+        className={`h-full w-[260px] shrink-0 border-r border-line bg-surface md:static md:block md:w-[232px] ${
+          isNavOpen ? "fixed inset-y-0 left-0 z-40" : "hidden"
+        }`}
+      >
+        <Sidebar
+          {...sidebar}
+          onNavigate={() => setIsNavOpen(false)}
+          onOpenMembers={() => {
+            setIsNavOpen(false);
+            setIsMembersOpen(true);
+          }}
+        />
       </div>
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+
+      {isMembersOpen && (
+        <Dialog title="Members" shape="sheet" onClose={closeMembers}>
+          <MembersPanel
+            workspace={workspace}
+            onLeave={onLeaveWorkspace}
+            onOwnRoleChanged={onOwnRoleChanged}
+          />
+        </Dialog>
+      )}
     </div>
   );
 };

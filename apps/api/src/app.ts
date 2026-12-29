@@ -80,6 +80,11 @@ import { InMemoryDeploymentRepository } from "./modules/cicd/repositories/memory
 import type { DeploymentRepository } from "./modules/cicd/repositories/deployment.repository.js";
 import { CicdService } from "./modules/cicd/services/cicd.service.js";
 import { cicdRoutes } from "./modules/cicd/routes/cicd.routes.js";
+import { InMemoryItemThreadRepository } from "./modules/traceability/in-memory-item-thread.repository.js";
+import { InMemoryReleasedCommitRepository } from "./modules/traceability/in-memory-released-commit.repository.js";
+import type { ItemThreadRepository } from "./modules/traceability/item-thread.js";
+import type { ReleasedCommitRepository } from "./modules/traceability/release.js";
+import { traceabilityRoutes } from "./modules/traceability/traceability.routes.js";
 
 export const API_BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -173,6 +178,8 @@ export interface BuildAppOptions {
   pipelineRepository?: PipelineRepository;
   pipelineRunRepository?: PipelineRunRepository;
   buildLogRepository?: BuildLogRepository;
+  itemThreadRepository?: ItemThreadRepository;
+  releasedCommitRepository?: ReleasedCommitRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
   /**
@@ -334,7 +341,28 @@ export function buildApp(
     options.buildLogRepository ?? new InMemoryBuildLogRepository();
 
   const deploymentRepository =
-    options.deploymentRepository ?? new InMemoryDeploymentRepository();
+    options.deploymentRepository ??
+    new InMemoryDeploymentRepository(pipelineRunRepository, commitRepository);
+
+  const itemThreadRepository =
+    options.itemThreadRepository ??
+    new InMemoryItemThreadRepository({
+      adrs: adrRepository,
+      architectureLinks: architectureLinkRepository,
+      commits: commitRepository,
+      gitLinks: gitLinkRepository,
+      pipelines: pipelineRepository,
+      runs: pipelineRunRepository,
+      deployments: deploymentRepository,
+    });
+
+  const releasedCommitRepository =
+    options.releasedCommitRepository ??
+    new InMemoryReleasedCommitRepository(
+      commitRepository,
+      gitLinkRepository,
+      workItemRepository,
+    );
 
   const cicdService =
     options.cicdService ??
@@ -676,6 +704,18 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           cicdService,
+        },
+      );
+
+      await application.register(
+        traceabilityRoutes,
+        {
+          prefix: "/api/workspaces/:workspaceId",
+          workspaceService,
+          workItemRepository,
+          itemThreadRepository,
+          deploymentRepository,
+          releasedCommitRepository,
         },
       );
     },

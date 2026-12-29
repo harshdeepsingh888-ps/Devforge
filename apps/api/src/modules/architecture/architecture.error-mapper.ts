@@ -2,7 +2,9 @@ import type { FastifyReply } from "fastify";
 import {
   AdrNotFoundError,
   ArchitectureDecisionImmutableError,
+  ArchitectureDecisionStatusError,
   ArchitectureError,
+  ArchitectureLinkNotFoundError,
   ArchitecturePermissionDeniedError,
   ArchitectureProjectMismatchError,
   ArchitectureTenantMismatchError,
@@ -15,6 +17,7 @@ export function handleArchitectureError(error: unknown, reply: FastifyReply) {
   if (
     error instanceof AdrNotFoundError ||
     error instanceof SpecNotFoundError ||
+    error instanceof ArchitectureLinkNotFoundError ||
     error instanceof ArchitectureTenantMismatchError
   ) {
     return reply.code(404).send({
@@ -34,6 +37,7 @@ export function handleArchitectureError(error: unknown, reply: FastifyReply) {
 
   if (
     error instanceof ArchitectureDecisionImmutableError ||
+    error instanceof ArchitectureDecisionStatusError ||
     error instanceof TechnicalSpecificationImmutableError ||
     error instanceof DuplicateArchitectureLinkError ||
     error instanceof ArchitectureProjectMismatchError

@@ -8,7 +8,9 @@ import {
 import {
   AdrNotFoundError,
   ArchitectureDecisionImmutableError,
+  ArchitectureDecisionStatusError,
   ArchitectureError,
+  ArchitectureLinkNotFoundError,
   ArchitecturePermissionDeniedError,
   ArchitectureProjectMismatchError,
   ArchitectureTenantMismatchError,
@@ -16,6 +18,7 @@ import {
   SpecNotFoundError,
   TechnicalSpecificationImmutableError,
 } from "../architecture.errors.js";
+import { DECISION_LIST_LIMIT } from "../architecture.types.js";
 import type {
   AdrSpecLink,
   AdrStatus,
@@ -23,6 +26,7 @@ import type {
   ArchitectureDecision,
   CreateAdrInput,
   CreateSpecInput,
+  DecisionDetails,
   SpecStatus,
   SpecWorkItemLink,
   TechnicalSpecification,
@@ -32,6 +36,25 @@ import type {
 import type { ArchitectureDecisionRepository } from "../repositories/architecture.repository.js";
 import type { ArchitectureLinkRepository } from "../repositories/architecture-link.repository.js";
 import type { TechnicalSpecificationRepository } from "../repositories/spec.repository.js";
+
+/**
+ * A decision moves one way: it is proposed, then accepted or rejected, and an
+ * accepted one can go out of use. Going back would let someone rewrite what was
+ * agreed; a change of mind is a new decision.
+ */
+const STATUS_BEFORE: Partial<Record<AdrStatus, AdrStatus>> = {
+  ACCEPTED: "PROPOSED",
+  REJECTED: "PROPOSED",
+  DEPRECATED: "ACCEPTED",
+};
+
+const trimmed = <T extends UpdateAdrInput>(input: T): T => ({
+  ...input,
+  ...(input.title !== undefined && { title: input.title.trim() }),
+  ...(input.context !== undefined && { context: input.context.trim() }),
+  ...(input.decision !== undefined && { decision: input.decision.trim() }),
+  ...(input.consequences !== undefined && { consequences: input.consequences.trim() }),
+});
 
 export class ArchitectureService {
   constructor(
@@ -78,16 +101,38 @@ export class ArchitectureService {
       }
     }
 
-    return this.adrRepository.create(input);
+    return this.adrRepository.create(trimmed(input));
+  }
+
+  /** Newest first. */
+  async listAdrs(workspaceId: string): Promise<ArchitectureDecision[]> {
+    return this.adrRepository.findByWorkspace(
+      workspaceId,
+      undefined,
+      DECISION_LIST_LIMIT,
+    );
   }
 
   async getAdr(
     workspaceId: string,
     adrId: string,
-  ): Promise<ArchitectureDecision> {
+  ): Promise<DecisionDetails> {
     const adr = await this.adrRepository.findById(workspaceId, adrId);
     if (!adr) throw new AdrNotFoundError();
-    return adr;
+
+    const links = await this.linkRepository.findWorkItemsByAdr(workspaceId, adrId);
+    const items = await Promise.all(
+      links.map((link) =>
+        this.workItemRepository?.findById(workspaceId, link.workItemId),
+      ),
+    );
+
+    return {
+      ...adr,
+      workItems: items.flatMap((item) =>
+        item ? [{ id: item.id, projectId: item.projectId, title: item.title }] : [],
+      ),
+    };
   }
 
   async updateAdr(
@@ -103,12 +148,15 @@ export class ArchitectureService {
       throw new AdrNotFoundError();
     }
 
-    if (adr.status === "ACCEPTED" || adr.status === "REJECTED") {
-      throw new ArchitectureDecisionImmutableError();
-    }
-
-    const updated = await this.adrRepository.update(workspaceId, adrId, updates);
-    if (!updated) throw new AdrNotFoundError();
+    const updated =
+      adr.status === "PROPOSED" &&
+      (await this.adrRepository.update(
+        workspaceId,
+        adrId,
+        trimmed(updates),
+        "PROPOSED",
+      ));
+    if (!updated) throw new ArchitectureDecisionImmutableError();
     return updated;
   }
 
@@ -129,12 +177,23 @@ export class ArchitectureService {
       await this.verifyUserRole(workspaceId, actorUserId, "DEVELOPER");
     }
 
+    const before = STATUS_BEFORE[targetStatus];
+    if (!before || adr.status !== before) {
+      throw new ArchitectureDecisionStatusError(adr.status, targetStatus);
+    }
+
     const updated = await this.adrRepository.updateStatus(
       workspaceId,
       adrId,
       targetStatus,
+      before,
     );
-    if (!updated) throw new AdrNotFoundError();
+    if (!updated) {
+      // Someone else moved it between the two steps.
+      const now = await this.adrRepository.findById(workspaceId, adrId);
+      if (!now) throw new AdrNotFoundError();
+      throw new ArchitectureDecisionStatusError(now.status, targetStatus);
+    }
     return updated;
   }
 
@@ -389,5 +448,21 @@ export class ArchitectureService {
       adrId,
       workItemId,
     });
+  }
+
+  async unlinkAdrFromWorkItem(
+    workspaceId: string,
+    adrId: string,
+    workItemId: string,
+    actorUserId: string,
+  ): Promise<void> {
+    await this.verifyUserRole(workspaceId, actorUserId, "DEVELOPER");
+
+    const removed = await this.linkRepository.deleteAdrWorkItemLink(
+      workspaceId,
+      adrId,
+      workItemId,
+    );
+    if (!removed) throw new ArchitectureLinkNotFoundError();
   }
 }

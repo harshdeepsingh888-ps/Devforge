@@ -46,6 +46,7 @@ export class InMemoryArchitectureDecisionRepository
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | null,
+    limit?: number,
   ): Promise<ArchitectureDecision[]> {
     const results: ArchitectureDecision[] = [];
     for (const adr of this.adrs.values()) {
@@ -59,15 +60,20 @@ export class InMemoryArchitectureDecisionRepository
         results.push(adr);
       }
     }
-    return results;
+    // Reversed first, so of two made in the same millisecond the later one leads.
+    return results
+      .reverse()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, limit);
   }
 
   async update(
     workspaceId: string,
     adrId: string,
     updates: UpdateAdrInput,
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null> {
-    const existing = await this.findById(workspaceId, adrId);
+    const existing = this.current(workspaceId, adrId, whileStatus);
     if (!existing) return null;
 
     const updated: ArchitectureDecision = {
@@ -87,8 +93,9 @@ export class InMemoryArchitectureDecisionRepository
     workspaceId: string,
     adrId: string,
     status: AdrStatus,
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null> {
-    const existing = await this.findById(workspaceId, adrId);
+    const existing = this.current(workspaceId, adrId, whileStatus);
     if (!existing) return null;
 
     const updated: ArchitectureDecision = {
@@ -107,5 +114,17 @@ export class InMemoryArchitectureDecisionRepository
 
     this.adrs.delete(adrId);
     return true;
+  }
+
+  /** Not async: nothing may happen between this check and the write after it. */
+  private current(
+    workspaceId: string,
+    adrId: string,
+    whileStatus?: AdrStatus,
+  ): ArchitectureDecision | null {
+    const adr = this.adrs.get(adrId);
+    return adr?.workspaceId === workspaceId && adr.status === (whileStatus ?? adr.status)
+      ? adr
+      : null;
   }
 }

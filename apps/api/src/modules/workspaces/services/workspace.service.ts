@@ -1,4 +1,7 @@
+import { randomBytes } from "node:crypto";
+
 import {
+  InvalidNameError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
@@ -8,6 +11,7 @@ import {
 } from "../workspace.errors.js";
 import type { WorkspaceRepository } from "../workspace.repository.js";
 import type {
+  CreateWorkspaceInput,
   WorkspaceMember,
   WorkspaceMemberWithUser,
   WorkspaceRole,
@@ -22,6 +26,55 @@ export function slugify(text: string): string {
     .replace(/[\s_-]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+
+function withRandomSuffix(base: string): string {
+  return `${base}-${randomBytes(3).toString("hex")}`;
+}
+
+function isExplicitSlug(slug: string | undefined): slug is string {
+  return slug !== undefined && slug.trim().length > 0;
+}
+
+/**
+ * The slug for a new workspace or team: the one the client sent, or else one
+ * derived from the name. Slugs are ASCII only, so a name written entirely in
+ * another script, such as Hindi or Japanese, leaves nothing to derive from and
+ * gets `<fallbackPrefix>-<random hex>` instead.
+ */
+export function chooseSlug(
+  name: string,
+  explicitSlug: string | undefined,
+  fallbackPrefix: string,
+): string {
+  if (name.trim().length === 0) {
+    throw new InvalidNameError("Name cannot be empty.");
+  }
+
+  if (isExplicitSlug(explicitSlug)) {
+    const slug = slugify(explicitSlug);
+    if (!slug) {
+      throw new InvalidNameError("Slug must contain at least one letter (a-z) or digit.");
+    }
+    return slug;
+  }
+
+  const derived = slugify(name);
+  if (derived) {
+    return derived;
+  }
+
+  if (!/[\p{L}\p{N}]/u.test(name)) {
+    throw new InvalidNameError("Name must contain at least one letter or digit.");
+  }
+  return withRandomSuffix(fallbackPrefix);
+}
+
+/**
+ * How many slugs to try for a workspace named by its creator: the plain one,
+ * then suffixed ones. A suffix has 16 million values, so a second collision is
+ * already very unlikely; the limit only keeps the loop finite.
+ */
+const MAX_DERIVED_SLUG_ATTEMPTS = 5;
 
 export interface CreateWorkspaceParams {
   name: string;
@@ -55,33 +108,42 @@ export class WorkspaceService {
   async createWorkspace(
     input: CreateWorkspaceParams,
   ): Promise<WorkspaceWithMembership> {
-    const rawSlug = input.slug && input.slug.trim().length > 0 ? input.slug : input.name;
-    const slug = slugify(rawSlug);
-
-    if (!slug) {
-      throw new Error("Invalid workspace name or slug.");
-    }
-
-    const existing = await this.repository.findBySlug(slug);
-    if (existing) {
-      throw new WorkspaceSlugAlreadyExistsError();
-    }
-
-    const workspace = await this.repository.create({
+    const slug = chooseSlug(input.name, input.slug, "workspace");
+    const workspace = {
       name: input.name.trim(),
       slug,
-    });
-
-    const membership = await this.repository.addMember({
-      workspaceId: workspace.id,
-      userId: input.creatorUserId,
-      role: "OWNER",
-    });
-
-    return {
-      ...workspace,
-      membership,
+      ownerUserId: input.creatorUserId,
     };
+
+    return isExplicitSlug(input.slug)
+      ? this.repository.create(workspace)
+      : this.createWithDerivedSlug(workspace);
+  }
+
+  /**
+   * Slugs are unique across the whole server, but the creator only picked a
+   * name, and any number of people may use the same one. When the plain slug
+   * is taken, a random suffix is added. The repository's error decides, rather
+   * than a lookup beforehand, so losing a race to the same slug is handled too.
+   */
+  private async createWithDerivedSlug(
+    workspace: CreateWorkspaceInput,
+  ): Promise<WorkspaceWithMembership> {
+    let slug = workspace.slug;
+
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.repository.create({ ...workspace, slug });
+      } catch (error) {
+        if (
+          !(error instanceof WorkspaceSlugAlreadyExistsError) ||
+          attempt >= MAX_DERIVED_SLUG_ATTEMPTS
+        ) {
+          throw error;
+        }
+        slug = withRandomSuffix(workspace.slug);
+      }
+    }
   }
 
   async listUserWorkspaces(

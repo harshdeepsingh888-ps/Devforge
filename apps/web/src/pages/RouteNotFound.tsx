@@ -1,5 +1,7 @@
 import React from "react";
 
+import { Gate } from "../components/Gate";
+import { BUTTON_PRIMARY } from "../components/ui/controls";
 import type { NotFoundReason } from "../services/route-resolution";
 
 interface RouteNotFoundProps {
@@ -22,21 +24,9 @@ export const RouteNotFound: React.FC<RouteNotFoundProps> = ({
   reason,
   onGoHome,
 }) => (
-  <div className="flex h-screen w-screen items-center justify-center bg-page p-4 font-sans text-xs select-none">
-    <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-      <div className="font-bold text-sm font-sans text-ink">
-        Not found
-      </div>
-
-      <div className="text-ink-muted">{MESSAGES[reason]}</div>
-
-      <button
-        type="button"
-        onClick={onGoHome}
-        className="rounded-full bg-accent px-5 py-2 font-semibold text-accent-fg transition hover:bg-accent-hover shadow-xs"
-      >
-        Go to your workspaces
-      </button>
-    </div>
-  </div>
+  <Gate title="Not found" intro={MESSAGES[reason]}>
+    <button type="button" onClick={onGoHome} className={BUTTON_PRIMARY}>
+      Go to your workspaces
+    </button>
+  </Gate>
 );

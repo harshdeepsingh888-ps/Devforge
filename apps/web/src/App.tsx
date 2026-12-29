@@ -22,8 +22,13 @@ import { resolveView } from "./services/route-resolution";
 import { buildPath, parseRoute } from "./services/routes";
 import { useRoute } from "./hooks/useRoute";
 
+import { Gate, LoadingScreen } from "./components/Gate";
+import { BUTTON_PRIMARY } from "./components/ui/controls";
+import { NavigateProvider } from "./context/NavigateContext";
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
+import { Decisions } from "./pages/Decisions";
+import { Delivery } from "./pages/Delivery";
 import { Landing } from "./pages/Landing";
 import { ProjectGate } from "./pages/ProjectGate";
 import { RouteNotFound } from "./pages/RouteNotFound";
@@ -81,12 +86,7 @@ export const App: React.FC = () => {
    */
   const { route, navigate } = useRoute();
 
-  const routeWorkspaceId =
-    route.kind === "workspace" ||
-    route.kind === "project" ||
-    route.kind === "work-item"
-      ? route.workspaceId
-      : null;
+  const routeWorkspaceId = "workspaceId" in route ? route.workspaceId : null;
 
   const routeProjectId =
     route.kind === "project" || route.kind === "work-item"
@@ -514,9 +514,8 @@ export const App: React.FC = () => {
     workspaceId: string,
     projectId: string,
   ): void => {
-    // Going back is not safe to repeat, and a repeat is easy to trigger: the
-    // work stream keeps a desktop and a mobile inspector mounted at once and
-    // both listen for Escape, so one keypress closes twice. Ignore every
+    // Going back is not safe to repeat, and a repeat is easy to trigger: a
+    // held Escape key or a double click on the close button. Ignore every
     // close after the first until the address has actually changed.
     if (closingItemRef.current) {
       return;
@@ -752,25 +751,11 @@ export const App: React.FC = () => {
    */
   if (error) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page p-4 font-sans text-xs select-none">
-        <div className="w-full max-w-md space-y-4 rounded-2xl border border-line bg-surface p-6 shadow-sm">
-          <div className="font-bold text-rose-700 text-sm font-sans">
-            DevForge could not load
-          </div>
-
-          <div className="text-ink-muted">
-            {error}
-          </div>
-
-          <button
-            type="button"
-            onClick={handleRetry}
-            className="rounded-full bg-accent px-5 py-2 font-semibold text-accent-fg transition hover:bg-accent-hover shadow-xs"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
+      <Gate title="DevForge could not load" intro={error}>
+        <button type="button" onClick={handleRetry} className={BUTTON_PRIMARY}>
+          Try again
+        </button>
+      </Gate>
     );
   }
 
@@ -783,11 +768,7 @@ export const App: React.FC = () => {
     decision.view === "loading" ||
     decision.view === "redirect"
   ) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-page font-mono text-xs text-ink-muted">
-        Loading...
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   /*
@@ -828,6 +809,7 @@ export const App: React.FC = () => {
         onWorkspaceJoined={
           handleWorkspaceJoined
         }
+        onLogout={handleLogout}
       />
     );
   }
@@ -854,48 +836,74 @@ export const App: React.FC = () => {
         onProjectCreated={(project) =>
           handleProjectCreated(workspace.id, project)
         }
+        onSwitchWorkspace={handleSwitchWorkspace}
       />
     );
   }
 
   /*
-   * GATE 3 — WORK STREAM
+   * GATE 3 — THE WORKSPACE: a project's work stream, delivery or decisions.
    */
-  const { workspace, project } = decision;
+  const { workspace } = decision;
+  const project = decision.view === "app" ? decision.project : null;
+
+  const section = project
+    ? null
+    : route.kind === "delivery"
+      ? "delivery"
+      : "decisions";
 
   return (
-    <AppShell
-      workspace={workspace}
-      projects={projects}
-      activeProject={project}
-      onSelectProject={(selected) =>
-        selectProject(workspace.id, selected)
-      }
-      onProjectCreated={(created) =>
-        handleProjectCreated(workspace.id, created)
-      }
-      onProjectUpdated={(updated) =>
-        handleProjectUpdated(workspace.id, updated)
-      }
-      onProjectDeleted={(deletedId) =>
-        handleProjectDeleted(workspace.id, deletedId)
-      }
-      onSwitchWorkspace={handleSwitchWorkspace}
-      onLeaveWorkspace={handleLeaveWorkspace}
-      onOwnRoleChanged={handleOwnRoleChanged}
-      onLogout={handleLogout}
-    >
-      <WorkStream
+    <NavigateProvider value={navigate}>
+      <AppShell
         workspace={workspace}
-        project={project}
-        selectedItemId={routeItemId}
-        onSelectItem={(itemId) =>
-          selectItem(workspace.id, project.id, itemId)
+        workspaces={workspaces}
+        projects={projects}
+        activeProject={project}
+        onSelectWorkspace={handleSelectWorkspace}
+        onSelectProject={(selected) =>
+          selectProject(workspace.id, selected)
         }
-        onCloseItem={() => closeItem(workspace.id, project.id)}
-        onItemNotFound={() => dropItem(workspace.id, project.id)}
-      />
-    </AppShell>
+        onProjectCreated={(created) =>
+          handleProjectCreated(workspace.id, created)
+        }
+        onProjectUpdated={(updated) =>
+          handleProjectUpdated(workspace.id, updated)
+        }
+        onProjectDeleted={(deletedId) =>
+          handleProjectDeleted(workspace.id, deletedId)
+        }
+        openSection={section}
+        onSwitchWorkspace={handleSwitchWorkspace}
+        onLeaveWorkspace={handleLeaveWorkspace}
+        onOwnRoleChanged={handleOwnRoleChanged}
+        onLogout={handleLogout}
+      >
+        {project ? (
+          <WorkStream
+            workspace={workspace}
+            project={project}
+            selectedItemId={routeItemId}
+            onSelectItem={(itemId) =>
+              selectItem(workspace.id, project.id, itemId)
+            }
+            onCloseItem={() => closeItem(workspace.id, project.id)}
+            onItemNotFound={() => dropItem(workspace.id, project.id)}
+          />
+        ) : route.kind === "decisions" ||
+          route.kind === "new-decision" ||
+          route.kind === "decision" ? (
+          <Decisions
+            key={workspace.id}
+            route={route}
+            workspace={workspace}
+            projects={projects}
+          />
+        ) : (
+          <Delivery key={workspace.id} workspaceId={workspace.id} />
+        )}
+      </AppShell>
+    </NavigateProvider>
   );
 };
 

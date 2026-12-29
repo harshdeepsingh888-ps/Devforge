@@ -24,6 +24,8 @@ export type ViewDecision<W, P> =
   | { view: "redirect"; to: AppRoute }
   /** The workspace has no active project to open. */
   | { view: "project-gate"; workspace: W }
+  /** Delivery or decisions: a screen of the workspace, not of one project. */
+  | { view: "workspace-page"; workspace: W }
   | { view: "app"; workspace: W; project: P };
 
 export interface ResolveViewInput<W, P> {
@@ -67,6 +69,15 @@ export function resolveView<
 
   if (projectsLoadedFor !== workspace.id) {
     return { view: "loading" };
+  }
+
+  if (
+    route.kind === "delivery" ||
+    route.kind === "decisions" ||
+    route.kind === "new-decision" ||
+    route.kind === "decision"
+  ) {
+    return { view: "workspace-page", workspace };
   }
 
   if (route.kind === "workspace") {

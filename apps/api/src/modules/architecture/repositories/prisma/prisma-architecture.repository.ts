@@ -46,6 +46,7 @@ export class PrismaArchitectureDecisionRepository
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | null,
+    limit?: number,
   ): Promise<ArchitectureDecision[]> {
     const where: any = { workspaceId };
     if (projectId !== undefined) {
@@ -55,6 +56,7 @@ export class PrismaArchitectureDecisionRepository
     const records = await this.prisma.architectureDecision.findMany({
       where,
       orderBy: { createdAt: "desc" },
+      ...(limit !== undefined && { take: limit }),
     });
 
     return records.map((r) => this.mapToDomain(r));
@@ -64,14 +66,12 @@ export class PrismaArchitectureDecisionRepository
     workspaceId: string,
     adrId: string,
     updates: UpdateAdrInput,
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null> {
-    const existing = await this.findById(workspaceId, adrId);
-    if (!existing) {
-      return null;
-    }
-
-    const updated = await this.prisma.architectureDecision.update({
-      where: { id: adrId },
+    // The status is part of the condition, so an edit and an acceptance at the
+    // same moment cannot both win.
+    const { count } = await this.prisma.architectureDecision.updateMany({
+      where: { id: adrId, workspaceId, ...(whileStatus && { status: whileStatus }) },
       data: {
         ...(updates.title !== undefined && { title: updates.title }),
         ...(updates.context !== undefined && { context: updates.context }),
@@ -82,25 +82,21 @@ export class PrismaArchitectureDecisionRepository
       },
     });
 
-    return this.mapToDomain(updated);
+    return count === 0 ? null : this.findById(workspaceId, adrId);
   }
 
   async updateStatus(
     workspaceId: string,
     adrId: string,
     status: AdrStatus,
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null> {
-    const existing = await this.findById(workspaceId, adrId);
-    if (!existing) {
-      return null;
-    }
-
-    const updated = await this.prisma.architectureDecision.update({
-      where: { id: adrId },
+    const { count } = await this.prisma.architectureDecision.updateMany({
+      where: { id: adrId, workspaceId, ...(whileStatus && { status: whileStatus }) },
       data: { status },
     });
 
-    return this.mapToDomain(updated);
+    return count === 0 ? null : this.findById(workspaceId, adrId);
   }
 
   async delete(workspaceId: string, adrId: string): Promise<boolean> {

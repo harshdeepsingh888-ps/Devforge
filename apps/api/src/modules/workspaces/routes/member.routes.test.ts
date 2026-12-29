@@ -502,6 +502,7 @@ test("DELETE member clears the member's team memberships and work item assignmen
   const otherWorkspace = await workspaceRepository.create({
     name: "Elsewhere",
     slug: "elsewhere",
+    ownerUserId: "owner-elsewhere",
   });
   await workspaceRepository.addMember({
     workspaceId: otherWorkspace.id,

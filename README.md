@@ -4,15 +4,15 @@
 
 A developer workspace for keeping a project's work, decisions and delivery
 history in one place. You plan work on a board, see who did what and when, and
-(in the API, so far) tie architecture decisions to the commits and deployments
-that came out of them.
+write down the decisions behind it. Commits, builds and deployments can be tied to
+that work too, through the API so far.
 
 **Live demo:** <https://devforge-u4t8.onrender.com>. See [the demo's limits](#the-live-demo)
 before you put anything in it.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/board-dark.webp">
-  <img src="docs/images/board-light.webp" alt="The work stream board for a project called Checkout Revamp, with Backlog, In Progress and Done columns of work item cards.">
+  <img src="docs/images/board-light.webp" alt="The board for a project called Checkout Revamp, with Backlog, In Progress and Done columns of work item cards and a bar showing 2 of 12 done.">
 </picture>
 
 *The screenshots use made-up data: a fictional team, project and work items. They follow your system's light or dark setting on GitHub.*
@@ -30,43 +30,51 @@ Everything in this list is in the web app and covered by tests.
 - **Projects.** Create, archive, restore and delete projects inside a workspace.
 - **Work items.** Epics, features, tasks and bugs, with the hierarchy enforced
   (a feature needs an epic, a task a feature). Priority, story points, assignee,
-  team and parent. A board and a list view.
+  team and parent. A board you can drag cards on and a list, both with search
+  and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,
   Done by default) along allowed transitions.
-- **Comments and history.** Each work item has comments and a history log that
+- **Comments and history.** Each work item has comments, which their authors can
+  edit and delete, and a history log that
   names the person: "Priya moved it from Backlog to In Progress", "You commented".
   People who have since left the workspace are still named.
-- **Addresses that work.** Every workspace, project and open work item has its
-  own URL, so links can be shared and the back button behaves. An address is only
+- **Decisions.** Propose one, have an admin or owner accept or reject it, and link
+  it to the work it explains. The text is locked once it is decided.
+- **Delivery.** What reached production, how often, and how long each commit took.
+- **Addresses that work.** Every workspace, project, decision and open work item
+  has its own URL, so links can be shared and the back button behaves. An address is only
   a hint: if you cannot see what it points at, you get the same "not found, or
   you do not have access" page as for something that does not exist.
 - **Light, dark and automatic themes.**
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/work-item-dark.webp">
-  <img src="docs/images/work-item-light.webp" alt="A bug open beside the board. The panel shows four comments from Marcus Kim, Priya Nair and "You", and a history log with entries such as "Priya Nair moved it from Backlog to In Progress".">
+  <img src="docs/images/work-item-light.webp" alt="A bug open in full width: its place in the workflow, the decision and the commit behind it with the build and deployment that followed, and comments from Marcus Kim and Elena Rossi.">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/members-dark.webp">
-  <img src="docs/images/members-light.webp" alt="The members panel, listing five members with their roles, and forms to invite someone and to leave the workspace.">
+  <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
-## What exists only in the API
+## What is added only through the API
 
-These parts have routes, validation, tests and storage, but **no screens yet**,
-and they only record what you send them; nothing connects to a real Git host or
-CI system.
+These parts have routes, validation, tests and storage, but **no screens to add or
+edit them yet**, and they only record what you send them; nothing connects to a
+real Git host or CI system.
 
-- **Architecture decisions and specs.** ADRs and technical specs with a status
-  lifecycle, linked to work items and to each other.
+- **Technical specs.** Specs with a status lifecycle, linked to work items and to
+  architecture decisions. (Decisions themselves have their own screen.)
 - **Repositories and commits.** Commit records linked to ADRs and work items.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
-  environment, plus a DORA-metrics calculation over them.
+  environment. The app shows them on work items and on the Delivery screen, which
+  lists what reached production, how often, and how long each commit took. That is
+  two of the four DORA metrics; recording them still goes through the API.
 
 Incident tracking, which the original idea included, does not exist yet.
 
-Browse the API at `/docs` (Swagger) on a running server.
+Browse the API at `/docs` (Swagger) on a running server. What changed lately is in the
+[changelog](CHANGELOG.md).
 
 ## Run it locally
 
@@ -140,11 +148,15 @@ merges only when that check passes.
 apps/api   Fastify API. One folder per area under src/modules
            (auth, workspaces, projects, work-management, architecture, git, cicd)
 apps/web   React single-page app
-docs       Deployment guide and screenshots
+docs       Architecture, deployment guide and screenshots
 ```
 
 In production the API also serves the built web app, so there is one origin and
 no CORS to configure. The Docker image and `render.yaml` describe that setup.
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) goes further: the path of a request, how
+workspaces are kept apart, how sign-in works, and the main decisions with what each
+one costs.
 
 ## The live demo
 

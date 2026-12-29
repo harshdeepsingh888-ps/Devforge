@@ -6,13 +6,21 @@ import {
   setStoredToken,
 } from "../services/api-client";
 
+import type { DecisionText } from "../services/decisions";
 import type {
   AcceptedInvitation,
+  ItemThread,
   Comment,
   CreatedInvitation,
+  Decision,
+  DecisionMove,
+  DecisionRecord,
+  DecisionSummary,
+  DeliveryMetrics,
   InvitationPreview,
   Project,
   ProjectStatus,
+  Release,
   Team,
   UpdateWorkItemInput,
   WorkItem,
@@ -343,12 +351,117 @@ export const api = {
     );
   },
 
+  async updateComment(
+    workspaceId: string,
+    commentId: string,
+    content: string,
+  ): Promise<Comment> {
+    return apiFetch<Comment>(`/api/workspaces/${workspaceId}/comments/${commentId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async deleteComment(workspaceId: string, commentId: string): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/comments/${commentId}`, {
+      method: "DELETE",
+    });
+  },
+
   async getWorkItemHistory(
     workspaceId: string,
     workItemId: string,
   ): Promise<WorkItemHistory[]> {
     return apiFetch<WorkItemHistory[]>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/history`,
+    );
+  },
+
+  /** Newest first, without the text. */
+  async getDecisions(workspaceId: string): Promise<DecisionSummary[]> {
+    return apiFetch<DecisionSummary[]>(`/api/workspaces/${workspaceId}/adrs`);
+  },
+
+  async getDecision(workspaceId: string, decisionId: string): Promise<Decision> {
+    return apiFetch<Decision>(`/api/workspaces/${workspaceId}/adrs/${decisionId}`);
+  },
+
+  async createDecision(
+    workspaceId: string,
+    input: DecisionText & { projectId: string | null },
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(`/api/workspaces/${workspaceId}/adrs`, {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+  },
+
+  async updateDecision(
+    workspaceId: string,
+    decisionId: string,
+    text: DecisionText,
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(`/api/workspaces/${workspaceId}/adrs/${decisionId}`, {
+      method: "PATCH",
+      body: JSON.stringify(text),
+    });
+  },
+
+  async moveDecision(
+    workspaceId: string,
+    decisionId: string,
+    move: DecisionMove,
+  ): Promise<DecisionRecord> {
+    return apiFetch<DecisionRecord>(
+      `/api/workspaces/${workspaceId}/adrs/${decisionId}/${move}`,
+      { method: "POST" },
+    );
+  },
+
+  async linkDecision(
+    workspaceId: string,
+    decisionId: string,
+    workItemId: string,
+  ): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/architecture/links/adr-work-item`, {
+      method: "POST",
+      body: JSON.stringify({ adrId: decisionId, workItemId }),
+    });
+  },
+
+  async unlinkDecision(
+    workspaceId: string,
+    decisionId: string,
+    workItemId: string,
+  ): Promise<void> {
+    await apiFetch(
+      `/api/workspaces/${workspaceId}/adrs/${decisionId}/work-items/${workItemId}`,
+      { method: "DELETE" },
+    );
+  },
+
+  async getDeliveryMetrics(
+    workspaceId: string,
+    days: number,
+  ): Promise<DeliveryMetrics> {
+    return apiFetch<DeliveryMetrics>(
+      `/api/workspaces/${workspaceId}/delivery-metrics?days=${days}`,
+    );
+  },
+
+  /** Newest first, at most 50. */
+  async getReleases(workspaceId: string, days: number): Promise<Release[]> {
+    return apiFetch<Release[]>(
+      `/api/workspaces/${workspaceId}/releases?days=${days}`,
+    );
+  },
+
+  async getItemThread(
+    workspaceId: string,
+    workItemId: string,
+  ): Promise<ItemThread> {
+    return apiFetch<ItemThread>(
+      `/api/workspaces/${workspaceId}/work-items/${workItemId}/thread`,
     );
   },
 

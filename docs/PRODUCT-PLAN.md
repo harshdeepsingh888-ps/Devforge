@@ -30,7 +30,10 @@ Most reviewers decide quickly and in this order. The plan is built around it.
    behind the decisions (security, structure, trade-offs)?
 4. **One thing that is not a clone.** What is the idea here beyond a Trello copy?
 
-## 3. Where DevForge stands against that
+## 3. Where DevForge stood against that on 2026-12-12
+
+Kept as written then. Most of it is done: see the [changelog](../CHANGELOG.md) and the
+tables in section 5.
 
 **Already strong:** TypeScript on both sides, Fastify and Prisma, about 320 tests
 (about 238 in the API and 84 in the web app), CI on every pull request, a protected `main`, a history of
@@ -107,11 +110,11 @@ This is the part that makes DevForge more than a clone.
 - A short "decisions" list of real trade-offs already made (single origin in
   production, in-memory repositories for fast tests alongside a real database for integration tests).
 - Test coverage report and badge, and the smoke test shown in CI.
-- A `CHANGELOG` and tagged releases.
+- A `CHANGELOG` (done, by date; there are no tagged releases).
 
 ### Phase E: product polish (as time allows)
 
-- Search and filters, due dates, labels, edit and delete your comments.
+- Search and filters, due dates, labels.
 - Profile and settings page, password reset (needs email: a free email tier, or a
   console-only mode in development), email verification.
 - Workspace admin panel (already on the roadmap), then the operator console with an
@@ -131,9 +134,9 @@ find it in the web app but did not check exhaustively.
 | Readable item keys (`CHK-42`) | Now | Not found. Items only have generated ids |
 | GitHub webhook or App recording commits, pull requests, deploys | Now | Verified absent. The API stores them only if a client posts them |
 | Commits and PRs linked to items from those keys | Now | API can link by id; no key parsing |
-| Work item screen showing decisions, commits, PRs, deploys | Now | No screens |
-| Decisions (ADR) screens | Now | API only |
-| Delivery dashboard | Now | Calculation exists, no screen. Recovery time and failure rate need incident data that does not exist |
+| Work item screen showing decisions, commits, PRs, deploys | Now | Done, except pull requests: the schema has none |
+| Decisions (ADR) screens | Now | Done: list, write, accept, reject, link (2026-12-27) |
+| Delivery dashboard | Now | Done: the Delivery screen (2026-12-27). Recovery time and failure rate need incident data that does not exist |
 | Incident tracking | Later | Does not exist |
 | GitLab and Bitbucket | Later | Schema names the providers; nothing implemented |
 
@@ -141,10 +144,10 @@ find it in the web app but did not check exhaustively.
 
 | Feature | When | State |
 |---|---|---|
-| Search and filters | Polish | Not found in the board or list |
+| Search and filters | Polish | Done, on the board and the list |
 | Due dates | Polish | Verified absent |
 | Labels | Polish | Verified absent |
-| Edit and delete your own comments | Polish | Not checked |
+| Edit and delete your own comments | Polish | Done (2026-12-27). Admins and owners can delete anyone's |
 | Attachments, @mentions, reactions | Later | Verified absent |
 | Import from Jira, Linear or CSV | Later | Verified absent |
 | Sprints, roadmap, custom workflows and fields | Later | Workflow model exists; no editor found |
@@ -170,15 +173,15 @@ find it in the web app but did not check exhaustively.
 
 ### Responsive design and mobile
 
-Checked at 390 x 844 on 2026-12-12, signed in, light theme.
+Checked at 390 x 844 in a desktop browser, last on 2026-12-27. Never on a real phone.
 
 | Feature | When | State |
 |---|---|---|
-| Top bar that fits a phone (the breadcrumb overlaps the icons) | Now | **Seen broken** |
+| Top bar that fits a phone | Now | Done |
 | Board that works on a small screen (columns scroll sideways, next column cut off) | Now | **Seen**: usable but awkward |
-| Move a card on a touch screen without dragging | Now | Not checked on a touch device |
-| Touch-sized tap targets, no hover-only actions | Now | Card Move and delete appear on hover |
-| Work item panel on a phone | Now | Works, full height; story points field clipped |
+| Move a card on a touch screen without dragging | Now | Done, from the card's menu. Not checked on a touch device |
+| Touch-sized tap targets, no hover-only actions | Now | Done |
+| Work item panel on a phone | Now | Works, full screen |
 | Members panel, workspace and project pages on a phone | Now | Not checked |
 | Landing page on a phone | Now | Not checked since the redesign |
 | Tablet layouts | Polish | Not checked |

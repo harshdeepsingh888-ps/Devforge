@@ -3,17 +3,38 @@ import test from "node:test";
 
 import { InMemoryWorkspaceRepository } from "../repositories/memory/in-memory-workspace.repository.js";
 import {
+  InvalidNameError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
   WorkspacePermissionDeniedError,
 } from "../workspace.errors.js";
-import { WorkspaceService, slugify } from "./workspace.service.js";
+import { WorkspaceService, chooseSlug, slugify } from "./workspace.service.js";
 
 test("slugify correctly formats workspace names and custom slugs", () => {
   assert.equal(slugify("DevForge SaaS Platform!"), "devforge-saas-platform");
   assert.equal(slugify("  My  Workspace _ 123 "), "my-workspace-123");
   assert.equal(slugify("---test--slug---"), "test-slug");
+});
+
+test("chooseSlug falls back for names in other scripts and rejects unusable input", () => {
+  for (const name of ["कंपनी", "株式会社", "Компания", "١٢٣"]) {
+    assert.match(chooseSlug(name, undefined, "team"), /^team-[0-9a-f]{6}$/);
+  }
+
+  // Whatever is left after dropping the other characters is still used.
+  assert.equal(chooseSlug("कंपनी Labs", undefined, "team"), "labs");
+  assert.equal(chooseSlug("कंपनी", "company", "team"), "company");
+
+  for (const [name, slug] of [
+    ["   ", undefined],
+    ["   ", "company"],
+    ["!!!", undefined],
+    ["Company", "!!!"],
+    ["Company", "कंपनी"],
+  ] as const) {
+    assert.throws(() => chooseSlug(name, slug, "team"), InvalidNameError);
+  }
 });
 
 test("creates a workspace and automatically assigns creator as OWNER", async () => {
@@ -57,6 +78,70 @@ test("prevents creating workspaces with duplicate slugs", async () => {
     },
     WorkspaceSlugAlreadyExistsError,
   );
+});
+
+test("gives a workspace whose name is already used a suffixed slug, for the same and for another user", async () => {
+  const service = new WorkspaceService(new InMemoryWorkspaceRepository());
+
+  const first = await service.createWorkspace({ name: "Acme", creatorUserId: "user-1" });
+  const sameUser = await service.createWorkspace({ name: "Acme", creatorUserId: "user-1" });
+  // A blank slug counts as no slug.
+  const otherUser = await service.createWorkspace({ name: "Acme", slug: " ", creatorUserId: "user-2" });
+
+  assert.equal(first.slug, "acme");
+  assert.match(sameUser.slug, /^acme-[0-9a-f]{6}$/);
+  assert.match(otherUser.slug, /^acme-[0-9a-f]{6}$/);
+  assert.notEqual(sameUser.slug, otherUser.slug);
+
+  assert.equal(otherUser.name, "Acme");
+  assert.equal(otherUser.membership.userId, "user-2");
+  assert.equal(otherUser.membership.role, "OWNER");
+
+  assert.deepEqual(
+    (await service.listUserWorkspaces("user-1")).map(({ id }) => id).sort(),
+    [first.id, sameUser.id].sort(),
+  );
+});
+
+test("concurrent creates with the same name all succeed with different slugs", async () => {
+  const service = new WorkspaceService(new InMemoryWorkspaceRepository());
+
+  const created = await Promise.all(
+    ["user-1", "user-1", "user-2", "user-3"].map((creatorUserId) =>
+      service.createWorkspace({ name: "Acme", creatorUserId }),
+    ),
+  );
+
+  assert.equal(new Set(created.map(({ slug }) => slug)).size, created.length);
+});
+
+test("tries another slug only when the slug was taken, and not forever", async () => {
+  class FailingRepository extends InMemoryWorkspaceRepository {
+    attempts = 0;
+
+    constructor(private readonly failure: Error) {
+      super();
+    }
+
+    override async create(): Promise<never> {
+      this.attempts += 1;
+      throw this.failure;
+    }
+  }
+
+  const alwaysTaken = new FailingRepository(new WorkspaceSlugAlreadyExistsError());
+  await assert.rejects(
+    new WorkspaceService(alwaysTaken).createWorkspace({ name: "Acme", creatorUserId: "user-1" }),
+    WorkspaceSlugAlreadyExistsError,
+  );
+  assert.equal(alwaysTaken.attempts, 5);
+
+  const broken = new FailingRepository(new Error("database is down"));
+  await assert.rejects(
+    new WorkspaceService(broken).createWorkspace({ name: "Acme", creatorUserId: "user-1" }),
+    /database is down/,
+  );
+  assert.equal(broken.attempts, 1);
 });
 
 test("lists workspaces belonging to a user", async () => {

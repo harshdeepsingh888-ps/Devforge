@@ -144,6 +144,8 @@ test("GitService: Manual Linking & Duplicate Link Prevention", async () => {
   const workItem = await workItemRepository.create({
     workspaceId: "ws-1",
     projectId: "proj-1",
+    projectKey: "ONE",
+    number: 1,
     workflowId: "wf-1",
     workflowStateId: "state-1",
     type: "TASK",
@@ -202,6 +204,8 @@ test("GitService: Auto-linking from Commit Message References", async () => {
   const workItem = await workItemRepository.create({
     workspaceId: "ws-1",
     projectId: "proj-1",
+    projectKey: "ONE",
+    number: 1,
     workflowId: "wf-1",
     workflowStateId: "state-1",
     type: "TASK",
@@ -261,6 +265,8 @@ test("GitService: Tenant Isolation Enforcement", async () => {
   const workItemWs2 = await workItemRepository.create({
     workspaceId: "ws-2",
     projectId: "proj-2",
+    projectKey: "TWO",
+    number: 1,
     workflowId: "wf-2",
     workflowStateId: "state-2",
     type: "TASK",

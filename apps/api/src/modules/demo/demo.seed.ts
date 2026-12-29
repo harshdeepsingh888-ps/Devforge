@@ -51,6 +51,7 @@ export const DEMO_WORKSPACE_NAME = "Northwind Shop";
 
 export const DEMO_PROJECT = {
   name: "Checkout Revamp",
+  key: "CHK",
   description:
     "Make paying faster and less fragile: guest checkout, saved addresses and safer retries.",
 } as const;

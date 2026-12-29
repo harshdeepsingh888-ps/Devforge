@@ -16,6 +16,8 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       id: randomUUID(),
       workspaceId: input.workspaceId,
       projectId: input.projectId,
+      number: input.number,
+      key: `${input.projectKey}-${input.number}`,
       type: input.type,
       title: input.title.trim(),
       description: input.description ?? null,
@@ -121,6 +123,8 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     const updated = {
       ...existing,
       ...updates,
+      number: existing.number,
+      key: existing.key,
       updatedAt: new Date().toISOString(),
     } as WorkItem;
 

@@ -6,6 +6,7 @@ import { PrismaWorkItemRepository } from "./prisma-work-item.repository.js";
 import { PrismaWorkflowRepository } from "./prisma-workflow.repository.js";
 import { PrismaCommentRepository } from "./prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "./prisma-work-item-history.repository.js";
+import { PrismaProjectRepository } from "../../../projects/prisma-project.repository.js";
 import { WorkItemService } from "../../services/work-item.service.js";
 
 test("Real PostgreSQL Database V2 Integration & Persistence Verification", async () => {
@@ -41,14 +42,14 @@ test("Real PostgreSQL Database V2 Integration & Persistence Verification", async
     },
   });
 
-  const project = await prisma.project.create({
-    data: {
-      workspaceId: workspace.id,
-      name: "Real DB Project",
-    },
+  const projectRepo = new PrismaProjectRepository(prisma);
+  const project = await projectRepo.create({
+    workspaceId: workspace.id,
+    name: "Real DB Project",
   });
+  assert.equal(project.key, "RDP");
 
-  // Mock workspace & project repos for WorkItemService
+  // Mock workspace repo for WorkItemService
   const workspaceRepoMock: any = {
     findMembership: async (wsId: string, uId: string) => {
       const member = await prisma.workspaceMember.findUnique({
@@ -58,18 +59,11 @@ test("Real PostgreSQL Database V2 Integration & Persistence Verification", async
     },
   };
 
-  const projectRepoMock: any = {
-    findById: async (wsId: string, pId: string) => {
-      const p = await prisma.project.findFirst({ where: { id: pId, workspaceId: wsId } });
-      return p ? { id: p.id, workspaceId: p.workspaceId, name: p.name } : null;
-    },
-  };
-
   const workItemService = new WorkItemService(
     workItemRepo,
     workflowRepo,
     workspaceRepoMock,
-    projectRepoMock,
+    projectRepo,
     undefined,
     commentRepo,
     historyRepo,
@@ -97,6 +91,7 @@ test("Real PostgreSQL Database V2 Integration & Persistence Verification", async
 
   assert.ok(epic.id);
   assert.equal(epic.type, "EPIC");
+  assert.equal(epic.key, "RDP-1");
 
   // 3. Create FEATURE under EPIC in PostgreSQL
   const feature = await workItemService.createWorkItem({
@@ -136,6 +131,44 @@ test("Real PostgreSQL Database V2 Integration & Persistence Verification", async
   // 6. Query Audit History from PostgreSQL
   const history = await historyRepo.findByWorkItem(workspace.id, feature.id);
   assert.ok(history.length >= 2);
+
+  // 7. Items created at the same moment each get their own number, and the
+  // number of a deleted item is not given out again.
+  const createTask = (title: string) =>
+    workItemService.createWorkItem({
+      workspaceId: workspace.id,
+      projectId: project.id,
+      actorUserId: user.id,
+      type: "TASK",
+      title,
+    });
+  const together = await Promise.all(
+    Array.from({ length: 8 }, (_, index) => createTask(`Together ${index}`)),
+  );
+  assert.deepEqual(
+    together.map((item) => item.number).sort((a, b) => a - b),
+    [3, 4, 5, 6, 7, 8, 9, 10],
+  );
+
+  const newest = together.find((item) => item.number === 10)!;
+  assert.equal(await workItemRepo.delete(workspace.id, newest.id), true);
+  assert.equal((await createTask("After a delete")).key, "RDP-11");
+
+  // Every read carries the key, not only the insert.
+  assert.equal((await workItemRepo.findById(workspace.id, epic.id))?.key, "RDP-1");
+  assert.equal((await workItemRepo.findChildren(workspace.id, epic.id))[0]?.key, "RDP-2");
+  assert.equal(transitioned.key, "RDP-2");
+
+  // 8. Projects created at the same moment with the same name get different keys.
+  const twins = await Promise.all(
+    Array.from({ length: 3 }, () =>
+      projectRepo.create({ workspaceId: workspace.id, name: "Twin Peaks" }),
+    ),
+  );
+  assert.deepEqual(twins.map((twin) => twin.key).sort(), ["TP", "TP2", "TP3"]);
+
+  // Another workspace cannot use up this project's numbers.
+  assert.equal(await projectRepo.allocateItemNumber("another-workspace", project.id), null);
 
   // Cleanup test data
   await prisma.workspace.delete({ where: { id: workspace.id } });

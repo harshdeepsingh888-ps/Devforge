@@ -11,6 +11,8 @@ export interface Project {
   id: string;
   workspaceId: string;
   name: string;
+  /** Short prefix of the project's item keys, unique in its workspace. */
+  key: string;
   description: string | null;
   status: ProjectStatus;
   createdAt: string;
@@ -20,5 +22,7 @@ export interface Project {
 export interface CreateProjectInput {
   workspaceId: string;
   name: string;
+  /** Preferred key; made from the name when left out. */
+  key?: string;
   description?: string;
 }

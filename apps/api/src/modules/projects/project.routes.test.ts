@@ -95,6 +95,7 @@ test("POST and GET /api/workspaces/:workspaceId/projects creates and lists tenan
   const created = createRes.json().data;
   assert.equal(created.name, "DevForge API Core");
   assert.equal(created.workspaceId, workspace.id);
+  assert.equal(created.key, "DAC");
 
   const listRes = await app.inject({
     method: "GET",
@@ -105,6 +106,15 @@ test("POST and GET /api/workspaces/:workspaceId/projects creates and lists tenan
   assert.equal(listRes.statusCode, 200);
   assert.equal(listRes.json().data.length, 1);
   assert.equal(listRes.json().data[0].id, created.id);
+  assert.equal(listRes.json().data[0].key, "DAC");
+
+  const sameName = await app.inject({
+    method: "POST",
+    url: `/api/workspaces/${workspace.id}/projects`,
+    headers: authHeader,
+    payload: { name: "DevForge API Core" },
+  });
+  assert.equal(sameName.json().data.key, "DAC2");
 });
 
 test("enforces tenant isolation across multiple workspaces", async (t) => {

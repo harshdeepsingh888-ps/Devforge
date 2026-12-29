@@ -36,6 +36,7 @@ test("start() builds a workspace with teammates, a project, linked work and a se
     session.projectId,
   );
   assert.equal(items.length, DEMO_ITEMS.length);
+  assert.equal(items[0]!.key, "CHK-1");
 
   const byId = new Map(items.map((item) => [item.id, item]));
   for (const item of items) {

@@ -61,7 +61,7 @@ const subjects: Subject[] = [
       createdWorkspaces.push(workspaceId);
 
       const project = await prisma.project.create({
-        data: { workspaceId, name: "Deployments test" },
+        data: { workspaceId, name: "Deployments test", key: "REL" },
       });
       await prisma.repository.create({
         data: {

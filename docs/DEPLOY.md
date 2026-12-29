@@ -91,6 +91,10 @@ which is how the client address was told apart from the forged one.
 `trust-proxy-render.test.ts` pins this chain, including what a count that is
 too low or too high would do.
 
+The socket peer must also be an internal address (loopback or private), or no
+header is believed at all. On a host where the last proxy connects from a public
+address, every visitor would share one bucket: extend `trust-proxy.ts` first.
+
 Re-measure if the logged `ip` of a normal request stops being the visitor's own
 address. That would mean Render changed the number of proxies in front of
 services. Too low is the quieter failure: everyone shares one rate-limit bucket.
@@ -112,12 +116,11 @@ check the logs.
 
 ## Things to know about the free plans
 
-- **The free database is deleted 30 days after it is created** (with a 14 day
-  grace period). Note the date in your calendar. Before anything you want to
-  keep, upgrade the database's plan in the dashboard, or
-  [move to a free database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
-  There are no backups on the free plan, and the demo no longer uses Render's
-  database; see [Backups](#backups) for the Neon one.
+- **Render's free database is deleted 30 days after it is created** (with a 14
+  day grace period), and has no backups. The live demo no longer uses it: it was
+  [moved to a free Neon database that does not expire](#moving-the-database-to-neon-free-does-not-expire).
+  Neon's free plan has its own limits (storage, compute hours, idle after 5
+  minutes); see [Backups](#backups).
 - **The free web service sleeps after 15 minutes without traffic** and takes
   about a minute to wake. The first visit after a quiet spell is slow. An
   [outside pinger](#keeping-the-service-awake) can keep it awake.

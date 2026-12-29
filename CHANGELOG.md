@@ -1,0 +1,84 @@
+# Changelog
+
+What changed for the people who use DevForge or run a copy of it. There are no
+numbered releases: every change goes live from `main`, so entries are grouped by
+date. Smaller changes are in the
+[merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
+
+## 27 December 2026
+
+### Added
+
+- **Decisions screen.** Write a decision, have an admin or owner accept or reject
+  it, and link it to the work it explains.
+  ([#66](https://github.com/harshdeepsingh888-ps/Devforge/pull/66),
+  [#68](https://github.com/harshdeepsingh888-ps/Devforge/pull/68))
+- **Delivery screen.** What reached production, how often, and how long each commit
+  took. ([#64](https://github.com/harshdeepsingh888-ps/Devforge/pull/64),
+  [#65](https://github.com/harshdeepsingh888-ps/Devforge/pull/65))
+- A work item shows the decisions, commits, builds and deployments behind it.
+  ([#57](https://github.com/harshdeepsingh888-ps/Devforge/pull/57))
+- Edit and delete comments.
+  ([#70](https://github.com/harshdeepsingh888-ps/Devforge/pull/70))
+
+### Changed
+
+- New design for the landing page, sign-in and the whole app.
+  ([#56](https://github.com/harshdeepsingh888-ps/Devforge/pull/56),
+  [#58](https://github.com/harshdeepsingh888-ps/Devforge/pull/58),
+  [#59](https://github.com/harshdeepsingh888-ps/Devforge/pull/59))
+- A decision moves one way: proposed, then accepted or rejected; an accepted one can
+  go out of use. **If you call the API:** other moves now answer 409.
+  ([#66](https://github.com/harshdeepsingh888-ps/Devforge/pull/66))
+
+### Fixed
+
+- Two workspaces can have the same name, and names work in any script.
+  ([#61](https://github.com/harshdeepsingh888-ps/Devforge/pull/61),
+  [#62](https://github.com/harshdeepsingh888-ps/Devforge/pull/62))
+- A workspace can no longer be left without an owner when creating it fails half way.
+  ([#67](https://github.com/harshdeepsingh888-ps/Devforge/pull/67))
+
+## 23 December 2026
+
+- **Added:** a layout for phones, and delivery metrics in the API.
+  ([#49](https://github.com/harshdeepsingh888-ps/Devforge/pull/49),
+  [#55](https://github.com/harshdeepsingh888-ps/Devforge/pull/55))
+- **Added:** a page about the [architecture](docs/ARCHITECTURE.md).
+  ([#53](https://github.com/harshdeepsingh888-ps/Devforge/pull/53))
+- **Fixed:** people were signed out when several tabs refreshed together, or when the
+  server failed for a moment.
+  ([#54](https://github.com/harshdeepsingh888-ps/Devforge/pull/54))
+
+## 18 and 19 December 2026
+
+- **Added:** "Try the demo", an account with a filled-in workspace that is deleted
+  afterwards. It is off unless the server sets `DEMO_ENABLED=true`.
+  ([#45](https://github.com/harshdeepsingh888-ps/Devforge/pull/45),
+  [#46](https://github.com/harshdeepsingh888-ps/Devforge/pull/46))
+- **Added:** a workflow for encrypted database backups. It does nothing until its
+  secrets are set. ([#47](https://github.com/harshdeepsingh888-ps/Devforge/pull/47))
+
+## 6 to 12 December 2026
+
+- **Added:** every workspace, project and work item has its own address.
+  ([#15](https://github.com/harshdeepsingh888-ps/Devforge/pull/15),
+  [#16](https://github.com/harshdeepsingh888-ps/Devforge/pull/16),
+  [#17](https://github.com/harshdeepsingh888-ps/Devforge/pull/17))
+- **Added:** comments and history name the person.
+  ([#18](https://github.com/harshdeepsingh888-ps/Devforge/pull/18),
+  [#20](https://github.com/harshdeepsingh888-ps/Devforge/pull/20))
+- **Added:** a landing page. ([#23](https://github.com/harshdeepsingh888-ps/Devforge/pull/23))
+- **Fixed:** a mistake in a request is answered with its own 4xx status, not a 500.
+  ([#19](https://github.com/harshdeepsingh888-ps/Devforge/pull/19))
+
+## November 2026
+
+- **Added:** invitations, member roles, removing members and leaving a workspace.
+  ([#3](https://github.com/harshdeepsingh888-ps/Devforge/pull/3),
+  [#4](https://github.com/harshdeepsingh888-ps/Devforge/pull/4))
+- **Added:** the live demo, deployed from `main` after CI passes.
+  ([#7](https://github.com/harshdeepsingh888-ps/Devforge/pull/7),
+  [#8](https://github.com/harshdeepsingh888-ps/Devforge/pull/8),
+  [#9](https://github.com/harshdeepsingh888-ps/Devforge/pull/9),
+  [#10](https://github.com/harshdeepsingh888-ps/Devforge/pull/10))

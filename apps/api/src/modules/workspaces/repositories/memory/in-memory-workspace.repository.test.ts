@@ -7,10 +7,11 @@ test("creates and retrieves a workspace", async () => {
   const repository =
     new InMemoryWorkspaceRepository();
 
-  const workspace =
+  const { membership, ...workspace } =
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   const result =
@@ -22,16 +23,26 @@ test("creates and retrieves a workspace", async () => {
     result,
     workspace,
   );
+
+  assert.equal(membership.role, "OWNER");
+  assert.deepEqual(
+    await repository.findMembership(
+      workspace.id,
+      "owner-1",
+    ),
+    membership,
+  );
 });
 
 test("finds a workspace by slug", async () => {
   const repository =
     new InMemoryWorkspaceRepository();
 
-  const workspace =
+  const { membership: _membership, ...workspace } =
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   const result =
@@ -72,6 +83,7 @@ test("adds and retrieves workspace membership", async () => {
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   const membership =
@@ -101,12 +113,14 @@ test("finds all workspaces for a user with their membership", async () => {
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   const workspaceTwo =
     await repository.create({
       name: "SideProject",
       slug: "side-project",
+      ownerUserId: "user-2",
     });
 
   await repository.addMember({
@@ -119,12 +133,6 @@ test("finds all workspaces for a user with their membership", async () => {
     workspaceId: workspaceTwo.id,
     userId: "user-1",
     role: "DEVELOPER",
-  });
-
-  await repository.addMember({
-    workspaceId: workspaceTwo.id,
-    userId: "user-2",
-    role: "OWNER",
   });
 
   const workspaces =
@@ -177,6 +185,7 @@ test("updates a member role", async () => {
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   await repository.addMember({
@@ -220,6 +229,7 @@ test("removes a workspace member", async () => {
     await repository.create({
       name: "DevForge",
       slug: "devforge",
+      ownerUserId: "owner-1",
     });
 
   await repository.addMember({

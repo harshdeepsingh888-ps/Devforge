@@ -297,6 +297,9 @@ export const getWorkflowSchema = {
   },
 };
 
+/** Something besides spaces, and short enough for the request size limit. */
+const commentContent = { type: "string", pattern: "\\S", maxLength: 5_000 } as const;
+
 export const createCommentSchema = {
   tags: ["Work Item Comments"],
   summary: "Add a comment",
@@ -314,7 +317,7 @@ export const createCommentSchema = {
     required: ["content"],
     additionalProperties: false,
     properties: {
-      content: { type: "string", minLength: 1 },
+      content: commentContent,
     },
   },
   response: {
@@ -366,7 +369,7 @@ export const updateCommentSchema = {
     required: ["content"],
     additionalProperties: false,
     properties: {
-      content: { type: "string", minLength: 1 },
+      content: commentContent,
     },
   },
   response: {

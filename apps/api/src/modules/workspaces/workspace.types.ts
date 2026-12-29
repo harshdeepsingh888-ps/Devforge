@@ -68,6 +68,7 @@ export interface WorkspaceWithMembership
 export interface CreateWorkspaceInput {
   name: string;
   slug: string;
+  ownerUserId: string;
 }
 
 export interface AddWorkspaceMemberInput {

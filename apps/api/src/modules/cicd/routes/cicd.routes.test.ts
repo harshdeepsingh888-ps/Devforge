@@ -126,3 +126,41 @@ test("cicd routes: VIEWER is forbidden from every write, DEVELOPER is allowed", 
   assert.equal(viewerListRes.statusCode, 200);
   assert.deepEqual(viewerListRes.json().data, []);
 });
+
+test("cicd routes: delivery metrics are for members only and check the period", async (t) => {
+  const { app, workspaceId, viewerHeader } = await createWorkspaceWithRoles();
+
+  t.after(async () => {
+    await app.close();
+  });
+
+  const get = async (query: string, headers?: Record<string, string>) =>
+    app.inject({
+      method: "GET",
+      url: `/api/workspaces/${workspaceId}/delivery-metrics${query}`,
+      ...(headers ? { headers } : {}),
+    });
+
+  assert.equal((await get("")).statusCode, 401);
+  assert.equal(
+    (await get("", await getAuthHeader("user-outsider"))).statusCode,
+    404,
+  );
+
+  // The period defaults to 30 days, and "no lead time" stays null, not 0.
+  const res = await get("", viewerHeader);
+  assert.equal(res.statusCode, 200);
+  const { from, to, ...numbers } = res.json().data;
+  assert.equal(Date.parse(to) - Date.parse(from), 30 * 24 * 60 * 60 * 1000);
+  assert.deepEqual(numbers, {
+    deployments: 0,
+    deploymentsPerWeek: 0,
+    medianLeadTimeMs: null,
+    leadTimeCommits: 0,
+  });
+
+  assert.equal((await get("?days=365", viewerHeader)).statusCode, 200);
+  for (const query of ["?days=0", "?days=366", "?days=1.5", "?days=x", "?day=7"]) {
+    assert.equal((await get(query, viewerHeader)).statusCode, 400, query);
+  }
+});

@@ -11,6 +11,8 @@ import {
   linkAdrSpecSchema,
   linkAdrWorkItemSchema,
   linkSpecWorkItemSchema,
+  DECISION_BODY_LIMIT_BYTES,
+  listAdrsSchema,
   updateAdrSchema,
   updateSpecSchema,
 } from "../architecture.schemas.js";
@@ -43,7 +45,7 @@ export const architectureRoutes: FastifyPluginAsync<
       decision: string;
       consequences: string;
     };
-  }>("/adrs", { schema: createAdrSchema }, async (request, reply) => {
+  }>("/adrs", { schema: createAdrSchema, bodyLimit: DECISION_BODY_LIMIT_BYTES }, async (request, reply) => {
     const actorUserId = request.auth!.userId;
     try {
       const adr = await architectureService.createAdr({
@@ -62,7 +64,16 @@ export const architectureRoutes: FastifyPluginAsync<
     }
   });
 
-  // 2. Get ADR
+  // The newest decisions, without their text. Every member may read them.
+  app.get<{ Params: { workspaceId: string } }>(
+    "/adrs",
+    { schema: listAdrsSchema },
+    async (request) => ({
+      data: await architectureService.listAdrs(request.params.workspaceId),
+    }),
+  );
+
+  // 2. Get ADR, with the work items it explains
   app.get<{
     Params: { workspaceId: string; adrId: string };
   }>("/adrs/:adrId", async (request, reply) => {
@@ -87,7 +98,7 @@ export const architectureRoutes: FastifyPluginAsync<
       decision?: string;
       consequences?: string;
     };
-  }>("/adrs/:adrId", { schema: updateAdrSchema }, async (request, reply) => {
+  }>("/adrs/:adrId", { schema: updateAdrSchema, bodyLimit: DECISION_BODY_LIMIT_BYTES }, async (request, reply) => {
     const actorUserId = request.auth!.userId;
     try {
       const adr = await architectureService.updateAdr(
@@ -160,6 +171,25 @@ export const architectureRoutes: FastifyPluginAsync<
       );
 
       return reply.code(200).send({ data: adr });
+    } catch (error) {
+      return handleArchitectureError(error, reply);
+    }
+  });
+
+  // 7. Unlink ADR from a work item
+  app.delete<{
+    Params: { workspaceId: string; adrId: string; workItemId: string };
+  }>("/adrs/:adrId/work-items/:workItemId", async (request, reply) => {
+    const { workspaceId, adrId, workItemId } = request.params;
+    try {
+      await architectureService.unlinkAdrFromWorkItem(
+        workspaceId,
+        adrId,
+        workItemId,
+        request.auth!.userId,
+      );
+
+      return reply.code(204).send();
     } catch (error) {
       return handleArchitectureError(error, reply);
     }

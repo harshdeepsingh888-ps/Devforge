@@ -16,6 +16,16 @@ export class WorkspaceSlugAlreadyExistsError extends Error {
   }
 }
 
+/** A workspace or team name or slug that cannot be used. The message is safe to show. */
+export class InvalidNameError extends Error {
+  readonly code = "VALIDATION_ERROR";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidNameError";
+  }
+}
+
 export class WorkspaceMembershipNotFoundError extends Error {
   readonly code = "WORKSPACE_MEMBERSHIP_NOT_FOUND";
 

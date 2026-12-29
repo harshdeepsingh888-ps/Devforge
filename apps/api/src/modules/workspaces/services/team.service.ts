@@ -9,7 +9,7 @@ import {
 import type { TeamRepository } from "../repositories/team.repository.js";
 import type { WorkspaceRepository } from "../workspace.repository.js";
 import type { Team, TeamMember } from "../workspace.types.js";
-import { slugify } from "./workspace.service.js";
+import { chooseSlug } from "./workspace.service.js";
 
 export interface CreateTeamParams {
   workspaceId: string;
@@ -76,12 +76,7 @@ export class TeamService {
   async createTeam(params: CreateTeamParams): Promise<Team> {
     await this.assertActorRole(params.workspaceId, params.actorUserId, ["OWNER", "ADMIN"]);
 
-    const rawSlug = params.slug && params.slug.trim().length > 0 ? params.slug : params.name;
-    const slug = slugify(rawSlug);
-
-    if (!slug) {
-      throw new Error("Invalid team name or slug.");
-    }
+    const slug = chooseSlug(params.name, params.slug, "team");
 
     return this.teamRepository.create({
       workspaceId: params.workspaceId,

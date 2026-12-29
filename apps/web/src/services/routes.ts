@@ -6,6 +6,10 @@
  *                                          page for visitors who are signed out)
  *   /sign-in, /register                    the account screen, in either mode
  *   /w/<workspaceId>                       a workspace
+ *   /w/<workspaceId>/delivery              what the workspace released
+ *   /w/<workspaceId>/decisions             what the workspace decided
+ *   /w/<workspaceId>/decisions/new         writing a decision
+ *   /w/<workspaceId>/decisions/<decisionId>   one decision
  *   /w/<workspaceId>/p/<projectId>         a project
  *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
  *
@@ -18,6 +22,10 @@ export type AppRoute =
   | { kind: "sign-in" }
   | { kind: "register" }
   | { kind: "workspace"; workspaceId: string }
+  | { kind: "delivery"; workspaceId: string }
+  | { kind: "decisions"; workspaceId: string }
+  | { kind: "new-decision"; workspaceId: string }
+  | { kind: "decision"; workspaceId: string; decisionId: string }
   | { kind: "project"; workspaceId: string; projectId: string }
   | {
       kind: "work-item";
@@ -78,7 +86,7 @@ export function parseRoute(pathname: string): AppRoute {
     return NOT_FOUND;
   }
 
-  const [, workspaceId, projectLiteral, projectId, itemsLiteral, itemId] =
+  const [, workspaceId, section, projectId, itemsLiteral, itemId] =
     segments;
 
   if (segments.length === 2 && isRouteId(workspaceId)) {
@@ -86,8 +94,28 @@ export function parseRoute(pathname: string): AppRoute {
   }
 
   if (
+    segments.length === 3 &&
+    (section === "delivery" || section === "decisions") &&
+    isRouteId(workspaceId)
+  ) {
+    return { kind: section, workspaceId };
+  }
+
+  if (
     segments.length === 4 &&
-    projectLiteral === "p" &&
+    section === "decisions" &&
+    isRouteId(workspaceId) &&
+    isRouteId(segments[3]!)
+  ) {
+    // No id is this short, so the word cannot hide a decision.
+    return segments[3] === "new"
+      ? { kind: "new-decision", workspaceId }
+      : { kind: "decision", workspaceId, decisionId: segments[3]! };
+  }
+
+  if (
+    segments.length === 4 &&
+    section === "p" &&
     isRouteId(workspaceId) &&
     isRouteId(projectId)
   ) {
@@ -96,7 +124,7 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (
     segments.length === 6 &&
-    projectLiteral === "p" &&
+    section === "p" &&
     itemsLiteral === "items" &&
     isRouteId(workspaceId) &&
     isRouteId(projectId) &&
@@ -124,6 +152,13 @@ export function buildPath(route: AppRoute): string {
       return "/register";
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
+    case "delivery":
+    case "decisions":
+      return `/w/${requireId(route.workspaceId)}/${route.kind}`;
+    case "new-decision":
+      return `/w/${requireId(route.workspaceId)}/decisions/new`;
+    case "decision":
+      return `/w/${requireId(route.workspaceId)}/decisions/${requireId(route.decisionId)}`;
     case "project":
       return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}`;
     case "work-item":

@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  NO_FILTERS,
+  UNASSIGNED,
+  filterItems,
+  heatLevel,
+  heatOf,
+  isFiltering,
+  nextStates,
+  progressOf,
+  sortByUrgency,
+  toggled,
+} from "../services/board.ts";
+import type { WorkItem, WorkflowState } from "../types/api.types.ts";
+
+const state = (id: string, category?: string, extra = {}): WorkflowState => ({
+  id,
+  workflowId: "wf",
+  name: id,
+  position: 0,
+  isInitial: false,
+  isTerminal: false,
+  ...(category && { category }),
+  ...extra,
+});
+
+const states = [
+  state("backlog", "BACKLOG"),
+  state("doing", "STARTED"),
+  state("review", "STARTED"),
+  state("done", "COMPLETED"),
+  state("canceled", "CANCELED"),
+];
+
+const item = (id: string, extra: Partial<WorkItem> = {}): WorkItem => ({
+  id,
+  title: id,
+  ...extra,
+});
+
+test("board: a state is cold, hot or cool by its category, whatever it is called", () => {
+  assert.deepEqual(states.map(heatOf), ["cold", "hot", "hot", "cool", "dropped"]);
+  assert.equal(heatOf(state("Shipped", undefined, { isTerminal: true })), "cool");
+  assert.equal(heatOf(state("Ideas", undefined, { isInitial: true })), "cold");
+  assert.equal(heatOf(state("Middle")), "hot");
+});
+
+test("board: later states in progress are further along", () => {
+  const levels = states.map((candidate) => heatLevel(candidate, states));
+  assert.equal(levels[0], 0);
+  assert.ok(levels[1]! > 0 && levels[1]! < levels[2]! && levels[2]! < 1);
+  assert.equal(levels[3], 1);
+});
+
+test("board: only the workflow's own transitions are offered", () => {
+  const transition = (fromStateId: string, toStateId: string) => ({
+    id: `${fromStateId}-${toStateId}`,
+    workflowId: "wf",
+    fromStateId,
+    toStateId,
+  });
+  const workflow = {
+    workflow: { id: "wf", workspaceId: "w", name: "wf", isDefault: true },
+    states,
+    transitions: [transition("doing", "done"), transition("doing", "backlog")],
+  };
+
+  assert.deepEqual(
+    nextStates({ workflowStateId: "doing" }, workflow).map(({ id }) => id),
+    ["backlog", "done"],
+  );
+  assert.deepEqual(nextStates({ workflowStateId: "done" }, workflow), []);
+  assert.deepEqual(nextStates({}, workflow), []);
+  assert.deepEqual(nextStates({ workflowStateId: "doing" }, null), []);
+});
+
+test("board: filters combine, and text looks in the key and the parent too", () => {
+  const items = [
+    item("epic", { title: "Payments", type: "EPIC", key: "CR-1" }),
+    item("bug", { title: "Double click", type: "BUG", priority: "URGENT", parentId: "epic", assigneeUserId: "u1", key: "CR-2" }),
+    item("task", { title: "Receipt", description: "Send by mail" }),
+  ];
+  const ids = (filters: Partial<typeof NO_FILTERS>) =>
+    filterItems(items, { ...NO_FILTERS, ...filters }).map(({ id }) => id);
+
+  assert.deepEqual(ids({}), ["epic", "bug", "task"]);
+  assert.deepEqual(ids({ text: "cr-2" }), ["bug"]);
+  assert.deepEqual(ids({ text: "click PAY" }), ["bug"], "any order, any case, parent title");
+  assert.deepEqual(ids({ text: "mail" }), ["task"]);
+  assert.deepEqual(ids({ types: ["TASK", "BUG"] }), ["bug", "task"]);
+  assert.deepEqual(ids({ priorities: ["MEDIUM"] }), ["epic", "task"], "no priority means medium");
+  assert.deepEqual(ids({ assignees: [UNASSIGNED] }), ["epic", "task"]);
+  assert.deepEqual(ids({ assignees: ["u1", UNASSIGNED], types: ["BUG"] }), ["bug"]);
+
+  assert.equal(isFiltering(NO_FILTERS), false);
+  assert.equal(isFiltering({ ...NO_FILTERS, text: "  " }), false);
+  assert.equal(isFiltering({ ...NO_FILTERS, assignees: ["u1"] }), true);
+});
+
+test("board: most urgent first, then newest", () => {
+  const items = [
+    item("low", { priority: "LOW", createdAt: "2026-03-01" }),
+    item("old", { createdAt: "2026-01-01" }),
+    item("new", { createdAt: "2026-02-01" }),
+    item("urgent", { priority: "URGENT", createdAt: "2025-01-01" }),
+  ];
+  assert.deepEqual(sortByUrgency(items).map(({ id }) => id), ["urgent", "new", "old", "low"]);
+  assert.equal(items[0]!.id, "low", "the list given is not reordered");
+});
+
+test("board: progress leaves canceled work out of the total", () => {
+  const items = ["done", "done", "doing", "backlog", "canceled"].map((id, index) =>
+    item(String(index), { workflowStateId: id }),
+  );
+  assert.deepEqual(progressOf(items, states), {
+    cold: 1, hot: 1, cool: 2, dropped: 1, total: 4,
+  });
+});
+
+test("board: toggled adds and removes", () => {
+  assert.deepEqual(toggled(["a"], "b"), ["a", "b"]);
+  assert.deepEqual(toggled(["a", "b"], "a"), ["b"]);
+});

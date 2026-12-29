@@ -13,21 +13,27 @@ export interface ArchitectureDecisionRepository {
     adrId: string,
   ): Promise<ArchitectureDecision | null>;
 
+  /** Newest first. */
   findByWorkspace(
     workspaceId: string,
     projectId?: string | null,
+    limit?: number,
   ): Promise<ArchitectureDecision[]>;
 
   update(
     workspaceId: string,
     adrId: string,
     updates: UpdateAdrInput,
+    /** Only while it still has this status; otherwise nothing changes. */
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null>;
 
   updateStatus(
     workspaceId: string,
     adrId: string,
     status: AdrStatus,
+    /** Only while it still has this status; otherwise nothing changes. */
+    whileStatus?: AdrStatus,
   ): Promise<ArchitectureDecision | null>;
 
   delete(workspaceId: string, adrId: string): Promise<boolean>;

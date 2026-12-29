@@ -1,0 +1,37 @@
+name: Something is broken
+description: DevForge did something it should not have, or did nothing at all.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Security problems do not belong here: see the
+        [security policy](https://github.com/harshdeepsingh888-ps/Devforge/blob/main/SECURITY.md).
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The steps that lead to it, from the page you started on.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+      description: Copy the text of any error. Leave out passwords, tokens and email addresses.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - The live demo
+        - My own copy
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 140 on Android

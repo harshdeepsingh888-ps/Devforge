@@ -74,7 +74,7 @@ export const TryDemoButton: React.FC<TryDemoButtonProps> = ({
 
   const noteColour =
     tone === "night" ? "text-[#C3C3CC]" : "text-ink-secondary";
-  const errorColour = tone === "night" ? "text-[#FFB4A8]" : "text-rose-700";
+  const errorColour = tone === "night" ? "text-[#FFB4A8]" : "text-danger";
 
   // A fragment on purpose: inside a wrapping row of buttons the message takes a
   // line of its own after all of them (order-last, full width), so showing it

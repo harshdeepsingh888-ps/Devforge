@@ -138,3 +138,44 @@ export function formatWhen(iso: string | null | undefined): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Comments and changes as one list, newest first. A "commented" entry is left
+ * out: the comment itself is in the list. Edits by one person in a row become
+ * one line, the newest: the server does not record what each of them changed.
+ */
+export function mergeActivity<
+  C extends { createdAt: string },
+  H extends { createdAt: string; action: string; actorUserId: string },
+>(
+  comments: readonly C[],
+  history: readonly H[],
+): ({ kind: "comment"; comment: C } | { kind: "change"; change: H })[] {
+  const timeOf = (entry: { createdAt: string }): number =>
+    Date.parse(entry.createdAt) || 0;
+
+  return [
+    ...comments.map((comment) => ({
+      at: timeOf(comment),
+      entry: { kind: "comment" as const, comment },
+    })),
+    ...history
+      .filter(({ action }) => action !== "COMMENTED")
+      .map((change) => ({
+        at: timeOf(change),
+        entry: { kind: "change" as const, change },
+      })),
+  ]
+    .sort((a, b) => b.at - a.at)
+    .map(({ entry }) => entry)
+    .filter((entry, index, all) => {
+      const newer = all[index - 1];
+      return !(
+        entry.kind === "change" &&
+        entry.change.action === "UPDATED" &&
+        newer?.kind === "change" &&
+        newer.change.action === "UPDATED" &&
+        newer.change.actorUserId === entry.change.actorUserId
+      );
+    });
+}

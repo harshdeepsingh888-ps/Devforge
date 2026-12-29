@@ -1,23 +1,35 @@
 import type { PrismaClient } from "../../../../generated/prisma/client.js";
+import { DuplicateRepositoryError } from "../../git.errors.js";
 import type { Repository } from "../../git.types.js";
-import type { RepositoryRepository } from "../repository.repository.js";
+import {
+  MAX_LISTED_REPOSITORIES,
+  type RepositoryRepository,
+} from "../repository.repository.js";
 
 export class PrismaRepositoryRepository implements RepositoryRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
   async create(repository: Repository): Promise<Repository> {
-    const created = await this.prisma.repository.create({
-      data: {
-        id: repository.id,
-        workspaceId: repository.workspaceId,
-        name: repository.name,
-        provider: repository.provider,
-        externalId: repository.externalId,
-        url: repository.url,
-      },
-    });
+    try {
+      const created = await this.prisma.repository.create({
+        data: {
+          id: repository.id,
+          workspaceId: repository.workspaceId,
+          name: repository.name,
+          provider: repository.provider,
+          externalId: repository.externalId,
+          url: repository.url,
+          lastDeliveryAt: repository.lastDeliveryAt,
+        },
+      });
 
-    return this.mapToDomain(created);
+      return this.mapToDomain(created);
+    } catch (error) {
+      if ((error as { code?: string }).code === "P2002") {
+        throw new DuplicateRepositoryError();
+      }
+      throw error;
+    }
   }
 
   async findById(workspaceId: string, id: string): Promise<Repository | null> {
@@ -41,9 +53,28 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
     const repositories = await this.prisma.repository.findMany({
       where: { workspaceId },
       orderBy: { createdAt: "desc" },
+      take: MAX_LISTED_REPOSITORIES,
     });
 
     return repositories.map((r) => this.mapToDomain(r));
+  }
+
+  async recordDelivery(id: string, at: Date): Promise<void> {
+    // updateMany, because it may have been removed in the meantime.
+    await this.prisma.repository.updateMany({
+      where: { id },
+      data: { lastDeliveryAt: at },
+    });
+  }
+
+  async deleteWithoutCommits(
+    workspaceId: string,
+    id: string,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.repository.deleteMany({
+      where: { id, workspaceId, commits: { none: {} } },
+    });
+    return count > 0;
   }
 
   private mapToDomain(raw: any): Repository {
@@ -54,6 +85,7 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
       provider: raw.provider,
       externalId: raw.externalId,
       url: raw.url,
+      lastDeliveryAt: raw.lastDeliveryAt?.toISOString() ?? null,
       createdAt: raw.createdAt.toISOString(),
       updatedAt: raw.updatedAt.toISOString(),
     };

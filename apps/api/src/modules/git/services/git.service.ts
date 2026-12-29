@@ -5,6 +5,7 @@ import {
   CommitNotFoundError,
   DuplicateCommitError,
   GitTenantMismatchError,
+  RepositoryInUseError,
   RepositoryNotFoundError,
 } from "../git.errors.js";
 import type {
@@ -16,6 +17,7 @@ import type {
   IngestCommitInput,
   PushedCommit,
   Repository,
+  RepositorySummary,
 } from "../git.types.js";
 import type { CommitRepository } from "../repositories/commit.repository.js";
 import type { GitLinkRepository } from "../repositories/git-link.repository.js";
@@ -40,8 +42,10 @@ export class GitService {
       workspaceId: input.workspaceId,
       name: input.name,
       provider: input.provider || "GITHUB",
-      externalId: input.externalId,
+      // GitHub ignores case in "owner/name", so two spellings are one repository.
+      externalId: input.externalId.trim().toLowerCase(),
       url: input.url,
+      lastDeliveryAt: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -61,8 +65,35 @@ export class GitService {
     return this.repositoryRepository.findByIdInAnyWorkspace(id);
   }
 
-  async listRepositories(workspaceId: string): Promise<Repository[]> {
-    return this.repositoryRepository.findByWorkspace(workspaceId);
+  async listRepositories(workspaceId: string): Promise<RepositorySummary[]> {
+    const [repositories, commitCounts] = await Promise.all([
+      this.repositoryRepository.findByWorkspace(workspaceId),
+      this.commitRepository.countByRepository(workspaceId),
+    ]);
+    return repositories.map((repository) => ({
+      ...repository,
+      commitCount: commitCounts.get(repository.id) ?? 0,
+    }));
+  }
+
+  /** GitHub reached the webhook, with a push or with the ping it starts with. */
+  async recordDelivery(repositoryId: string): Promise<void> {
+    await this.repositoryRepository.recordDelivery(repositoryId, new Date());
+  }
+
+  /** Undoes a connection nothing came through yet, such as a mistyped name. */
+  async removeRepository(workspaceId: string, id: string): Promise<void> {
+    if (!(await this.repositoryRepository.findById(workspaceId, id))) {
+      throw new RepositoryNotFoundError();
+    }
+    const commitCounts =
+      await this.commitRepository.countByRepository(workspaceId);
+    if (
+      commitCounts.has(id) ||
+      !(await this.repositoryRepository.deleteWithoutCommits(workspaceId, id))
+    ) {
+      throw new RepositoryInUseError();
+    }
   }
 
   async ingestCommit(input: IngestCommitInput): Promise<Commit> {

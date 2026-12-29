@@ -7,10 +7,13 @@ import {
 } from "../services/api-client";
 
 import type { DecisionText } from "../services/decisions";
+import type { GithubRepository } from "../services/repositories";
 import type {
   AcceptedInvitation,
   ItemThread,
   Comment,
+  ConnectedRepositories,
+  ConnectedRepository,
   CreatedInvitation,
   Decision,
   DecisionMove,
@@ -21,6 +24,7 @@ import type {
   Project,
   ProjectStatus,
   Release,
+  RepositoryWebhook,
   Team,
   UpdateWorkItemInput,
   WorkItem,
@@ -374,6 +378,36 @@ export const api = {
   ): Promise<WorkItemHistory[]> {
     return apiFetch<WorkItemHistory[]>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/history`,
+    );
+  },
+
+  async getRepositories(workspaceId: string): Promise<ConnectedRepositories> {
+    return apiFetch<ConnectedRepositories>(`/api/workspaces/${workspaceId}/repositories`);
+  },
+
+  async connectRepository(
+    workspaceId: string,
+    { name, url }: GithubRepository,
+  ): Promise<Pick<ConnectedRepository, "id">> {
+    return apiFetch(`/api/workspaces/${workspaceId}/repositories`, {
+      method: "POST",
+      body: JSON.stringify({ name, externalId: name, url }),
+    });
+  },
+
+  async removeRepository(workspaceId: string, repositoryId: string): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/repositories/${repositoryId}`, {
+      method: "DELETE",
+    });
+  },
+
+  /** Contains the secret: ask only when someone wants to see it. */
+  async getRepositoryWebhook(
+    workspaceId: string,
+    repositoryId: string,
+  ): Promise<RepositoryWebhook> {
+    return apiFetch<RepositoryWebhook>(
+      `/api/workspaces/${workspaceId}/repositories/${repositoryId}/webhook`,
     );
   },
 

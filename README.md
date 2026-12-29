@@ -57,17 +57,20 @@ Everything in this list is in the web app and covered by tests.
   <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
+## Commits from GitHub
+
+Connect a repository on the GitHub screen, and add the webhook it describes to the
+repository. From then on a push records its commits and links them to the work items
+their messages name, such as `fix the coupon (CR-42)`.
+[The deployment guide](docs/DEPLOY.md#connecting-a-github-repository) has the details.
+
 ## What is added only through the API
 
 These parts have routes, validation, tests and storage, but **no screens to add or
-edit them yet**. GitHub can report pushes by itself once a webhook is set up; the
-rest is only what you send.
+edit them yet**, and they only record what you send them.
 
 - **Technical specs.** Specs with a status lifecycle, linked to work items and to
   architecture decisions. (Decisions themselves have their own screen.)
-- **Repositories and commits.** Commits linked to decisions and work items. With a
-  [GitHub webhook](docs/DEPLOY.md), a push records its commits and links them to the
-  items their messages name, such as `fix the coupon (CR-42)`.
 - **Pipelines, runs and deployments.** Pipeline runs and deployments per
   environment. The app shows them on work items and on the Delivery screen, which
   lists what reached production, how often, and how long each commit took. That is

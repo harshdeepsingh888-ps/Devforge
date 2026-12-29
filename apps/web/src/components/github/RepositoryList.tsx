@@ -1,0 +1,207 @@
+import React, { useState } from "react";
+import { Plus } from "lucide-react";
+
+import { api } from "../../api/api";
+import { useLoad } from "../../hooks/useLoad";
+import { formatWhen } from "../../services/activity-labels";
+import { canManageInvitations } from "../../services/invitations";
+import { commitCountLabel } from "../../services/repositories";
+import { commitHref } from "../../services/thread-labels";
+import type { ConnectedRepository, Workspace } from "../../types/api.types";
+import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
+import { ConnectRepositoryDialog } from "./ConnectRepositoryDialog";
+import { RemoveRepositoryDialog } from "./RemoveRepositoryDialog";
+import { WebhookDialog } from "./WebhookDialog";
+
+type OpenDialog =
+  | { kind: "connect" }
+  | { kind: "webhook" | "remove"; repositoryId: string };
+
+/** The repositories whose pushes reach this workspace. */
+export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
+  const { data, error, reload } = useLoad(workspace.id, () =>
+    api.getRepositories(workspace.id),
+  );
+  const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const isAdmin = canManageInvitations(workspace.membership?.role);
+  const mayConnect = isAdmin && data?.canConnect === true;
+  const repositories = data?.repositories ?? [];
+  const chosen =
+    dialog && "repositoryId" in dialog
+      ? repositories.find(({ id }) => id === dialog.repositoryId)
+      : undefined;
+
+  const connect = (
+    <button
+      type="button"
+      onClick={() => setDialog({ kind: "connect" })}
+      className={BUTTON_PRIMARY}
+    >
+      <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+      Connect a repository
+    </button>
+  );
+  const whoConnects = !data
+    ? null
+    : !data.canConnect
+      ? "This demo shows sample data. In a workspace of your own you can connect a real repository here."
+      : !isAdmin
+        ? "An admin or owner of this workspace can connect a repository."
+        : null;
+
+  return (
+    <>
+      <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-2 md:px-6">
+        <h1 className="font-display text-xl">GitHub</h1>
+        {mayConnect && repositories.length > 0 && connect}
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-6">
+        <div className="max-w-[880px]">
+          {error ? (
+            <div role="alert" className="pt-6">
+              <p className="mb-4 text-ink-secondary">Repositories could not be loaded.</p>
+              <button type="button" onClick={reload} className={BUTTON_SECONDARY}>
+                Try again
+              </button>
+            </div>
+          ) : !data ? (
+            <p role="status" className="pt-6 text-ink-muted">
+              Loading repositories…
+            </p>
+          ) : repositories.length === 0 ? (
+            <div className="max-w-[60ch] pt-8">
+              <h2 className="font-display text-2xl [text-wrap:balance]">
+                No repository is connected yet
+              </h2>
+              <p className="mt-3 text-ink-secondary">
+                Once one is, put an item's key in a commit message, as in{" "}
+                <span className="whitespace-nowrap font-medium text-ink">
+                  fix the coupon (CR-42)
+                </span>
+                . When you push, the commit shows up on that item.
+              </p>
+              {mayConnect && <div className="mt-5">{connect}</div>}
+            </div>
+          ) : (
+            <>
+              <p className="max-w-[60ch] pb-5 pt-6 text-ink-secondary">
+                A pushed commit shows up on every item whose key is in its message.
+              </p>
+              <ul className="border-b border-line">
+                {repositories.map((repository) => (
+                  <RepositoryRow
+                    key={repository.id}
+                    repository={repository}
+                    onSetUp={
+                      mayConnect
+                        ? () => setDialog({ kind: "webhook", repositoryId: repository.id })
+                        : undefined
+                    }
+                    onRemove={
+                      mayConnect && repository.commitCount === 0
+                        ? () => setDialog({ kind: "remove", repositoryId: repository.id })
+                        : undefined
+                    }
+                  />
+                ))}
+              </ul>
+            </>
+          )}
+          {whoConnects && (
+            <p className="mt-5 max-w-[60ch] text-[13px] text-ink-muted">{whoConnects}</p>
+          )}
+        </div>
+      </div>
+
+      {dialog?.kind === "connect" && (
+        <ConnectRepositoryDialog
+          workspaceId={workspace.id}
+          onClose={() => setDialog(null)}
+          onConnected={(repositoryId) => {
+            reload();
+            setDialog({ kind: "webhook", repositoryId });
+          }}
+        />
+      )}
+      {dialog?.kind === "webhook" && chosen && (
+        <WebhookDialog
+          workspaceId={workspace.id}
+          repository={chosen}
+          onCheck={reload}
+          onClose={() => setDialog(null)}
+        />
+      )}
+      {dialog?.kind === "remove" && chosen && (
+        <RemoveRepositoryDialog
+          workspaceId={workspace.id}
+          repository={chosen}
+          onClose={() => setDialog(null)}
+          onRemoved={() => {
+            setDialog(null);
+            reload();
+          }}
+        />
+      )}
+    </>
+  );
+};
+
+const RepositoryRow: React.FC<{
+  repository: ConnectedRepository;
+  onSetUp?: (() => void) | undefined;
+  onRemove?: (() => void) | undefined;
+}> = ({ repository, onSetUp, onRemove }) => {
+  const href = commitHref(repository.url);
+
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-2 py-3">
+      <div className="min-w-0 flex-1 basis-60">
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium underline-offset-2 [overflow-wrap:anywhere] hover:underline"
+          >
+            {repository.name}
+          </a>
+        ) : (
+          <span className="font-medium [overflow-wrap:anywhere]">{repository.name}</span>
+        )}
+        <p className="mt-0.5 text-[13px] text-ink-muted">
+          {repository.lastDeliveryAt ? (
+            <>
+              {commitCountLabel(repository.commitCount)}, last heard from GitHub{" "}
+              {formatWhen(repository.lastDeliveryAt)}
+            </>
+          ) : (
+            <span className="text-warn">Waiting for GitHub: the webhook is not set up yet</span>
+          )}
+        </p>
+      </div>
+      <div className="-ml-2.5 flex items-center gap-1 sm:ml-0">
+        {onSetUp && (
+          <button
+            type="button"
+            onClick={onSetUp}
+            aria-label={`Webhook settings for ${repository.name}`}
+            className={repository.lastDeliveryAt ? BUTTON_QUIET : `${BUTTON_SECONDARY} ml-2.5 sm:ml-0`}
+          >
+            {repository.lastDeliveryAt ? "Webhook settings" : "Set up webhook"}
+          </button>
+        )}
+        {onRemove && (
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={`Remove ${repository.name}`}
+            className={BUTTON_QUIET}
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </li>
+  );
+};

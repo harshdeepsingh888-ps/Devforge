@@ -29,6 +29,7 @@ import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
 import { Decisions } from "./pages/Decisions";
 import { Delivery } from "./pages/Delivery";
+import { Github } from "./pages/Github";
 import { Landing } from "./pages/Landing";
 import { ProjectGate } from "./pages/ProjectGate";
 import { RouteNotFound } from "./pages/RouteNotFound";
@@ -842,15 +843,15 @@ export const App: React.FC = () => {
   }
 
   /*
-   * GATE 3 — THE WORKSPACE: a project's work stream, delivery or decisions.
+   * GATE 3 — THE WORKSPACE: a project's work stream, delivery, decisions or GitHub.
    */
   const { workspace } = decision;
   const project = decision.view === "app" ? decision.project : null;
 
   const section = project
     ? null
-    : route.kind === "delivery"
-      ? "delivery"
+    : route.kind === "delivery" || route.kind === "github"
+      ? route.kind
       : "decisions";
 
   return (
@@ -899,6 +900,8 @@ export const App: React.FC = () => {
             workspace={workspace}
             projects={projects}
           />
+        ) : route.kind === "github" ? (
+          <Github key={workspace.id} workspace={workspace} />
         ) : (
           <Delivery key={workspace.id} workspaceId={workspace.id} />
         )}

@@ -51,7 +51,7 @@ const navLink = "rounded-md px-3 py-2 text-ink-secondary hover:text-ink";
 const heading =
   "font-display text-[clamp(28px,3.4vw,44px)] leading-[1.08] [text-wrap:balance]";
 
-type Status = "In the app" | "View only" | "API only" | "Not yet";
+type Status = "In the app" | "View only" | "Not yet";
 
 const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   {
@@ -76,7 +76,7 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   },
   {
     name: "Commits, builds and deployments",
-    text: "A work item shows the ones linked to it. Adding them still goes through the API.",
+    text: "A work item shows the ones linked to it. Builds and deployments are added through the API.",
     status: "View only",
   },
   {
@@ -86,8 +86,8 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
   },
   {
     name: "Commits from GitHub",
-    text: "A push links its commits to the items they name, such as CR-42. The setup has no screen yet.",
-    status: "API only",
+    text: "Connect a repository, and a push links its commits to the items they name, such as CR-42.",
+    status: "In the app",
   },
   {
     name: "Builds and deployments from CI",
@@ -99,7 +99,6 @@ const INSIDE: ReadonlyArray<{ name: string; text: string; status: Status }> = [
 const STATUS_LOOK: Record<Status, string> = {
   "In the app": "text-accent",
   "View only": "text-ink",
-  "API only": "text-ink",
   "Not yet": "text-ink-muted",
 };
 

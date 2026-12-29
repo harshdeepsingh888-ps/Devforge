@@ -367,20 +367,20 @@ demo is a few dozen rows, so even the full 60 are a tiny part of the free 1 GB.
 
 DevForge can record a repository's pushes and link each commit to the work items its
 message names (`fix the coupon (CR-42)`). GitHub reports them through a webhook, which
-is free. There is no screen for this yet, so the DevForge half goes through the API.
+is free. An ADMIN or OWNER sets it up:
 
-1. Create the repository in the workspace: `POST /api/workspaces/:workspaceId/repositories`,
-   with `externalId` set to its `owner/name` on GitHub.
-2. As an ADMIN or OWNER, read `GET /api/workspaces/:workspaceId/repositories/:repoId/webhook`.
-   It returns a `path` and a `secret`. Treat the secret like a password: whoever has it
-   can report commits.
+1. In DevForge, open **GitHub** in the sidebar and connect the repository by its
+   `owner/name` or its address.
+2. The next window shows a payload URL and a secret. Treat the secret like a password:
+   whoever has it can report commits.
 3. On GitHub: the repository's **Settings**, **Webhooks**, **Add webhook**.
-   - Payload URL: the service's address followed by the `path`.
+   - Payload URL: as shown.
    - Content type: **application/json**. The other choice is refused.
-   - Secret: the `secret`.
+   - Secret: as shown.
    - Events: just the push event.
 4. GitHub sends a `ping` at once. A green tick under **Recent Deliveries** means the
-   address, the secret and the repository all match.
+   address, the secret and the repository all match, and DevForge says when it last
+   heard from GitHub.
 
 Good to know:
 
@@ -393,7 +393,9 @@ Good to know:
   30 a minute.
 - **A secret cannot be changed for one repository yet.** Someone who has seen it, such
   as an admin who has since left, can keep reporting commits until
-  `JWT_ACCESS_TOKEN_SECRET` changes, which also changes every other secret.
+  `JWT_ACCESS_TOKEN_SECRET` changes, which also changes every other secret. Only a
+  repository without commits can be removed, and it gets a new secret when it is
+  connected again.
 - Demo accounts cannot get a secret.
 
 ## Writing migrations that are safe to deploy

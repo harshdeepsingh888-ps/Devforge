@@ -15,6 +15,8 @@ test("@devforge/web: Routes — each address shape parses to its route", () => {
   assert.deepEqual(parseRoute("/w/ws1"), { kind: "workspace", workspaceId: "ws1" });
   assert.deepEqual(parseRoute("/w/ws1/delivery"), { kind: "delivery", workspaceId: "ws1" });
   assert.deepEqual(parseRoute("/w/ws1/decisions"), { kind: "decisions", workspaceId: "ws1" });
+  assert.deepEqual(parseRoute("/w/ws1/github"), { kind: "github", workspaceId: "ws1" });
+  assert.deepEqual(parseRoute("/w/ws1/github/x"), NOT_FOUND);
   assert.deepEqual(parseRoute("/w/ws1/decisions/new"), {
     kind: "new-decision",
     workspaceId: "ws1",
@@ -69,6 +71,7 @@ test("@devforge/web: Routes — build and parse round-trip", () => {
     { kind: "workspace", workspaceId: "ws_1" },
     { kind: "delivery", workspaceId: "ws_1" },
     { kind: "decisions", workspaceId: "ws_1" },
+    { kind: "github", workspaceId: "ws_1" },
     { kind: "new-decision", workspaceId: "ws_1" },
     { kind: "decision", workspaceId: "ws_1", decisionId: "d-4" },
     { kind: "project", workspaceId: "ws_1", projectId: "pr-2" },

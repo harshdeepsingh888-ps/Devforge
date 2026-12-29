@@ -24,7 +24,7 @@ export type ViewDecision<W, P> =
   | { view: "redirect"; to: AppRoute }
   /** The workspace has no active project to open. */
   | { view: "project-gate"; workspace: W }
-  /** Delivery or decisions: a screen of the workspace, not of one project. */
+  /** Delivery, decisions or GitHub: a screen of the workspace, not of one project. */
   | { view: "workspace-page"; workspace: W }
   | { view: "app"; workspace: W; project: P };
 
@@ -74,6 +74,7 @@ export function resolveView<
   if (
     route.kind === "delivery" ||
     route.kind === "decisions" ||
+    route.kind === "github" ||
     route.kind === "new-decision" ||
     route.kind === "decision"
   ) {

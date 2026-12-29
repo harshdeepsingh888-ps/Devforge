@@ -183,6 +183,30 @@ export interface ThreadCommit {
   }[];
 }
 
+export interface ConnectedRepository {
+  id: string;
+  name: string;
+  externalId: string;
+  url: string;
+  createdAt: string;
+  /** When GitHub last reached its webhook; null until it does. */
+  lastDeliveryAt: string | null;
+  commitCount: number;
+}
+
+export interface ConnectedRepositories {
+  /** Newest first. */
+  repositories: ConnectedRepository[];
+  /** False in the demo, whatever the role. */
+  canConnect: boolean;
+}
+
+/** What to enter on GitHub. */
+export interface RepositoryWebhook {
+  path: string;
+  secret: string;
+}
+
 export type DecisionStatus = "PROPOSED" | "ACCEPTED" | "REJECTED" | "DEPRECATED";
 export type DecisionMove = "accept" | "reject" | "deprecate";
 

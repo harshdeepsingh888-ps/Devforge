@@ -132,7 +132,7 @@ find it in the web app but did not check exhaustively.
 | Feature | When | State |
 |---|---|---|
 | Readable item keys (`CHK-42`) | Now | Done (2026-12-29). They cannot be renamed |
-| GitHub webhook or App recording commits, pull requests, deploys | Now | Commits: done (2026-12-29), without a screen for the setup. Pull requests and deploys: not yet |
+| GitHub webhook or App recording commits, pull requests, deploys | Now | Commits: done (2026-12-29), set up on the GitHub screen. Pull requests and deploys: not yet |
 | Commits and PRs linked to items from those keys | Now | Commits: done. The schema has no pull requests |
 | Work item screen showing decisions, commits, PRs, deploys | Now | Done, except pull requests: the schema has none |
 | Decisions (ADR) screens | Now | Done: list, write, accept, reject, link (2026-12-27) |

@@ -1,10 +1,22 @@
+import { DuplicateRepositoryError } from "../../git.errors.js";
 import type { Repository } from "../../git.types.js";
-import type { RepositoryRepository } from "../repository.repository.js";
+import {
+  MAX_LISTED_REPOSITORIES,
+  type RepositoryRepository,
+} from "../repository.repository.js";
 
 export class InMemoryRepositoryRepository implements RepositoryRepository {
   private repositories = new Map<string, Repository>();
 
   async create(repository: Repository): Promise<Repository> {
+    for (const other of this.repositories.values()) {
+      if (
+        other.workspaceId === repository.workspaceId &&
+        other.externalId === repository.externalId
+      ) {
+        throw new DuplicateRepositoryError();
+      }
+    }
     this.repositories.set(repository.id, { ...repository });
     return { ...repository };
   }
@@ -25,6 +37,26 @@ export class InMemoryRepositoryRepository implements RepositoryRepository {
   async findByWorkspace(workspaceId: string): Promise<Repository[]> {
     return Array.from(this.repositories.values())
       .filter((r) => r.workspaceId === workspaceId)
+      .reverse()
+      .slice(0, MAX_LISTED_REPOSITORIES)
       .map((r) => ({ ...r }));
+  }
+
+  async recordDelivery(id: string, at: Date): Promise<void> {
+    const repo = this.repositories.get(id);
+    if (repo) {
+      this.repositories.set(id, { ...repo, lastDeliveryAt: at.toISOString() });
+    }
+  }
+
+  /** This store knows no commits; GitService checks for them first. */
+  async deleteWithoutCommits(
+    workspaceId: string,
+    id: string,
+  ): Promise<boolean> {
+    return (
+      this.repositories.get(id)?.workspaceId === workspaceId &&
+      this.repositories.delete(id)
+    );
   }
 }

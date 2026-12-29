@@ -53,6 +53,7 @@ export async function seedDemoDelivery(
     provider: "GITHUB",
     externalId: "northwind-shop",
     url: "",
+    lastDeliveryAt: timestamp,
     ...stamps,
   });
   const pipeline = await repositories.pipelines.create({

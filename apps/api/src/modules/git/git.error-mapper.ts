@@ -3,8 +3,10 @@ import {
   CommitNotFoundError,
   DuplicateCommitError,
   DuplicateCommitLinkError,
+  DuplicateRepositoryError,
   GitError,
   GitTenantMismatchError,
+  RepositoryInUseError,
   RepositoryNotFoundError,
 } from "./git.errors.js";
 
@@ -23,7 +25,9 @@ export function handleGitError(error: unknown, reply: FastifyReply) {
 
   if (
     error instanceof DuplicateCommitError ||
-    error instanceof DuplicateCommitLinkError
+    error instanceof DuplicateCommitLinkError ||
+    error instanceof DuplicateRepositoryError ||
+    error instanceof RepositoryInUseError
   ) {
     return reply.code(409).send({
       message: error.message,

@@ -8,8 +8,14 @@ export interface Repository {
   provider: GitProvider;
   externalId: string; // Repo ID from provider
   url: string;
+  /** When GitHub last reached this repository's webhook; null until it does. */
+  lastDeliveryAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface RepositorySummary extends Repository {
+  commitCount: number;
 }
 
 export interface CreateRepositoryInput {

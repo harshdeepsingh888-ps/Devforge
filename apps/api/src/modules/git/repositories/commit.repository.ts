@@ -9,5 +9,7 @@ export interface CommitRepository {
   createMissing(repositoryId: string, commits: Commit[]): Promise<Commit[]>;
   findByExternalId(repositoryId: string, sha: string): Promise<Commit | null>;
   findById(workspaceId: string, id: string): Promise<Commit | null>;
+  /** How many commits each repository has. Those with none are left out. */
+  countByRepository(workspaceId: string): Promise<Map<string, number>>;
   listByWorkspace(workspaceId: string): Promise<Commit[]>;
 }

@@ -17,6 +17,20 @@ export class RepositoryNotFoundError extends GitError {
   }
 }
 
+export class DuplicateRepositoryError extends GitError {
+  constructor(message = "This repository is already connected.") {
+    super(message);
+  }
+}
+
+export class RepositoryInUseError extends GitError {
+  constructor(
+    message = "This repository has commits, so it cannot be removed.",
+  ) {
+    super(message);
+  }
+}
+
 export class GitTenantMismatchError extends GitError {
   constructor(message = "Cannot link Git entities across different workspace tenants.") {
     super(message);

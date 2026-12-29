@@ -12,10 +12,11 @@ export const createRepositorySchema = {
     additionalProperties: false,
     required: ["name", "externalId", "url"],
     properties: {
-      name: { type: "string", minLength: 1 },
+      name: { type: "string", maxLength: 200, pattern: "\\S" },
       provider: { type: "string", enum: ["GITHUB"] },
-      externalId: { type: "string", minLength: 1 },
-      url: { type: "string", minLength: 1 },
+      externalId: { type: "string", maxLength: 200, pattern: "\\S" },
+      // Shown as a link, so nothing but a web address.
+      url: { type: "string", maxLength: 500, pattern: "^https://\\S+$" },
     },
   },
   response: {
@@ -38,6 +39,56 @@ export const createRepositorySchema = {
       },
     },
   },
+};
+
+export const listRepositoriesSchema = {
+  params: createRepositorySchema.params,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: {
+            repositories: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string" },
+                  name: { type: "string" },
+                  provider: { type: "string" },
+                  externalId: { type: "string" },
+                  url: { type: "string" },
+                  createdAt: { type: "string" },
+                  lastDeliveryAt: { type: "string", nullable: true },
+                  commitCount: { type: "integer" },
+                },
+              },
+            },
+            canConnect: {
+              type: "boolean",
+              description:
+                "Whether this server hands webhook secrets to accounts like the caller's. Demo accounts get none.",
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const removeRepositorySchema = {
+  params: {
+    type: "object",
+    additionalProperties: false,
+    required: ["workspaceId", "repoId"],
+    properties: {
+      workspaceId: { type: "string" },
+      repoId: { type: "string" },
+    },
+  },
+  response: { 204: { type: "null" } },
 };
 
 export const ingestCommitSchema = {

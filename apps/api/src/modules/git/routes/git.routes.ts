@@ -13,6 +13,8 @@ import {
   ingestCommitSchema,
   linkCommitToAdrSchema,
   linkCommitToWorkItemSchema,
+  listRepositoriesSchema,
+  removeRepositorySchema,
 } from "../git.schemas.js";
 import type { GitProvider } from "../git.types.js";
 import type { GitService } from "../services/git.service.js";
@@ -67,6 +69,41 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
         });
 
         return reply.code(201).send({ data: repo });
+      } catch (error) {
+        return handleGitError(error, reply);
+      }
+    },
+  );
+
+  app.get<{ Params: { workspaceId: string } }>(
+    "/repositories",
+    { schema: listRepositoriesSchema },
+    async (request, reply) => {
+      const [repositories, isDemo] = await Promise.all([
+        gitService.listRepositories(request.params.workspaceId),
+        isDemoUser?.(request.auth!.userId),
+      ]);
+      return reply.code(200).send({
+        data: {
+          repositories,
+          canConnect: webhookMasterSecret !== undefined && !isDemo,
+        },
+      });
+    },
+  );
+
+  // Only while it has no commits, which is what a mistyped name leaves behind.
+  app.delete<{ Params: { workspaceId: string; repoId: string } }>(
+    "/repositories/:repoId",
+    {
+      schema: removeRepositorySchema,
+      preHandler: [requireWorkspaceRole("ADMIN")],
+    },
+    async (request, reply) => {
+      const { workspaceId, repoId } = request.params;
+      try {
+        await gitService.removeRepository(workspaceId, repoId);
+        return reply.code(204).send();
       } catch (error) {
         return handleGitError(error, reply);
       }

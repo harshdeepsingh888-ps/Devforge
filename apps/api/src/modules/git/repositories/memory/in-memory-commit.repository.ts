@@ -47,6 +47,14 @@ export class InMemoryCommitRepository implements CommitRepository {
     return { ...commit };
   }
 
+  async countByRepository(workspaceId: string): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (const { repositoryId } of await this.listByWorkspace(workspaceId)) {
+      counts.set(repositoryId, (counts.get(repositoryId) ?? 0) + 1);
+    }
+    return counts;
+  }
+
   async listByWorkspace(workspaceId: string): Promise<Commit[]> {
     return Array.from(this.commits.values())
       .filter((c) => c.workspaceId === workspaceId)

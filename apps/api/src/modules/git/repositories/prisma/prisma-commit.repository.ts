@@ -95,6 +95,18 @@ export class PrismaCommitRepository implements CommitRepository {
     return found ? this.mapToDomain(found) : null;
   }
 
+  async countByRepository(workspaceId: string): Promise<Map<string, number>> {
+    const groups = await this.prisma.commit.groupBy({
+      by: ["repositoryId"],
+      where: { workspaceId },
+      _count: { _all: true },
+    });
+
+    return new Map(
+      groups.map((group) => [group.repositoryId, group._count._all]),
+    );
+  }
+
   async listByWorkspace(workspaceId: string): Promise<Commit[]> {
     const commits = await this.prisma.commit.findMany({
       where: { workspaceId },

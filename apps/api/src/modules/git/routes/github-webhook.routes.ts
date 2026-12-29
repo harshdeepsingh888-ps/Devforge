@@ -110,6 +110,8 @@ export const githubWebhookRoutes: FastifyPluginAsync<
           });
         }
 
+        await gitService.recordDelivery(repository.id);
+
         if (event === "ping") {
           return reply.code(200).send({ data: { handled: true } });
         }

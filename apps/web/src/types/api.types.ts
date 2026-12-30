@@ -351,6 +351,15 @@ export interface Release {
   };
 }
 
+export interface NewWorkItemInput {
+  title: string;
+  type: WorkItemType;
+  description?: string;
+  priority?: WorkItemPriority;
+  assigneeUserId?: string;
+  parentId?: string;
+}
+
 export interface UpdateWorkItemInput {
   isIdea?: boolean;
   title?: string;

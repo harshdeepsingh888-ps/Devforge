@@ -393,7 +393,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
       {creating && (
         <NewItemDialog
-          workspaceId={workspace.id}
+          workspace={workspace}
           projectId={project.id}
           items={items}
           parent={creating.parent}

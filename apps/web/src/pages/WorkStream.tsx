@@ -249,7 +249,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           ideas={shown}
           canEdit={canEdit}
           isFilteredOut={inView.length > 0}
-          firstState={workflow?.states.find(({ isInitial }) => isInitial)?.name ?? "the first state"}
+          states={workflow?.states ?? []}
           onAdded={(idea) => void handleCreated(idea)}
           onDecided={replaceItem}
         />

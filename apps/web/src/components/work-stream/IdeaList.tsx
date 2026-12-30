@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { api } from "../../api/api";
 import { byNewestIdea } from "../../services/board";
 import { daysAgo } from "../../services/standing";
-import type { WorkItem } from "../../types/api.types";
+import type { WorkItem, WorkflowState } from "../../types/api.types";
 import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY } from "../ui/controls";
 import type { ItemActions } from "./Board";
@@ -18,8 +18,7 @@ interface IdeaListProps extends Pick<ItemActions, "hrefOf" | "onOpen"> {
   canEdit: boolean;
   /** Search or filters hide every idea there is. */
   isFilteredOut: boolean;
-  /** Where an idea goes when it becomes work, such as "Backlog". */
-  firstState: string;
+  states: readonly WorkflowState[];
   onAdded: (idea: WorkItem) => void;
   onDecided: (item: WorkItem) => void;
 }
@@ -36,7 +35,7 @@ export const IdeaList: React.FC<IdeaListProps> = ({
   selectedItemId,
   canEdit,
   isFilteredOut,
-  firstState,
+  states,
   hrefOf,
   onOpen,
   onAdded,
@@ -71,7 +70,10 @@ export const IdeaList: React.FC<IdeaListProps> = ({
     setError(null);
     try {
       onDecided(await api.updateWorkItem(workspaceId, idea.id, { isIdea: false }, projectId));
-      setMessage(`${idea.key ?? idea.title} is on the board now, in ${firstState}.`);
+      const state = states.find(({ id }) => id === idea.workflowStateId);
+      setMessage(
+        `${idea.key ?? idea.title} is on the board now${state ? `, in ${state.name}` : ""}.`,
+      );
     } catch (err) {
       setError(messageOf(err));
     } finally {

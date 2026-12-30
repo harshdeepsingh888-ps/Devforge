@@ -146,7 +146,7 @@ about the project as a whole.
 An idea is an item with a date in `ideaSince`. It keeps its key, comments and history when it
 becomes work, and nothing has to be copied.
 
-- It waits in the workflow's first state but is on no board and in no count, on the server and
+- It has a state like any item, one from before the work begins, but is on no board and in no count, on the server and
   in the app alike.
 - **Any move makes it work**, in the same write: by a person, by Claude or by a commit that
   names it. A commit older than the idea does not, because somebody put it aside after that.

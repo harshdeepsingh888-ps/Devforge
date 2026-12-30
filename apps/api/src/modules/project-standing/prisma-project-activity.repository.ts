@@ -7,7 +7,13 @@ import {
   type ProjectActivityRepository,
 } from "./project-activity.js";
 
-const NOTE = { workItemId: true, authorUserId: true, content: true, createdAt: true } as const;
+const NOTE = {
+  workItemId: true,
+  authorUserId: true,
+  content: true,
+  byAssistant: true,
+  createdAt: true,
+} as const;
 
 export class PrismaProjectActivityRepository implements ProjectActivityRepository {
   constructor(private readonly prisma: PrismaClient) {}

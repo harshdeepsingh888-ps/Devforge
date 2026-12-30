@@ -86,6 +86,16 @@ test("a word is found wherever it was written", async (t) => {
   assert.deepEqual((await search(described.key.toLowerCase())).items.map(({ key }) => key), [described.key]);
 });
 
+test("nobody can pass a comment written in the app off as an assistant's", async (t) => {
+  const { send, workspaceId, item, search } = await setup(t);
+  const address = `/${workspaceId}/work-items/${item.id}/comments`;
+  assert.equal((await send("POST", address, { content: "Mine", byAssistant: true })).status, 400);
+  assert.equal((await send("POST", address, { content: "Mine" })).status, 201);
+  const { body } = await send("GET", address);
+  assert.equal(body.data[0].byAssistant, false);
+  assert.equal((await search("mine")).comments[0]!.byAssistant, false);
+});
+
 test("every word must be there, in any order, also as part of one and in any language", async (t) => {
   const { search, add } = await setup(t);
   const { key } = await add("Checkout rounds the fare", "कूपन दो बार लगता है");

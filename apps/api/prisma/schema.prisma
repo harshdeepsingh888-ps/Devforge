@@ -362,6 +362,8 @@ model Comment {
   workItemId   String
   authorUserId String
   content      String
+  /// Written by an assistant in the author's name.
+  byAssistant  Boolean @default(false)
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workItem  WorkItem  @relation(fields: [workItemId], references: [id], onDelete: Cascade)

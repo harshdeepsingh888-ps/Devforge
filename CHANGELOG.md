@@ -48,6 +48,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- A comment that Claude wrote for you says so, on the item, on Status and in the search.
+  Comments from before today cannot be told apart.
+  ([#96](https://github.com/harshdeepsingh888-ps/Devforge/pull/96))
 - **Search everything that was written.** One field for items, comments, notes, commits and
   decisions of every project, on Ctrl+K. Claude can search the same way.
   ([#95](https://github.com/harshdeepsingh888-ps/Devforge/pull/95))

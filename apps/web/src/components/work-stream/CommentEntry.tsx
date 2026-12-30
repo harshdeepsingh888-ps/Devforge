@@ -97,6 +97,9 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold">{author}</span>
+          {comment.byAssistant && (
+            <span className="text-[13px] text-ink-secondary">through an assistant</span>
+          )}
           <span className="text-[13px] text-ink-muted">
             {formatWhen(comment.createdAt)}
             {isEdited(comment) && ", edited"}

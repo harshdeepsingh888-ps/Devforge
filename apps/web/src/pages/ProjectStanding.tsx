@@ -299,7 +299,7 @@ const Trace: React.FC<{ item: OpenWork }> = ({ item: { lastNote, lastCommit, edi
       <div>
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{lastNote.text}</p>
         <p className="mt-1 text-[13px] text-ink-muted">
-          {lastNote.by ?? "Someone"}, {formatWhen(lastNote.at)} ({daysAgo(lastNote.at)})
+          {signature(lastNote)}, {formatWhen(lastNote.at)} ({daysAgo(lastNote.at)})
         </p>
       </div>
     )}
@@ -366,7 +366,7 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
       ))}
       {entry.kind === "note" && (
         <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <span className="text-ink-muted">{entry.note.by ?? "Someone"}:</span> {entry.note.text}
+          <span className="text-ink-muted">{signature(entry.note)}:</span> {entry.note.text}
         </p>
       )}
       {entry.kind === "commit" && <Commit commit={entry.commit} />}

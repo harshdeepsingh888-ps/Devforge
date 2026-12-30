@@ -13,6 +13,7 @@ import {
   SEARCH_TEXT_MIN,
   markWords,
 } from "../services/search";
+import { signature } from "../services/standing";
 import { commitHref, decisionLabel } from "../services/thread-labels";
 import type { SearchItemRef, SearchResult } from "../types/api.types";
 
@@ -169,11 +170,11 @@ const Results: React.FC<{ workspaceId: string; for: string; result: SearchResult
 
       {comments.length > 0 && (
         <ListSection title="Comments" {...hintFor("comments", comments.length)}>
-          {comments.map(({ id, excerpt, by, at, item }) => (
+          {comments.map(({ id, excerpt, at, item, ...author }) => (
             <li key={id} className="py-3">
               <p className="[overflow-wrap:anywhere]">{marked(excerpt)}</p>
               <p className={DETAILS}>
-                {by} on{" "}
+                {signature(author)} on{" "}
                 <RouteLink to={toItem(item)} className="text-ink-secondary hover:text-ink hover:underline">
                   {item.key} {item.title}
                 </RouteLink>
@@ -186,11 +187,11 @@ const Results: React.FC<{ workspaceId: string; for: string; result: SearchResult
 
       {notes.length > 0 && (
         <ListSection title="Where projects were left" {...hintFor("notes", notes.length)}>
-          {notes.map(({ id, excerpt, by, at, project }) => (
+          {notes.map(({ id, excerpt, at, project, ...author }) => (
             <li key={id} className="py-3">
               <p className="[overflow-wrap:anywhere]">{marked(excerpt)}</p>
               <p className={DETAILS}>
-                {by} on{" "}
+                {signature(author)} on{" "}
                 <RouteLink
                   to={{ kind: "project-standing", workspaceId, projectId: project.id }}
                   className="text-ink-secondary hover:text-ink hover:underline"

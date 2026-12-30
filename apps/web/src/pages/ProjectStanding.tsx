@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api/api";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
+import { FormattedText } from "../components/ui/FormattedText";
 import { LinkedText } from "../components/ui/LinkedText";
 import { ListSection } from "../components/ui/ListSection";
 import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
@@ -145,9 +146,10 @@ const Answer: React.FC<
         {note && (
           <div className="mt-4">
             <h2 className="font-display text-2xl">Where it was left</h2>
-            <p className="mt-3 whitespace-pre-wrap border-l-4 border-accent pl-4 [overflow-wrap:anywhere] md:pl-5">
-              <LinkedText text={note.text} />
-            </p>
+            <FormattedText
+              text={note.text}
+              className="mt-3 border-l-4 border-accent pl-4 md:pl-5"
+            />
             <p className="mt-2 pl-5 text-[13px] text-ink-muted md:pl-6">
               {signature(note)}, {formatWhen(note.at)} ({daysAgo(note.at)}).
               {note.isOutdated && " Work went on after this note."}
@@ -323,9 +325,7 @@ const Trace: React.FC<{ item: OpenWork }> = ({ item: { lastNote, lastCommit, edi
   <div className="mt-3 space-y-3">
     {lastNote && (
       <div>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <LinkedText text={lastNote.text} />
-        </p>
+        <FormattedText text={lastNote.text} />
         <p className="mt-1 text-[13px] text-ink-muted">
           {signature(lastNote)}, {formatWhen(lastNote.at)} ({daysAgo(lastNote.at)})
         </p>
@@ -464,9 +464,7 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
           <p className="text-[13px] text-ink-muted">
             Earlier note on the project by {signature(entry.note)}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
-            <LinkedText text={entry.note.text} />
-          </p>
+          <FormattedText text={entry.note.text} className="mt-0.5" />
         </>
       )}
       {entry.items.slice(0, NAMED_ITEMS).map((item) => (

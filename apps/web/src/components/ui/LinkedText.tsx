@@ -51,7 +51,7 @@ export const LinkedText: React.FC<{
                 itemId: item.id,
               }}
               title={item.title}
-              className={LINK}
+              className={`${LINK} whitespace-nowrap`}
             >
               {piece.text}
             </RouteLink>

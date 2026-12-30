@@ -156,7 +156,7 @@ test("a new password deletes the person's keys", async (t) => {
     currentPassword: ada.password,
     newPassword: random(),
   });
-  assert.deepEqual(changed.json(), { data: { endedSessions: 0, deletedKeys: 1 } });
+  assert.deepEqual(changed.json(), { data: { endedSessions: 0, deletedKeys: 1, endedConnections: 0 } });
   assert.equal(await accessKeys.findHolder(key), null);
   assert.notEqual(await accessKeys.findHolder(untouched), null);
 });

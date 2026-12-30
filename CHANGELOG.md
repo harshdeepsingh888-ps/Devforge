@@ -48,6 +48,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Claude can sign in through the browser.** Give Claude only the address of DevForge: it
+  opens a page where you choose a workspace and press Allow. No key to copy. It ends when
+  you remove it, change your password or leave the workspace.
+  ([#107](https://github.com/harshdeepsingh888-ps/Devforge/pull/107))
 - **Connect Claude has a page of its own**, in the sidebar: three steps, and it says by itself
   when Claude is connected. Account settings hold only your name, email and password.
   ([#106](https://github.com/harshdeepsingh888-ps/Devforge/pull/106))

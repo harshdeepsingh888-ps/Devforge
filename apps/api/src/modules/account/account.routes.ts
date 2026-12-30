@@ -126,6 +126,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (
                 properties: {
                   endedSessions: { type: "integer" },
                   deletedKeys: { type: "integer" },
+                  endedConnections: { type: "integer" },
                 },
               },
             },

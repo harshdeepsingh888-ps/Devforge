@@ -27,6 +27,8 @@ import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-t
 import { PrismaReleasedCommitRepository } from "./modules/traceability/prisma-released-commit.repository.js";
 import { AccessKeyService } from "./modules/access-keys/access-key.service.js";
 import { PrismaAccessKeyRepository } from "./modules/access-keys/prisma-access-key.repository.js";
+import { ConnectionService } from "./modules/connections/connection.service.js";
+import { PrismaConnectionRepository } from "./modules/connections/prisma-connection.repository.js";
 import { AccountService } from "./modules/account/account.service.js";
 import { PrismaAccountRepository } from "./modules/account/prisma-account.repository.js";
 import { DemoService, isDemoEmail } from "./modules/demo/demo.service.js";
@@ -118,6 +120,16 @@ const app = buildApp({
     users: authenticationModule.userRepository,
     isDemoEmail,
   }),
+  connectionService: env.publicOrigin
+    ? new ConnectionService({
+        connections: new PrismaConnectionRepository(prisma),
+        users: authenticationModule.userRepository,
+        isDemoEmail,
+        // Only ever used through a one-way derivation, see connections/tokens.ts.
+        masterSecret: authenticationConfiguration.accessToken.secret,
+        origin: env.publicOrigin,
+      })
+    : undefined,
   demoService,
   accessTokenService: authenticationModule.accessTokenService,
   // Only ever used through a one-way derivation, see webhooks/github-signature.ts.

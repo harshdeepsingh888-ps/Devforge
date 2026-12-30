@@ -357,7 +357,12 @@ test("without a working key there is nothing here, and a deleted key stops at on
   for (const authorization of ["", "Bearer", "Bearer nonsense", `Bearer ${ada.accessToken}`, `Basic ${key}`]) {
     const refused = await ask({ authorization });
     assert.equal(refused.statusCode, 401, authorization.slice(0, 12));
-    assert.equal(refused.headers["www-authenticate"], "Bearer");
+    // Only who brought a token hears that it was wrong.
+    const broughtOne = /^Bearer ./.test(authorization);
+    assert.equal(
+      refused.headers["www-authenticate"],
+      broughtOne ? 'Bearer error="invalid_token"' : "Bearer",
+    );
   }
   assert.equal((await ask({ ...withKey, origin: "https://evil.example" })).statusCode, 403);
   assert.equal((await ask(withKey, "GET")).statusCode, 405);

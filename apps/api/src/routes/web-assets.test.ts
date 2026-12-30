@@ -92,7 +92,14 @@ test("a client-side route gets the app, so a refresh on /projects/123 works", as
 
 test("unknown API paths stay JSON 404s, not the app", async () => {
   await withApp(async (app) => {
-    for (const url of ["/api/nope", "/api/workspaces/x/unknown", "/api", "/api/"]) {
+    for (const url of [
+      "/api/nope",
+      "/api/workspaces/x/unknown",
+      "/api",
+      "/api/",
+      // A program that looks for a way to sign in must not get a page.
+      "/.well-known/openid-configuration",
+    ]) {
       const response = await app.inject({ method: "GET", url });
 
       assert.equal(response.statusCode, 404, url);

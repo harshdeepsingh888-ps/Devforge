@@ -16,6 +16,8 @@ export type NotFoundReason = "address" | "workspace" | "project";
 export type ViewDecision<W, P> =
   /** The workspace picker. */
   | { view: "home" }
+  /** "Let Claude in?", asked before any workspace is open. */
+  | { view: "authorize" }
   /** One safe message for: no such page, no such workspace, no such project. */
   | { view: "not-found"; reason: NotFoundReason }
   /** The data this address needs has not arrived yet. */
@@ -49,6 +51,10 @@ export function resolveView<
 
   if (route.kind === "home") {
     return { view: "home" };
+  }
+
+  if (route.kind === "authorize") {
+    return { view: "authorize" };
   }
 
   // The account screens are for people who are not signed in. Someone who

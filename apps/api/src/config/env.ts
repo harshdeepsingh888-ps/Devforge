@@ -1,5 +1,6 @@
 import type { AuthModuleConfiguration } from "../modules/auth/auth.module.js";
 import { readDemoSwitch } from "./demo-switch.js";
+import { readPublicOrigin } from "./public-origin.js";
 import { parseTrustProxy } from "./trust-proxy.js";
 
 const DEFAULT_PORT = 5000;
@@ -76,6 +77,9 @@ export const env = {
 
   // Number of reverse proxies in front of this process; false when none.
   trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+
+  // Where people reach this server; undefined turns signing in from Claude off.
+  publicOrigin: readPublicOrigin(process.env),
 
   // Directory of the built web app. Set in the container image so one process
   // serves both the API and the app; unset in development.

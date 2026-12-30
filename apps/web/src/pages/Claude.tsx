@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from "react";
-import { CircleCheck } from "lucide-react";
+import { ChevronRight, CircleCheck } from "lucide-react";
 
 import { api } from "../api/api";
 import { CopyField } from "../components/ui/CopyField";
@@ -7,37 +7,56 @@ import { ListSection } from "../components/ui/ListSection";
 import {
   ALERT,
   BUTTON_DANGER,
-  BUTTON_PRIMARY,
   BUTTON_QUIET,
   BUTTON_SECONDARY,
   FIELD_LABEL,
 } from "../components/ui/controls";
 import { useLoad } from "../hooks/useLoad";
-import { claudeCodeCommand } from "../services/account";
+import { claudeCodeCommand, claudeSignInCommand } from "../services/account";
 import { formatWhen } from "../services/activity-labels";
-import type { AccessKey, Workspace } from "../types/api.types";
+import type { AccessKey, AssistantConnection, Workspace } from "../types/api.types";
 
 const messageOf = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : fallback;
 
-/** How often to look whether Claude has called with the new key, and for how long. */
+/** How often to look whether Claude has arrived, and for how long. */
 const LOOK_EVERY_MS = 4_000;
 const LOOK_FOR_MS = 15 * 60_000;
 
-/** Connecting Claude Code to this workspace, and nothing else. */
+interface Access {
+  /** Null where this DevForge cannot let anyone sign in. */
+  connections: AssistantConnection[] | null;
+  keys: AccessKey[];
+}
+
+/** Those that let Claude into this workspace, and that it has come with. */
+const arrivedIn = (workspaceId: string, { connections, keys }: Access): string[] =>
+  [...(connections ?? []), ...keys.filter(({ lastUsedAt }) => lastUsedAt)]
+    .filter((access) => access.workspaceId === workspaceId)
+    .map(({ id }) => id);
+
+/** Connecting Claude to this workspace, and nothing else. */
 export const Claude: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
   const account = useLoad("account", () => api.getAccount());
-  const keys = useLoad("access-keys", () => api.listAccessKeys());
-  const [created, setCreated] = useState<{ id: string; key: string } | null>(null);
-  const [wantsAnother, setWantsAnother] = useState(false);
+  const access = useLoad("access", async (): Promise<Access> => {
+    const [connections, keys] = await Promise.all([api.listConnections(), api.listAccessKeys()]);
+    return { connections, keys };
+  });
+  // An answer that did not come while waiting must not take the steps away.
+  const [latest, setLatest] = useState<Access | null>(null);
+  useEffect(() => {
+    if (access.data) setLatest(access.data);
+  }, [access.data]);
+  const shown = access.data ?? latest;
 
-  const createdKey = keys.data?.find(({ id }) => id === created?.id);
-  const isWaiting = created !== null && !createdKey?.lastUsedAt;
-  const isConnected = keys.data?.some(
-    ({ workspaceId, lastUsedAt }) => workspaceId === workspace.id && lastUsedAt,
-  );
+  /** Who was here already when "Connect another" was pressed. */
+  const [known, setKnown] = useState<string[] | null>(null);
+  const arrived = shown ? arrivedIn(workspace.id, shown) : [];
+  const isConnected = arrived.some((id) => !known?.includes(id));
+  const isDemo = account.data?.isDemo ?? true;
+  const isWaiting = shown !== null && !isConnected && !isDemo;
 
-  const { reload } = keys;
+  const { reload } = access;
   useEffect(() => {
     if (!isWaiting) return;
     const until = Date.now() + LOOK_FOR_MS;
@@ -49,8 +68,7 @@ export const Claude: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
   }, [isWaiting, reload]);
 
   const content = (): React.ReactNode => {
-    // While it waits, one answer that did not come must not take the command away.
-    if ((account.error && !account.data) || (keys.error && !created)) {
+    if ((account.error && !account.data) || (access.error && !shown)) {
       return (
         <div role="alert">
           <p className="mb-4 text-ink-secondary">This page could not be loaded.</p>
@@ -58,7 +76,7 @@ export const Claude: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
             type="button"
             onClick={() => {
               account.reload();
-              keys.reload();
+              access.reload();
             }}
             className={BUTTON_SECONDARY}
           >
@@ -67,14 +85,14 @@ export const Claude: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
         </div>
       );
     }
-    if (!account.data || (!keys.data && !created)) {
+    if (!account.data || !shown) {
       return (
         <p role="status" className="text-ink-muted">
           Loading…
         </p>
       );
     }
-    if (account.data.isDemo) {
+    if (isDemo) {
       return (
         <p className="max-w-[60ch] text-ink-secondary">
           This is a demo account. It is deleted a day after it was made, so it cannot be
@@ -84,35 +102,17 @@ export const Claude: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
     }
     return (
       <div className="space-y-10">
-        {isConnected && !isWaiting && !wantsAnother ? (
-          <Connected
-            workspaceName={workspace.name}
-            onConnectAnother={() => {
-              setCreated(null);
-              setWantsAnother(true);
-            }}
-          />
+        {isConnected ? (
+          <Connected workspaceName={workspace.name} onConnectAnother={() => setKnown(arrived)} />
         ) : (
           <Steps
             workspace={workspace}
-            created={created}
-            hadKeys={(keys.data ?? []).some(({ id }) => id !== created?.id)}
-            onCreated={(key) => {
-              setCreated(key);
-              setWantsAnother(false);
-              keys.reload();
-            }}
+            canSignIn={shown.connections !== null}
+            wasSetUp={shown.keys.length > 0 || (shown.connections?.length ?? 0) > 0}
+            onKeyCreated={reload}
           />
         )}
-        {keys.data && keys.data.length > 0 && (
-          <Keys
-            keys={keys.data}
-            onDeleted={(id) => {
-              if (id === created?.id) setCreated(null);
-              keys.reload();
-            }}
-          />
-        )}
+        <AccessList access={shown} onEnded={reload} />
       </div>
     );
   };
@@ -151,7 +151,7 @@ const Connected: React.FC<{ workspaceName: string; onConnectAnother: () => void 
       {workspaceName}, but it cannot delete anything or invite people.
     </p>
     <button type="button" onClick={onConnectAnother} className={`${BUTTON_SECONDARY} mt-5`}>
-      Connect another computer
+      Connect another
     </button>
   </section>
 );
@@ -172,17 +172,90 @@ const Step: React.FC<{ number: number; title: string; children: React.ReactNode 
   </li>
 );
 
-/**
- * The key is on screen only until the page is left, and is never stored in the browser.
- */
 const Steps: React.FC<{
   workspace: Workspace;
-  created: { id: string; key: string } | null;
-  hadKeys: boolean;
-  onCreated: (created: { id: string; key: string }) => void;
-}> = ({ workspace, created, hadKeys, onCreated }) => {
+  canSignIn: boolean;
+  /** Claude Code may hold an older entry of the same name. */
+  wasSetUp: boolean;
+  onKeyCreated: () => void;
+}> = ({ workspace, canSignIn, wasSetUp, onKeyCreated }) => {
+  const { origin } = window.location;
+  const removeFirst = wasSetUp && (
+    <p className="mt-3 text-[13px] text-ink-muted">
+      If it says that devforge already exists, run{" "}
+      <code className="text-ink-secondary">claude mcp remove --scope user devforge</code> and then
+      the command again.
+    </p>
+  );
+
+  return (
+    <section>
+      <h2 className="font-display text-2xl">Let Claude keep this workspace up to date</h2>
+      <p className="mb-6 mt-3 text-ink-secondary">
+        You do this once, and it works in all your projects' folders.
+      </p>
+      {canSignIn ? (
+        <>
+          <ol className="border-b border-line">
+            <Step number={1} title="Run this in a new terminal">
+              <CopyField
+                label="PowerShell on Windows, Terminal on a Mac"
+                value={claudeSignInCommand(origin)}
+                hint="Not in the chat with Claude. It needs Claude Code on your computer."
+              />
+              {removeFirst}
+            </Step>
+            <Step number={2} title="Press Allow">
+              <p className="text-ink-secondary">
+                Your browser opens DevForge. Choose the workspace {workspace.name} and press Allow.
+              </p>
+              <p role="status" className="mt-2 text-[13px] text-ink-muted">
+                Waiting for Claude. This page changes by itself when it is connected.
+              </p>
+            </Step>
+          </ol>
+          <More title="In the Claude app or on claude.ai">
+            <p className="mb-3 text-ink-secondary">
+              Open Settings, then Connectors, and add a custom connector with this address. Then
+              connect it and press Allow.
+            </p>
+            <CopyField label="Address" value={`${origin}/mcp`} />
+          </More>
+          <More title="With an access key, without a browser">
+            <KeyCommand workspace={workspace} onCreated={onKeyCreated} />
+          </More>
+        </>
+      ) : (
+        <div className="border-t border-line pt-6">
+          <KeyCommand workspace={workspace} onCreated={onKeyCreated} />
+          {removeFirst}
+        </div>
+      )}
+    </section>
+  );
+};
+
+const More: React.FC<{ title: string; children: React.ReactNode }> = ({ title, children }) => (
+  <details className="group border-b border-line">
+    <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 text-ink-secondary transition-colors hover:text-ink [&::-webkit-details-marker]:hidden">
+      <ChevronRight
+        className="h-4 w-4 shrink-0 transition-transform group-open:rotate-90"
+        aria-hidden="true"
+      />
+      {title}
+    </summary>
+    <div className="pb-6 pl-6">{children}</div>
+  </details>
+);
+
+/** The key is on screen only until the page is left, and is never stored in the browser. */
+const KeyCommand: React.FC<{ workspace: Workspace; onCreated: () => void }> = ({
+  workspace,
+  onCreated,
+}) => {
   const id = useId();
   const [name, setName] = useState("My laptop");
+  const [key, setKey] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -192,7 +265,8 @@ const Steps: React.FC<{
     setIsBusy(true);
     setError(null);
     try {
-      onCreated(await api.createAccessKey(workspace.id, name.trim()));
+      setKey((await api.createAccessKey(workspace.id, name.trim())).key);
+      onCreated();
     } catch (err) {
       setError(messageOf(err, "The command could not be made."));
     } finally {
@@ -200,101 +274,77 @@ const Steps: React.FC<{
     }
   };
 
+  if (key) {
+    return (
+      <CopyField
+        label="Run this in a new terminal, then claude mcp list"
+        value={claudeCodeCommand(window.location.origin, key)}
+        isSecret
+        hint="It holds your key, which is shown only until you leave this page. Treat it like a password."
+      />
+    );
+  }
   return (
-    <section>
-      <h2 className="font-display text-2xl">Let Claude keep this workspace up to date</h2>
-      <p className="mb-6 mt-3 text-ink-secondary">
-        You need{" "}
-        <a
-          href="https://claude.com/product/claude-code"
-          target="_blank"
-          rel="noreferrer"
-          className="text-ink underline underline-offset-2"
-        >
-          Claude Code
-        </a>{" "}
-        on your computer. You do this once, and it works in all your projects' folders.
-      </p>
-      <ol className="border-b border-line">
-        <Step number={1} title="Get your command">
-          {created ? (
-            <CopyField
-              label="Your command"
-              value={claudeCodeCommand(window.location.origin, created.key)}
-              isSecret
-              hint="It holds your key, which is shown only until you leave this page. Treat it like a password."
-            />
-          ) : (
-            <form onSubmit={(event) => void create(event)}>
-              <label htmlFor={id} className={FIELD_LABEL}>
-                Which computer is it for?
-              </label>
-              <div className="flex flex-wrap gap-2">
-                <input
-                  id={id}
-                  type="text"
-                  maxLength={60}
-                  autoComplete="off"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  disabled={isBusy}
-                  className="field min-w-[10rem] flex-1"
-                />
-                <button type="submit" disabled={isBusy || !name.trim()} className={BUTTON_PRIMARY}>
-                  {isBusy ? "Making it…" : "Make my command"}
-                </button>
-              </div>
-              {error && (
-                <p role="alert" className={`mt-3 ${ALERT}`}>
-                  {error}
-                </p>
-              )}
-            </form>
-          )}
-        </Step>
-        <Step number={2} title="Run it in a new terminal">
-          <p className="text-ink-secondary">
-            Open PowerShell on Windows, or Terminal on a Mac. Paste the command and press Enter. Do
-            not paste it into the chat with Claude.
-          </p>
-          {hadKeys && (
-            <p className="mt-2 text-[13px] text-ink-muted">
-              If it says that devforge already exists, run{" "}
-              <code className="text-ink-secondary">claude mcp remove --scope user devforge</code>{" "}
-              first.
-            </p>
-          )}
-        </Step>
-        <Step number={3} title="Check that it works">
-          <CopyField label="Run this in the same terminal" value="claude mcp list" />
-          <p role="status" className="mt-3 text-[13px] text-ink-secondary">
-            {created
-              ? "Waiting for Claude to call. This page changes by itself when it does."
-              : "This page then says that Claude is connected."}
-          </p>
-        </Step>
-      </ol>
-    </section>
+    <form onSubmit={(event) => void create(event)}>
+      <label htmlFor={id} className={FIELD_LABEL}>
+        Which computer is it for?
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <input
+          id={id}
+          type="text"
+          maxLength={60}
+          autoComplete="off"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          disabled={isBusy}
+          className="field min-w-[10rem] flex-1"
+        />
+        <button type="submit" disabled={isBusy || !name.trim()} className={BUTTON_SECONDARY}>
+          {isBusy ? "Making it…" : "Make my command"}
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className={`mt-3 ${ALERT}`}>
+          {error}
+        </p>
+      )}
+    </form>
   );
 };
 
-const Keys: React.FC<{ keys: AccessKey[]; onDeleted: (id: string) => void }> = ({
-  keys,
-  onDeleted,
+/** Everything that may act for this person, in any workspace, and the way to end it. */
+const AccessList: React.FC<{ access: Access; onEnded: () => void }> = ({
+  access: { connections, keys },
+  onEnded,
 }) => {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const remove = async (id: string): Promise<void> => {
+  const rows = [
+    ...(connections ?? []).map((connection) => ({
+      ...connection,
+      name: connection.clientName,
+      end: () => api.endConnection(connection.id),
+    })),
+    ...keys.map((key) => ({
+      ...key,
+      name: `Access key “${key.name}”`,
+      end: () => api.deleteAccessKey(key.id),
+    })),
+  ];
+  if (rows.length === 0) return null;
+
+  const end = async (row: (typeof rows)[number]): Promise<void> => {
     setIsBusy(true);
     setError(null);
     try {
-      await api.deleteAccessKey(id);
+      await row.end();
       setConfirming(null);
-      onDeleted(id);
+      onEnded();
     } catch (err) {
-      setError(messageOf(err, "The key could not be deleted."));
+      setError(messageOf(err, "It could not be disconnected."));
     } finally {
       setIsBusy(false);
     }
@@ -302,17 +352,20 @@ const Keys: React.FC<{ keys: AccessKey[]; onDeleted: (id: string) => void }> = (
 
   return (
     <div>
-      <ListSection title="Your keys" hint="Delete one, and the computer that uses it is disconnected.">
-        {keys.map((key) => (
-          <li key={key.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+      <ListSection
+        title="May work for you"
+        hint="Only you see this list. Whatever you disconnect stops working at once."
+      >
+        {rows.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
             <div className="min-w-0 [overflow-wrap:anywhere]">
-              <p>{key.name}</p>
+              <p>{row.name}</p>
               <p className="text-[13px] text-ink-muted">
-                {key.workspaceName} ·{" "}
-                {key.lastUsedAt ? `used ${formatWhen(key.lastUsedAt)}` : "not used yet"}
+                {row.workspaceName} ·{" "}
+                {row.lastUsedAt ? `used ${formatWhen(row.lastUsedAt)}` : "not used yet"}
               </p>
             </div>
-            {confirming === key.id ? (
+            {confirming === row.id ? (
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -326,20 +379,20 @@ const Keys: React.FC<{ keys: AccessKey[]; onDeleted: (id: string) => void }> = (
                   type="button"
                   autoFocus
                   disabled={isBusy}
-                  onClick={() => void remove(key.id)}
+                  onClick={() => void end(row)}
                   className={BUTTON_DANGER}
                 >
-                  Delete key
+                  Disconnect
                 </button>
               </div>
             ) : (
               <button
                 type="button"
-                aria-label={`Delete the key ${key.name}`}
-                onClick={() => setConfirming(key.id)}
+                aria-label={`Disconnect ${row.name}`}
+                onClick={() => setConfirming(row.id)}
                 className={BUTTON_QUIET}
               >
-                Delete
+                Disconnect
               </button>
             )}
           </li>

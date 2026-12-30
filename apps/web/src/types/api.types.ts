@@ -298,6 +298,25 @@ export interface AccessKey {
   createdAt: string;
 }
 
+/** An assistant this person let in, for one workspace. */
+export interface AssistantConnection {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  clientName: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+/** An assistant that wants to be let in. */
+export interface AssistantAsking {
+  /** What it calls itself. Nobody checked it. */
+  clientName: string;
+  receiver: "claude.ai" | "this computer";
+  declineTo: string;
+  isDemo: boolean;
+}
+
 export interface ConnectedRepository {
   id: string;
   name: string;

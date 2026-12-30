@@ -14,7 +14,7 @@ export interface WebAssetsOptions {
 
 // Paths that belong to the API. A request that reaches the not-found handler
 // under one of these is a real 404 and must stay JSON, never the app's HTML.
-const API_PATH = /^\/(api|docs)(\/|$)/;
+const API_PATH = /^\/(api|docs|\.well-known)(\/|$)/;
 const API_ONLY_PATHS = new Set(["/health", "/ready"]);
 
 // Vite fingerprints everything under /assets/ with a content hash, so those

@@ -65,6 +65,7 @@ ask Claude Code, in plain words:
 - "We need a live leaderboard, high priority, for Priya. The timer bug is urgent and mine."
 - "Look at this repository and add what is built and what is left."
 - "Where did I leave the checkout project?"
+- "I am stopping for today. Write down where we are."
 
 It uses your own Claude plan. It can do what you can do in that workspace, but it cannot
 delete anything or invite people. It works with Claude Code; other apps are not tested.

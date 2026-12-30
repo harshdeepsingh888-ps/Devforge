@@ -36,6 +36,10 @@ date. Smaller changes are in the
   decisions. Work in progress that nobody left a note or commit on is listed apart. Claude
   gives the same answer.
   ([#86](https://github.com/harshdeepsingh888-ps/Devforge/pull/86))
+- **Leave a note when you stop.** Write on the Status page what works and what comes next.
+  Whoever opens the project later, or Claude, reads it first. Claude leaves such a note when
+  a working session ends. Notes cannot be changed; a newer one takes over.
+  ([#87](https://github.com/harshdeepsingh888-ps/Devforge/pull/87))
 - **Missed commits come back.** GitHub does not send a push again when the free server was
   asleep. DevForge now asks GitHub for them whenever it starts, and the GitHub screen has a
   **Get missed commits** button. For public repositories.

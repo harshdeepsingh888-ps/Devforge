@@ -94,6 +94,10 @@ import type { ItemThreadRepository } from "./modules/traceability/item-thread.js
 import type { ReleasedCommitRepository } from "./modules/traceability/release.js";
 import { traceabilityRoutes } from "./modules/traceability/traceability.routes.js";
 import { InMemoryProjectActivityRepository } from "./modules/project-standing/in-memory-project-activity.repository.js";
+import {
+  InMemoryProjectNoteRepository,
+  type ProjectNoteRepository,
+} from "./modules/project-standing/project-note.repository.js";
 import type { ProjectActivityRepository } from "./modules/project-standing/project-activity.js";
 import { projectStandingRoutes } from "./modules/project-standing/project-standing.routes.js";
 import { ProjectStandingService } from "./modules/project-standing/project-standing.service.js";
@@ -204,6 +208,7 @@ export interface BuildAppOptions {
   buildLogRepository?: BuildLogRepository;
   itemThreadRepository?: ItemThreadRepository;
   projectActivityRepository?: ProjectActivityRepository;
+  projectNoteRepository?: ProjectNoteRepository;
   releasedCommitRepository?: ReleasedCommitRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
@@ -388,6 +393,8 @@ export function buildApp(
     workflows: workflowRepository,
     adrs: adrRepository,
     users: userRepository,
+    workspaces: workspaceRepository,
+    notes: options.projectNoteRepository ?? new InMemoryProjectNoteRepository(),
     activity:
       options.projectActivityRepository ??
       new InMemoryProjectActivityRepository({

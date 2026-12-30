@@ -51,6 +51,7 @@ model User {
   assignedWorkItems WorkItem[]            @relation("AssignedWorkItems")
   reportedWorkItems WorkItem[]            @relation("ReportedWorkItems")
   comments          Comment[]
+  projectNotes      ProjectNote[]
   workItemHistory   WorkItemHistory[]
 
   createdAt DateTime @default(now())
@@ -71,6 +72,7 @@ model Workspace {
   workflows       Workflow[]
   workItems       WorkItem[]
   comments        Comment[]
+  projectNotes    ProjectNote[]
   workItemHistory WorkItemHistory[]
   repositories    Repository[]
   adrs            ArchitectureDecision[]
@@ -162,6 +164,7 @@ model Project {
   workflows Workflow[]
   workItems WorkItem[]
   adrs      ArchitectureDecision[]
+  notes     ProjectNote[]
   specs     TechnicalSpecification[]
   pipelines Pipeline[]
 
@@ -365,6 +368,27 @@ model Comment {
   updatedAt DateTime @updatedAt
 
   @@index([workspaceId, workItemId])
+  @@index([authorUserId])
+}
+
+/// What someone wrote down about a project when they stopped working on it. Only
+/// ever added to: the newest one counts, the older ones stay readable.
+model ProjectNote {
+  id           String  @id @default(cuid())
+  workspaceId  String
+  projectId    String
+  authorUserId String
+  content      String
+  /// Written by a tool such as Claude, on behalf of the author.
+  byAssistant  Boolean @default(false)
+
+  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorUserId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([workspaceId, projectId, createdAt])
   @@index([authorUserId])
 }
 

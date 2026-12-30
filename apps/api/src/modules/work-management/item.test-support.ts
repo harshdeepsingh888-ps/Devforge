@@ -6,6 +6,7 @@ import { buildApp } from "../../app.js";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { PrismaArchitectureDecisionRepository } from "../architecture/repositories/prisma/prisma-architecture.repository.js";
+import { PrismaProjectNoteRepository } from "../project-standing/project-note.repository.js";
 import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
@@ -40,6 +41,7 @@ export async function setupItem(t: TestContext) {
     commentRepository: new PrismaCommentRepository(),
     adrRepository: new PrismaArchitectureDecisionRepository(prisma),
     projectActivityRepository: new PrismaProjectActivityRepository(prisma),
+    projectNoteRepository: new PrismaProjectNoteRepository(prisma),
   });
 
   const { user, accessToken } = (

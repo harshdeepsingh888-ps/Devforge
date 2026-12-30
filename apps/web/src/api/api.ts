@@ -558,6 +558,18 @@ export const api = {
     );
   },
 
+  /** Answers with where the project stands now. */
+  async leaveProjectNote(
+    workspaceId: string,
+    projectId: string,
+    content: string,
+  ): Promise<ProjectStanding> {
+    return apiFetch<ProjectStanding>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/notes`,
+      { method: "POST", body: JSON.stringify({ content }) },
+    );
+  },
+
   async getItemThread(
     workspaceId: string,
     workItemId: string,

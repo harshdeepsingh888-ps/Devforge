@@ -7,6 +7,11 @@ import type { ArchitectureDecisionRepository } from "../architecture/repositorie
 import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import { resolvePeople } from "../work-management/work-management.people.js";
+import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
+import {
+  WorkspaceNotFoundError,
+  WorkspacePermissionDeniedError,
+} from "../workspaces/workspace.errors.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
 import type {
@@ -20,6 +25,7 @@ import type {
   ActivityNote,
   ProjectActivityRepository,
 } from "./project-activity.js";
+import type { ProjectNote, ProjectNoteRepository } from "./project-note.repository.js";
 
 export interface StandingItem {
   id: string;
@@ -39,6 +45,11 @@ export interface StandingNote {
   /** Null when the person can no longer be found. */
   by: string | null;
   at: string;
+}
+
+/** About the project as a whole, not about one item. */
+export interface ProjectStandingNote extends StandingNote {
+  byAssistant: boolean;
 }
 
 export interface StandingCommit {
@@ -67,6 +78,7 @@ export interface OpenWork extends StandingItem {
 
 export type RecentEntry = { at: string; items: { id: string; key: string; title: string }[] } & (
   | { kind: "note"; note: StandingNote }
+  | { kind: "project-note"; note: ProjectStandingNote }
   | { kind: "commit"; commit: StandingCommit }
   | { kind: "finished" }
 );
@@ -85,6 +97,8 @@ export interface ProjectStanding {
   /** Items with nothing below them. A group is as done as what is in it. */
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
+  /** The last thing someone wrote about where the project was left. */
+  note: (ProjectStandingNote & { isOutdated: boolean }) | null;
   /**
    * The one worked on last comes first: that is where the work stopped. Those
    * nobody left a trace on come after the others.
@@ -99,8 +113,9 @@ export interface ProjectStanding {
   decisions: StandingDecision[];
 }
 
-export const STANDING_LIMITS = { doing: 25, next: 10, recent: 10, groups: 20, decisions: 20 };
+export const STANDING_LIMITS = { doing: 25, next: 10, recent: 10, groups: 20, decisions: 20, projectNotes: 3 };
 const TEXT_LIMIT = 1_000;
+export const PROJECT_NOTE_LIMIT = 5_000;
 
 const MOST_URGENT_FIRST: Record<WorkItemPriority, number> = {
   URGENT: 0,
@@ -124,8 +139,36 @@ export class ProjectStandingService {
       adrs: ArchitectureDecisionRepository;
       users: Pick<UserRepository, "findById">;
       activity: ProjectActivityRepository;
+      notes: ProjectNoteRepository;
+      workspaces: Pick<WorkspaceRepository, "findMembership">;
     },
   ) {}
+
+  /** False when the workspace has no such project. */
+  async leaveNote(note: {
+    workspaceId: string;
+    projectId: string;
+    actorUserId: string;
+    content: string;
+    byAssistant?: boolean;
+  }): Promise<boolean> {
+    const { workspaceId, projectId, actorUserId, content, byAssistant = false } = note;
+    const membership = await this.deps.workspaces.findMembership(workspaceId, actorUserId);
+    if (!membership) throw new WorkspaceNotFoundError();
+    if (membership.role === "VIEWER") {
+      throw new WorkspacePermissionDeniedError("Action requires DEVELOPER or higher role.");
+    }
+    if (!(await this.deps.projects.findById(workspaceId, projectId))) return false;
+
+    await this.deps.notes.add({
+      workspaceId,
+      projectId,
+      authorUserId: actorUserId,
+      content: content.trim(),
+      byAssistant,
+    });
+    return true;
+  }
 
   /** Null when the workspace has no such project. */
   async describe(workspaceId: string, projectId: string): Promise<ProjectStanding | null> {
@@ -133,9 +176,10 @@ export class ProjectStandingService {
     const project = await projects.findById(workspaceId, projectId);
     if (!project) return null;
 
-    const [items, allDecisions] = await Promise.all([
+    const [items, allDecisions, projectNotes] = await Promise.all([
       workItems.findByWorkspace(workspaceId, projectId),
       adrs.findByWorkspace(workspaceId, undefined, DECISION_LIST_LIMIT),
+      this.deps.notes.findRecent(workspaceId, projectId, STANDING_LIMITS.projectNotes),
     ]);
     const decisions = allDecisions.filter(
       (decision) => decision.projectId === null || decision.projectId === projectId,
@@ -164,6 +208,7 @@ export class ProjectStandingService {
       ...items.map(({ assigneeUserId }) => assigneeUserId).filter((id) => id !== null),
       ...found.recentNotes.map(({ authorUserId }) => authorUserId),
       ...found.lastNotes.map(({ authorUserId }) => authorUserId),
+      ...projectNotes.map(({ authorUserId }) => authorUserId),
     ]);
 
     const toItem = (item: WorkItem): StandingItem => {
@@ -185,6 +230,13 @@ export class ProjectStandingService {
       text: shorten(note.content),
       by: people.get(note.authorUserId)?.displayName ?? null,
       at: note.createdAt,
+    });
+    const toProjectNote = (note: ProjectNote): ProjectStandingNote => ({
+      // Whole: it is short of its limit already, and its end says what comes next.
+      text: note.content,
+      by: people.get(note.authorUserId)?.displayName ?? null,
+      at: note.createdAt,
+      byAssistant: note.byAssistant,
     });
     const refsTo = (ids: readonly string[]) =>
       ids
@@ -231,6 +283,14 @@ export class ProjectStandingService {
         items: refsTo([note.workItemId]),
         note: toNote(note),
       })),
+      // The newest one is given on its own. Of the older ones only a few: each names a
+      // next step that has probably been taken.
+      ...projectNotes.slice(1).map((note) => ({
+        kind: "project-note" as const,
+        at: note.createdAt,
+        items: [],
+        note: { ...toProjectNote(note), text: shorten(note.content) },
+      })),
       ...found.recentCommits.map((commit) => ({
         kind: "commit" as const,
         at: commit.committedAt,
@@ -242,6 +302,14 @@ export class ProjectStandingService {
         .map((item) => ({ kind: "finished" as const, at: item.completedAt!, items: refsTo([item.id]) })),
     ].sort((a, b) => byNewest(a.at, b.at));
 
+    const lastWorkAt = newest([
+      found.lastChangeAt,
+      found.recentCommits[0]?.committedAt,
+      ...items.map(({ updatedAt }) => updatedAt),
+      ...decisions.filter(({ projectId: of }) => of).map(({ updatedAt }) => updatedAt),
+    ]);
+    const [note] = projectNotes;
+
     return {
       counts: {
         done: done.length,
@@ -249,12 +317,13 @@ export class ProjectStandingService {
         waiting: waiting.length,
         total: done.length + doing.length + waiting.length,
       },
-      lastActivityAt: newest([
-        found.lastChangeAt,
-        found.recentCommits[0]?.committedAt,
-        ...items.map(({ updatedAt }) => updatedAt),
-        ...decisions.filter(({ projectId: of }) => of).map(({ updatedAt }) => updatedAt),
-      ]),
+      lastActivityAt: newest([lastWorkAt, note?.createdAt]),
+      note: note
+        ? {
+            ...toProjectNote(note),
+            isOutdated: lastWorkAt !== null && Date.parse(lastWorkAt) > Date.parse(note.createdAt),
+          }
+        : null,
       doing: openWork.slice(0, STANDING_LIMITS.doing),
       next: waiting.slice(0, STANDING_LIMITS.next).map(toItem),
       recent: recent.slice(0, STANDING_LIMITS.recent),

@@ -2,7 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 
 import { createWorkspaceTenantGuard } from "../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
-import type { ProjectStandingService } from "./project-standing.service.js";
+import { requireWorkspaceRole } from "../workspaces/plugins/workspace-tenant.plugin.js";
+import { PROJECT_NOTE_LIMIT, type ProjectStandingService } from "./project-standing.service.js";
 
 export interface ProjectStandingRoutesOptions {
   workspaceService: WorkspaceService;
@@ -10,6 +11,16 @@ export interface ProjectStandingRoutesOptions {
 }
 
 const text = { type: "string" } as const;
+const params = {
+  type: "object",
+  required: ["workspaceId", "projectId"],
+  properties: { workspaceId: text, projectId: text },
+} as const;
+const NOT_FOUND = { error: "PROJECT_NOT_FOUND", message: "Project not found." };
+const standingResponse = {
+  type: "object",
+  properties: { data: { type: "object", additionalProperties: true } },
+} as const;
 
 export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOptions> = async (
   app,
@@ -25,28 +36,55 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
         summary: "See where a project stands",
         description:
           "What is in progress with its last note and commit, what comes next, what happened last, and the decisions. Only commits that name one of the project's items are known to belong to it.",
-        params: {
-          type: "object",
-          required: ["workspaceId", "projectId"],
-          properties: { workspaceId: text, projectId: text },
-        },
-        response: {
-          200: {
-            type: "object",
-            properties: { data: { type: "object", additionalProperties: true } },
-          },
-        },
+        params,
+        response: { 200: standingResponse },
       },
     },
     async (request, reply) => {
       const { workspaceId, projectId } = request.params;
       const standing = await projectStandingService.describe(workspaceId, projectId);
       if (!standing) {
-        return reply
-          .code(404)
-          .send({ error: "PROJECT_NOT_FOUND", message: "Project not found." });
+        return reply.code(404).send(NOT_FOUND);
       }
       return { data: standing };
+    },
+  );
+
+  app.post<{
+    Params: { workspaceId: string; projectId: string };
+    Body: { content: string };
+  }>(
+    "/projects/:projectId/notes",
+    {
+      preHandler: [requireWorkspaceRole("DEVELOPER")],
+      schema: {
+        tags: ["Projects"],
+        summary: "Write down where you stopped",
+        description:
+          "Adds a note about the whole project and answers with where it stands now. The newest note counts. Notes cannot be changed or removed, only followed by another.",
+        params,
+        body: {
+          type: "object",
+          required: ["content"],
+          additionalProperties: false,
+          properties: {
+            content: { type: "string", maxLength: PROJECT_NOTE_LIMIT, pattern: "\\S" },
+          },
+        },
+        response: { 201: standingResponse },
+      },
+    },
+    async (request, reply) => {
+      const { workspaceId, projectId } = request.params;
+      const isLeft = await projectStandingService.leaveNote({
+        workspaceId,
+        projectId,
+        actorUserId: request.auth!.userId,
+        content: request.body.content,
+      });
+      const standing = isLeft && (await projectStandingService.describe(workspaceId, projectId));
+      if (!standing) return reply.code(404).send(NOT_FOUND);
+      return reply.code(201).send({ data: standing });
     },
   );
 };

@@ -24,6 +24,7 @@ import type {
   DeliveryMetrics,
   InvitationPreview,
   Project,
+  ProjectStanding,
   ProjectStatus,
   Release,
   RepositoryWebhook,
@@ -545,6 +546,15 @@ export const api = {
   async getReleases(workspaceId: string, days: number): Promise<Release[]> {
     return apiFetch<Release[]>(
       `/api/workspaces/${workspaceId}/releases?days=${days}`,
+    );
+  },
+
+  async getProjectStanding(
+    workspaceId: string,
+    projectId: string,
+  ): Promise<ProjectStanding> {
+    return apiFetch<ProjectStanding>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/standing`,
     );
   },
 

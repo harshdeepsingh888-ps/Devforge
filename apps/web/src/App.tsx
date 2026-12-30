@@ -32,6 +32,7 @@ import { Delivery } from "./pages/Delivery";
 import { Github } from "./pages/Github";
 import { Landing } from "./pages/Landing";
 import { ProjectGate } from "./pages/ProjectGate";
+import { ProjectStanding } from "./pages/ProjectStanding";
 import { RouteNotFound } from "./pages/RouteNotFound";
 import { WorkStream } from "./pages/WorkStream";
 import { WorkspaceGate } from "./pages/WorkspaceGate";
@@ -90,7 +91,9 @@ export const App: React.FC = () => {
   const routeWorkspaceId = "workspaceId" in route ? route.workspaceId : null;
 
   const routeProjectId =
-    route.kind === "project" || route.kind === "work-item"
+    route.kind === "project" ||
+    route.kind === "project-standing" ||
+    route.kind === "work-item"
       ? route.projectId
       : null;
 
@@ -880,7 +883,13 @@ export const App: React.FC = () => {
         onOwnRoleChanged={handleOwnRoleChanged}
         onLogout={handleLogout}
       >
-        {project ? (
+        {project && route.kind === "project-standing" ? (
+          <ProjectStanding
+            key={project.id}
+            workspace={workspace}
+            project={project}
+          />
+        ) : project ? (
           <WorkStream
             workspace={workspace}
             project={project}

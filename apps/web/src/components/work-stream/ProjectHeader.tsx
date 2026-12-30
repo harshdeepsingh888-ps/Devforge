@@ -20,17 +20,14 @@ import type {
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuCheck } from "../ui/Menu";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
+import { ProjectTabs, type ProjectView } from "./ProjectTabs";
 
-export type ProjectView = "BOARD" | "LIST";
-
-const VIEWS: { view: ProjectView; label: string }[] = [
-  { view: "BOARD", label: "Board" },
-  { view: "LIST", label: "List" },
-];
 const TYPES: WorkItemType[] = ["EPIC", "FEATURE", "TASK", "BUG"];
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 
 interface ProjectHeaderProps {
+  workspaceId: string;
+  projectId: string;
   name: string;
   items: WorkItem[];
   shownCount: number;
@@ -44,6 +41,8 @@ interface ProjectHeaderProps {
 }
 
 export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
+  workspaceId,
+  projectId,
   name,
   items,
   shownCount,
@@ -92,23 +91,12 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
       <div className="flex min-h-14 items-center gap-x-6 gap-y-2 pt-2 md:pt-3">
         <h1 className="hidden min-w-0 truncate font-display text-xl md:block">{name}</h1>
 
-        <div role="group" aria-label="View" className="flex gap-4 self-stretch text-sm">
-          {VIEWS.map((option) => (
-            <button
-              key={option.view}
-              type="button"
-              onClick={() => onView(option.view)}
-              aria-pressed={view === option.view}
-              className={`border-b-2 px-0.5 transition-colors ${
-                view === option.view
-                  ? "border-ink font-semibold text-ink"
-                  : "border-transparent text-ink-muted hover:text-ink"
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
+        <ProjectTabs
+          workspaceId={workspaceId}
+          projectId={projectId}
+          view={view}
+          onView={onView}
+        />
 
         {progress.total > 0 && (
           <div className="project-progress ml-auto shrink-0 items-center gap-3 text-[13px] text-ink-muted">

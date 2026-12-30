@@ -22,8 +22,10 @@ export function useNavigate(): Navigate {
 export const RouteLink: React.FC<{
   to: AppRoute;
   className?: string;
+  /** It leads to where the person already is. */
+  isCurrent?: boolean;
   children: React.ReactNode;
-}> = ({ to, className, children }) => {
+}> = ({ to, className, isCurrent = false, children }) => {
   const navigate = useNavigate();
 
   return (
@@ -34,6 +36,7 @@ export const RouteLink: React.FC<{
         event.preventDefault();
         navigate(to);
       }}
+      aria-current={isCurrent ? "page" : undefined}
       className={className}
     >
       {children}

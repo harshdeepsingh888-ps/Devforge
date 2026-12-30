@@ -1,4 +1,10 @@
 import type { ArchitectureService } from "../architecture/services/architecture.service.js";
+import type {
+  ProjectStandingService,
+  StandingCommit,
+  StandingItem,
+  StandingNote,
+} from "../project-standing/project-standing.service.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
@@ -23,6 +29,7 @@ export interface AssistantDependencies {
   workspaceService: WorkspaceService;
   workItemService: WorkItemService;
   architectureService: ArchitectureService;
+  projectStandingService: ProjectStandingService;
   projects: ProjectRepository;
   workItems: WorkItemRepository;
   workflows: WorkflowRepository;
@@ -70,13 +77,6 @@ export interface NewDecision {
   project?: string | undefined;
   items?: string[] | undefined;
 }
-
-const MOST_URGENT_FIRST: Record<WorkItemPriority, number> = {
-  URGENT: 0,
-  HIGH: 1,
-  MEDIUM: 2,
-  LOW: 3,
-};
 
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
@@ -161,71 +161,78 @@ export class WorkspaceAssistant {
 
   async describeProject(projectName: string): Promise<string> {
     const project = await this.findProject(projectName);
-    const [items, decisions] = await Promise.all([
-      this.deps.workItems.findByWorkspace(this.workspaceId, project.id),
-      this.deps.architectureService.listAdrs(this.workspaceId),
-    ]);
-
-    const placed = await Promise.all(
-      items.map(async (item) => ({ item, category: (await this.stateOf(item)).category })),
+    const standing = await this.deps.projectStandingService.describe(
+      this.workspaceId,
+      project.id,
     );
-    const inCategory = (...categories: WorkflowState["category"][]) =>
-      placed.filter(({ category }) => categories.includes(category)).map(({ item }) => item);
+    if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
+    const { counts, doing, next, recent, groups, decisions } = standing;
 
-    const done = inCategory("COMPLETED").sort((a, b) =>
-      (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt),
-    );
-    const doing = inCategory("STARTED");
-    const waiting = inCategory("BACKLOG", "UNSTARTED").sort(
-      (a, b) =>
-        MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
-    );
-    const total = done.length + doing.length + waiting.length;
-    const last = items.reduce((latest, { updatedAt }) => (updatedAt > latest ? updatedAt : latest), "");
-
-    const isDone = new Set(done.map(({ id }) => id));
-    const counted = new Set([...done, ...doing, ...waiting].map(({ id }) => id));
-    const epics = items
-      .filter((item) => item.type === "EPIC" && counted.has(item.id))
-      .map((epic) => {
-        const inside = this.itemsUnder(epic.id, items).filter(({ id }) => counted.has(id));
-        const finished = inside.filter(({ id }) => isDone.has(id)).length;
-        return `${epic.key} ${epic.title}: ${isDone.has(epic.id) ? "done, " : ""}${finished} of ${inside.length} items below it done`;
-      });
-    const ours = decisions.filter(
-      ({ projectId, status }) =>
-        (projectId === null || projectId === project.id) &&
-        (status === "ACCEPTED" || status === "PROPOSED"),
-    );
-
-    const show = async (some: WorkItem[], limit: number, whenEmpty: string) =>
-      list(await Promise.all(some.slice(0, limit).map((item) => this.line(item))), whenEmpty) +
-      (some.length > limit
-        ? `\n(${some.length - limit} more; find_items lists them)`
-        : "");
+    const line = (item: StandingItem) =>
+      [
+        `${item.key} ${item.type} "${item.title}"`,
+        item.priority,
+        item.assignee ?? "unassigned",
+        ...(item.partOf ? [`part of ${item.partOf}`] : []),
+      ].join(" | ");
+    const note = ({ by, at, text }: StandingNote) => `${by ?? "Someone"} on ${day(at)}: ${text}`;
+    const commit = ({ sha, by, at, message }: StandingCommit) =>
+      `${sha.slice(0, 7)} by ${by} on ${day(at)}: ${message.split("\n")[0]}`;
+    const more = (count: number, shown: readonly unknown[]) =>
+      count > shown.length ? `\n(${count - shown.length} more; find_items lists them)` : "";
 
     return [
       `${project.key}: ${project.name} (${project.status})`,
       ...(project.description ? [project.description] : []),
-      total === 0
+      counts.total === 0
         ? "No work is recorded yet."
-        : `${done.length} of ${total} items done, ${doing.length} in progress, ${waiting.length} not started. Last change ${day(last)}.`,
+        : `${counts.done} of ${counts.total} items done, ${counts.doing} in progress, ${counts.waiting} not started. Items that only group others are not counted.`,
+      ...(standing.lastActivityAt ? [`Last activity ${day(standing.lastActivityAt)}.`] : []),
       "",
-      "In progress:",
-      await show(doing, 25, "Nothing."),
+      "In progress, the one worked on last first:",
+      list(
+        doing.map((item) =>
+          [
+            `${line(item)}${item.since ? ` | ${item.state} since ${day(item.since)}` : ""}`,
+            ...(item.lastNote ? [`  Last note, ${note(item.lastNote)}`] : []),
+            ...(item.lastCommit ? [`  Last commit, ${commit(item.lastCommit)}`] : []),
+            ...(item.editedAt ? [`  Details edited on ${day(item.editedAt)}`] : []),
+            ...(item.hasNoTrace
+              ? ["  No note and no commit since. Nobody recorded whether it was really begun: ask."]
+              : []),
+          ].join("\n"),
+        ),
+        "Nothing.",
+      ) + more(counts.doing, doing),
       "",
       "Not started, most urgent first:",
-      await show(waiting, 25, "Nothing."),
+      list(next.map(line), "Nothing.") + more(counts.waiting, next),
       "",
-      "Finished, newest first:",
-      await show(done, 25, "Nothing."),
+      "What happened last:",
+      list(
+        recent.map((entry) => {
+          const about = entry.items.map(({ key }) => key).join(", ");
+          switch (entry.kind) {
+            case "note":
+              return `${about}, note by ${note(entry.note)}`;
+            case "commit":
+              return `${about}, commit ${commit(entry.commit)}`;
+            case "finished":
+              return `${about} "${entry.items[0]?.title}" finished on ${day(entry.at)}`;
+          }
+        }),
+        "Nothing is recorded.",
+      ),
       "",
       "Epics:",
-      list(epics, "None."),
-      "",
-      "Decisions:",
       list(
-        ours.slice(0, 20).map(({ title, status, decision }) => `${title} (${status}): ${decision}`),
+        groups.map(({ key, title, done, total }) => `${key} ${title}: ${done} of ${total} done`),
+        "None.",
+      ),
+      "",
+      "Decisions (REJECTED means: do not propose it again without a new reason):",
+      list(
+        decisions.map(({ title, status, decision }) => `${title} (${status}): ${decision}`),
         "None.",
       ),
     ].join("\n");
@@ -558,12 +565,6 @@ export class WorkspaceAssistant {
         .map(({ toStateId }) => toStateId),
     );
     return states.filter(({ id }) => next.has(id)).map(({ name }) => name);
-  }
-
-  private itemsUnder(parentId: string, items: WorkItem[]): WorkItem[] {
-    return items
-      .filter((item) => item.parentId === parentId)
-      .flatMap((item) => [item, ...this.itemsUnder(item.id, items)]);
   }
 
   /** CR-42 BUG "Fix the coupon" | In Progress | HIGH | 3 points | Priya */

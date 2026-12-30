@@ -6,10 +6,8 @@ import { Board } from "../components/work-stream/Board";
 import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
 import { ItemList } from "../components/work-stream/ItemList";
 import { NewItemDialog } from "../components/work-stream/NewItemDialog";
-import {
-  ProjectHeader,
-  type ProjectView,
-} from "../components/work-stream/ProjectHeader";
+import { ProjectHeader } from "../components/work-stream/ProjectHeader";
+import type { ProjectView } from "../components/work-stream/ProjectTabs";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
 import {
   ALERT,
@@ -288,6 +286,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         }`}
       >
         <ProjectHeader
+          workspaceId={workspace.id}
+          projectId={project.id}
           name={project.name}
           items={items}
           shownCount={shown.length}

@@ -119,6 +119,17 @@ test("board: progress leaves canceled work out of the total", () => {
   });
 });
 
+test("board: an item that only groups others is not counted", () => {
+  const items = [
+    item("epic", { type: "EPIC", workflowStateId: "backlog" }),
+    item("inside", { parentId: "epic", workflowStateId: "done" }),
+    item("alone", { type: "EPIC", workflowStateId: "backlog" }),
+  ];
+  assert.deepEqual(progressOf(items, states), {
+    cold: 1, hot: 0, cool: 1, dropped: 0, total: 2,
+  });
+});
+
 test("board: toggled adds and removes", () => {
   assert.deepEqual(toggled(["a"], "b"), ["a", "b"]);
   assert.deepEqual(toggled(["a", "b"], "a"), ["b"]);

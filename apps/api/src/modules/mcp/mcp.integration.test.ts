@@ -182,11 +182,10 @@ for (const era of ["auto", "legacy"] as const) {
     });
 
     const status = (await call("get_project_status", { project: "checkout" })).text;
-    assert.match(status, /0 of 4 items done, 1 in progress, 3 not started/);
-    assert.match(status, /Payments: 0 of 2 items below it done/);
+    assert.match(status, /0 of 2 items done, 1 in progress, 1 not started/);
+    assert.match(status, /Payments: 0 of 1 done/);
     assert.match(status, /Keep attempts for 30 days \(PROPOSED\)/);
-    // Most urgent first.
-    assert.ok(status.indexOf("Coupon applied twice") < status.indexOf('EPIC "Payments"'));
+    assert.match(status, /Last note, Ada Lovelace on .*: Half done/);
 
     const item = (await call("get_item", { item: `${project.toLowerCase()}-3` })).text;
     assert.match(item, /Ada Lovelace, .*: Half done/);
@@ -415,4 +414,21 @@ test("the history says what was done through an assistant", async (t) => {
       { via: "assistant" },
     ],
   );
+});
+
+test("the assistant is told what nobody left a trace on", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [{ type: "TASK", title: "Left with a note" }, { type: "TASK", title: "Only moved" }],
+  });
+  await call("move_item", { item: `${project}-1`, state: "In Progress" });
+  await call("add_comment", { item: `${project}-1`, text: "Next: fix Safari" });
+  await call("move_item", { item: `${project}-2`, state: "In Progress" });
+
+  const { text } = await call("get_project_status", { project });
+  const [noted, silent] = [text.indexOf('"Left with a note"'), text.indexOf('"Only moved"')];
+  assert.ok(noted < silent, text);
+  assert.match(text.slice(noted, silent), /Last note, Ada Lovelace on \S+: Next: fix Safari/);
+  assert.match(text.slice(silent), /^[^\n]*\n {2}No note and no commit since\. .*ask/);
 });

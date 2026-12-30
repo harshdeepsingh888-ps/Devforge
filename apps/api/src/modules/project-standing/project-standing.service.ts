@@ -512,7 +512,8 @@ type ChangeEntry = Extract<RecentEntry, { kind: "change" }>;
 /**
  * Two changes, one right after the other, told as one. Null when they are two things.
  * Twenty items written down in a row are one plan; an item that went from Backlog over In
- * Progress to Done was finished; and four fields filled in one by one are one edit.
+ * Progress to Done was finished; four fields filled in one by one are one edit, and so are
+ * the boxes of a checklist, ticked one by one in the description.
  */
 function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null {
   const [from, to] = [older.change, newer.change];
@@ -532,7 +533,13 @@ function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null
   }
 
   const [before, after] = [from, to].map(({ metadataJson }) => readHistoryDetails(metadataJson));
-  const fields = [...before!.changes, ...after!.changes].map(({ field }) => field);
+  const last = after!.changes.find((change) => change.field === "description");
+  const changes = before!.changes.map((change) =>
+    last && change.field === "description" ? { ...change, isEmptyNow: last.isEmptyNow } : change,
+  );
+  const isTold = changes.some(({ field }) => field === "description");
+  changes.push(...after!.changes.filter((change) => !isTold || change !== last));
+  const fields = changes.map(({ field }) => field);
   if (
     before!.isByAssistant !== after!.isByAssistant ||
     before!.changes.length === 0 ||
@@ -550,10 +557,7 @@ function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null
       fromAssignee: assigned.fromAssignee,
       toAssigneeUserId: assigned.toAssigneeUserId,
       toAssignee: assigned.toAssignee,
-      metadataJson: historyDetails(after!.isByAssistant ? "assistant" : undefined, [
-        ...before!.changes,
-        ...after!.changes,
-      ]),
+      metadataJson: historyDetails(after!.isByAssistant ? "assistant" : undefined, changes),
     },
   };
 }

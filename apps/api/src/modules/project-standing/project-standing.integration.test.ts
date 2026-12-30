@@ -238,11 +238,11 @@ test("what happened can be read further back, and says when there is more", asyn
   const { entries, hasMore } = (await read("")).body.data as { entries: RecentEntry[]; hasMore: boolean };
   assert.equal(hasMore, false);
   assert.deepEqual(entries.slice(0, 15), short.recent);
-  assert.deepEqual(entries.slice(20).map(({ kind }) => kind), ["change", "change", "change"]);
-  // The description changed twice, so those are two edits. The rest was filled in one by one.
+  assert.deepEqual(entries.slice(20).map(({ kind }) => kind), ["change", "change"]);
+  // Filled in one by one, with the description changed twice, is still one edit.
   const edit = entries[20]!;
   assert.ok(edit.kind === "change");
-  assert.match(edit.change.metadataJson!, /"priority","from":"MEDIUM","to":"HIGH".*"storyPoints".*"assignee".*"title"/);
+  assert.match(edit.change.metadataJson!, /^\{"changes":\[\{"field":"description","from":"…","isEmptyNow":false\},.*"priority","from":"MEDIUM","to":"HIGH".*"storyPoints".*"assignee".*"title"/);
   assert.equal(edit.change.toAssignee!.displayName, "Ada");
   // What a description said before is read on the item, not here.
   assert.doesNotMatch(JSON.stringify(entries), /secret plan/);

@@ -659,6 +659,8 @@ export class WorkspaceAssistant {
       actorUserId: this.userId,
       projectId,
       ...text,
+      byAssistant: true,
+      assistantName: this.assistantName,
     });
     for (const { id } of new Map(explained.map((item) => [item.id, item])).values()) {
       await architectureService.linkAdrToWorkItem(this.workspaceId, decision.id, id, this.userId);

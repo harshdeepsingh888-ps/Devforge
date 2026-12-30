@@ -6,6 +6,7 @@ import { usePeople } from "../../context/PeopleContext";
 import { useLoad } from "../../hooks/useLoad";
 import { ApiError } from "../../services/api-client";
 import { decisionRights, draftKey, formatDate } from "../../services/decisions";
+import { signature } from "../../services/standing";
 import { decisionLabel } from "../../services/thread-labels";
 import type { Decision, DecisionMove, Project, Workspace } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
@@ -113,7 +114,8 @@ const Loaded: React.FC<{
   const role = workspace.membership?.role;
   const rights = decisionRights(role, decision.status);
   const status = decisionLabel(decision.status);
-  const author = membersById.get(decision.createdByUserId)?.user.displayName;
+  const name = membersById.get(decision.createdByUserId)?.user.displayName;
+  const author = name && signature({ ...decision, by: name });
   const project = projects.find(({ id }) => id === decision.projectId);
 
   const make = async (chosen: DecisionMove): Promise<void> => {

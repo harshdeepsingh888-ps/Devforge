@@ -48,6 +48,8 @@ date. Smaller changes are in the
 
 ### Added
 
+- **A decision says when an assistant proposed it**, and which one.
+  ([#109](https://github.com/harshdeepsingh888-ps/Devforge/pull/109))
 - **Changes to items, comments and notes say whose assistant made them and which one**,
   such as "Ada through Claude Code", when it signed in through the browser.
   ([#108](https://github.com/harshdeepsingh888-ps/Devforge/pull/108))

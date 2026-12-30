@@ -25,6 +25,10 @@ export interface ArchitectureDecision {
   decision: string;
   consequences: string;
   createdByUserId: string;
+  /** Proposed by an assistant in that person's name. */
+  byAssistant: boolean;
+  /** What that assistant calls itself, when it said so. */
+  assistantName: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,7 +36,15 @@ export interface ArchitectureDecision {
 /** Enough for a list; the text comes with the decision itself. */
 export type DecisionSummary = Pick<
   ArchitectureDecision,
-  "id" | "projectId" | "title" | "status" | "createdByUserId" | "createdAt" | "updatedAt"
+  | "id"
+  | "projectId"
+  | "title"
+  | "status"
+  | "createdByUserId"
+  | "byAssistant"
+  | "assistantName"
+  | "createdAt"
+  | "updatedAt"
 >;
 
 /** A decision with the work it explains. */
@@ -51,6 +63,8 @@ export interface CreateAdrInput {
   context: string;
   decision: string;
   consequences: string;
+  byAssistant?: boolean;
+  assistantName?: string | null;
 }
 
 export interface UpdateAdrInput {

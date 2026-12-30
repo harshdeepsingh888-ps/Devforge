@@ -300,7 +300,16 @@ test("Connections — everyone reads whose assistant did it, and which one", asy
   const status = await use("get_project_status", { project: "Shop" });
   assert.match(status, /written by Ada through Claude Code on \S+:\nNext: the refund/);
   assert.match(await use("search", { text: "coupon" }), /Ada through Claude Code/);
+  await use("propose_decision", { title: "Keep it", context: "a", decision: "b", consequences: "c" });
   await client.close();
+
+  const decisions = async (path = "") =>
+    (await call(ada.accessToken, "GET", `/api/workspaces/${ada.workspaceId}/adrs${path}`))
+      .json().data;
+  const [listed] = await decisions();
+  for (const decision of [listed, await decisions(`/${listed.id}`)]) {
+    assert.deepEqual([decision.byAssistant, decision.assistantName], [true, "Claude Code"]);
+  }
 
   const read = async (part: string) =>
     (await call(ada.accessToken, "GET", `/api/workspaces/${ada.workspaceId}/work-items/${id}/${part}`))

@@ -8,6 +8,8 @@ import Fastify, {
   type FastifyServerOptions,
 } from "fastify";
 
+import { accessKeyRoutes } from "./modules/access-keys/access-key.routes.js";
+import type { AccessKeyService } from "./modules/access-keys/access-key.service.js";
 import { accountRoutes } from "./modules/account/account.routes.js";
 import type { AccountService } from "./modules/account/account.service.js";
 import {
@@ -165,6 +167,8 @@ export interface BuildAppOptions {
     AuthenticationServiceContract;
   /** People's own account settings. Left out, the routes do not exist. */
   accountService?: AccountService | undefined;
+  /** Keys for tools such as Claude. Left out, the routes do not exist. */
+  accessKeyService?: AccessKeyService | undefined;
   /**
    * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
    * not exist and answers 404. See server.ts, where DEMO_ENABLED decides.
@@ -629,6 +633,13 @@ export function buildApp(
         await application.register(accountRoutes, {
           prefix: "/api/account",
           accountService: options.accountService,
+        });
+      }
+
+      if (options.accessKeyService) {
+        await application.register(accessKeyRoutes, {
+          prefix: "/api/account/keys",
+          accessKeyService: options.accessKeyService,
         });
       }
 

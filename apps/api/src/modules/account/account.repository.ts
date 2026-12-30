@@ -9,13 +9,20 @@ export interface PasswordChange {
   sessionId: string;
 }
 
+/** What stopped working because of a new password. */
+export interface EndedAccess {
+  endedSessions: number;
+  deletedKeys: number;
+}
+
 export interface AccountRepository {
   findById(userId: string): Promise<AuthUser | null>;
   rename(userId: string, displayName: string): Promise<AuthUser | null>;
   /**
-   * Stores the new password and ends the other sessions, both or neither.
+   * Stores the new password, ends the other sessions and deletes the person's
+   * access keys: all of it or nothing.
    * Returns how many it ended, or null when nothing was changed: the asking
    * session is over, or the password was changed by someone else meanwhile.
    */
-  changePassword(change: PasswordChange): Promise<number | null>;
+  changePassword(change: PasswordChange): Promise<EndedAccess | null>;
 }

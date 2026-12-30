@@ -108,6 +108,9 @@ decides.
 - **Signing out** revokes the session, so its refresh token stops working.
 - **Changing the password** needs the current one, and revokes every other session in
   the same transaction. Each account gets five tries in 15 minutes.
+- **Access keys** are for tools, not people. A key acts for one person in one
+  workspace, and the API above refuses it. Only a hash is stored. A key ends when it
+  is deleted, when its owner leaves the workspace, or when they change their password.
 
 When a request gets a `401`, the web app refreshes once and repeats the request. All
 tabs share one sign-in, so a browser lock lets one tab refresh while the others wait

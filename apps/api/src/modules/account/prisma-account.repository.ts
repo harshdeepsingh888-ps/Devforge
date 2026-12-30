@@ -2,7 +2,7 @@ import type { PrismaClient } from "../../generated/prisma/client.js";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import type { AuthUser } from "../auth/auth.types.js";
 import { toAuthUser } from "../auth/mappers/user.mapper.js";
-import type { AccountRepository, PasswordChange } from "./account.repository.js";
+import type { AccountRepository, EndedAccess, PasswordChange } from "./account.repository.js";
 
 export class PrismaAccountRepository implements AccountRepository {
   constructor(private readonly database: PrismaClient = prisma) {}
@@ -20,7 +20,7 @@ export class PrismaAccountRepository implements AccountRepository {
     return count === 0 ? null : this.findById(userId);
   }
 
-  async changePassword(change: PasswordChange): Promise<number | null> {
+  async changePassword(change: PasswordChange): Promise<EndedAccess | null> {
     const { userId, sessionId, currentPasswordHash, newPasswordHash } = change;
 
     return this.database.$transaction(async (transaction) => {
@@ -46,7 +46,8 @@ export class PrismaAccountRepository implements AccountRepository {
         where: { userId, status: "ACTIVE", id: { not: sessionId } },
         data: { status: "REVOKED" },
       });
-      return ended.count;
+      const keys = await transaction.accessKey.deleteMany({ where: { userId } });
+      return { endedSessions: ended.count, deletedKeys: keys.count };
     });
   }
 }

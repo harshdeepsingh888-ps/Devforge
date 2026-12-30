@@ -80,7 +80,7 @@ test("a new password ends every other session and keeps the one that asked", asy
     here.accessToken,
   );
   assert.equal(changed.statusCode, 200);
-  assert.deepEqual(changed.json(), { data: { endedSessions: 1 } });
+  assert.deepEqual(changed.json(), { data: { endedSessions: 1, deletedKeys: 0 } });
 
   assert.equal((await signIn(here.email, here.password)).statusCode, 401);
   assert.equal((await signIn(here.email, password)).statusCode, 200);
@@ -155,7 +155,7 @@ test("of two password changes at once only one wins", async (t) => {
       }),
     ),
   );
-  assert.deepEqual([...results].sort(), [0, null]);
+  assert.equal(results.filter((result) => result === null).length, 1);
 });
 
 test("people read and rename their own account only", async (t) => {

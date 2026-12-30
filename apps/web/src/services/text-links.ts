@@ -7,8 +7,11 @@ export type TextPiece =
   /** Looks like an item's key. Whether there is such an item only the server knows. */
   | { kind: "key"; text: string };
 
-/** Only a web address: "javascript:" and the like are never a link. */
-const URL_OR_KEY = /(https?:\/\/[^\s<>"“”]+)|(?<![\p{L}\p{N}_/-])([A-Z][A-Z0-9]{1,9}-[1-9]\d{0,8})(?![\p{L}\p{N}_-])/gu;
+/**
+ * Only a web address: "javascript:" and the like are never a link. The sign before a key
+ * is a part of the match, because older Safari cannot read a pattern that looks behind.
+ */
+const URL_OR_KEY = /(https?:\/\/[^\s<>"“”]+)|(^|[^\p{L}\p{N}_/-])([A-Z][A-Z0-9]{1,9}-[1-9]\d{0,8})(?![\p{L}\p{N}_-])/gu;
 
 /** A sentence's own full stop or bracket is not a part of the address. */
 function withoutSentenceEnd(url: string): string {
@@ -43,10 +46,11 @@ export function splitText(text: string): TextPiece[] {
     const href = url && hrefOf(url);
     if (url && !href) continue;
 
-    pushText(match.index);
+    const start = match.index + (match[2]?.length ?? 0);
+    pushText(start);
     if (url && href) pieces.push({ kind: "url", text: url, href });
-    else pieces.push({ kind: "key", text: match[2]! });
-    done = match.index + pieces.at(-1)!.text.length;
+    else pieces.push({ kind: "key", text: match[3]! });
+    done = start + pieces.at(-1)!.text.length;
   }
   pushText(text.length);
   return pieces;

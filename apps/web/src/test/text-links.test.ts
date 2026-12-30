@@ -36,6 +36,7 @@ test("text links: nothing but a web address becomes one", () => {
 test("text links: keys of items, but not parts of words, paths or addresses", () => {
   assert.equal(shown("Blocked by SHO-12, see CR2-3."), "Blocked by [SHO-12], see [CR2-3].");
   assert.equal(shown("(SHO-1)"), "([SHO-1])");
+  assert.equal(shown("SHO-1,SHO-2 SHO-3\nSHO-4😀SHO-5"), "[SHO-1],[SHO-2] [SHO-3]\n[SHO-4]😀[SHO-5]");
   for (const text of ["sho-12", "XSHO-12-3", "a/SHO-1", "SHO-0", "SHO-", "ÄSHO-1", "SHO-1a"]) {
     assert.equal(shown(text), text);
   }

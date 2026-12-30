@@ -106,16 +106,18 @@ export const Board: React.FC<BoardProps> = ({
               </span>
             </h2>
             {state.id === beforeReview?.id && (
-              <Menu
-                label={`More about ${state.name}`}
-                align="end"
-                trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
-                className={`${BUTTON_ICON} absolute right-1 top-0.5`}
-              >
-                <MenuItem icon={Plus} onSelect={() => onAddReview?.()}>
-                  Add an In Review column…
-                </MenuItem>
-              </Menu>
+              <div className="absolute right-1 top-0 flex h-11 items-center">
+                <Menu
+                  label={`More about ${state.name}`}
+                  align="end"
+                  trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
+                  className={BUTTON_ICON}
+                >
+                  <MenuItem icon={Plus} onSelect={() => onAddReview?.()}>
+                    Add an In Review column…
+                  </MenuItem>
+                </Menu>
+              </div>
             )}
 
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">

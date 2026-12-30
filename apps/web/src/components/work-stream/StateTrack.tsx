@@ -21,12 +21,18 @@ export const StateTrack: React.FC<{
   targets: readonly WorkflowState[];
   onMove: (target: WorkflowState) => void;
 }> = ({ states, currentId, targets, onMove }) => {
+  // Four beside each other need every pixel of the panel, and two rows of two on a phone.
+  const isTight = states.length === 4;
   const currentIndex = states.findIndex(({ id }) => id === currentId);
 
   return (
     <ol
       aria-label="Status"
-      className="grid gap-1 [grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]"
+      className={`grid gap-1 ${
+        isTight
+          ? "grid-cols-2 sm:grid-cols-4"
+          : "[grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]"
+      }`}
     >
       {states.map((state, index) => {
         const isCurrent = state.id === currentId;
@@ -38,7 +44,9 @@ export const StateTrack: React.FC<{
             <span className="truncate">{state.name}</span>
           </>
         );
-        const shape = `flex h-11 w-full items-center gap-1.5 rounded-b-md border-t-2 px-1.5 text-left text-[13px] sm:gap-2 sm:px-2 sm:text-sm md:h-10 ${edge}`;
+        const shape = `flex h-11 w-full items-center gap-1.5 rounded-b-md border-t-2 px-1.5 text-left text-[13px] md:h-10 ${
+          isTight ? "" : "sm:gap-2 sm:px-2 sm:text-sm"
+        } ${edge}`;
 
         return (
           <li key={state.id}>

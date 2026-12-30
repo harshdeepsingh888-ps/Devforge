@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  describeChangeOf,
   UNKNOWN_PERSON,
   describeHistoryAction,
   formatWhen,
@@ -286,5 +287,23 @@ test("activity: edits that say what changed are never folded together", () => {
       (entry) => entry.kind === "change" && entry.change.id,
     ),
     ["new2", "new1", "old2"],
+  );
+});
+
+test("activity: in a list about many items, an entry is a whole sentence", () => {
+  const entry = { action: "TRANSITIONED", actorUserId: "a", actor: { id: "a", displayName: "Ada" } };
+  assert.equal(
+    describeChangeOf({ ...entry, fromState: "Backlog", toState: "Done" }),
+    "Ada moved it from Backlog to Done",
+  );
+  const byTool = { metadataJson: JSON.stringify({ via: "assistant" }) };
+  assert.equal(
+    describeChangeOf({ ...entry, ...byTool, action: "CREATED" }, 12),
+    "Ada created 12 items through an assistant",
+  );
+  const byCommit = { metadataJson: JSON.stringify({ via: "commit", commit: { sha: "1a2b3c4d5e", by: "Lee" } }) };
+  assert.equal(
+    describeChangeOf({ ...entry, ...byCommit, fromState: null, toState: "Done" }),
+    "Commit 1a2b3c4 by Lee moved it to Done",
   );
 });

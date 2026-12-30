@@ -440,6 +440,14 @@ test("the assistant is told what nobody left a trace on", async (t) => {
   await call("add_comment", { item: `${project}-1`, text: "Next: fix Safari" });
   await call("move_item", { item: `${project}-2`, state: "In Progress" });
 
+  const today = new Date().toISOString().slice(0, 10);
+  const { text: since } = await call("get_project_status", { project, changes_since: today });
+  assert.match(since, new RegExp(`What happened since ${today}, newest first:\\n- ${project}-2 "Only moved", moved from Backlog to In Progress by Ada Lovelace through an assistant on ${today}`));
+  assert.match(since, new RegExp(`- ${project}-1, ${project}-2, created by Ada Lovelace through an assistant`));
+  const { text: later } = await call("get_project_status", { project, changes_since: "2999-01-01" });
+  assert.match(later, /What happened since 2999-01-01, newest first:\nNothing\.\n/);
+  assert.equal((await call("get_project_status", { project, changes_since: "yesterday" })).isError, true);
+
   const { text } = await call("get_project_status", { project });
   const [noted, silent] = [text.indexOf('"Left with a note"'), text.indexOf('"Only moved"')];
   assert.ok(noted < silent, text);

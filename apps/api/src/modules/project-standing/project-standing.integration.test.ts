@@ -11,7 +11,7 @@ import { PrismaWorkItemHistoryRepository } from "../work-management/repositories
 import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
 import { InMemoryProjectActivityRepository } from "./in-memory-project-activity.repository.js";
 import { PrismaProjectActivityRepository } from "./prisma-project-activity.repository.js";
-import type { ProjectStanding } from "./project-standing.service.js";
+import type { ProjectStanding, RecentEntry } from "./project-standing.service.js";
 
 /** A project somebody left half done. */
 async function setup(t: TestContext) {
@@ -115,8 +115,22 @@ test("a project says where it stopped, what comes next and what was decided", as
   );
   assert.deepEqual(
     found.recent.map(({ kind, items }) => [kind, items.length]),
-    [["finished", 1], ["note", 1], ["note", 1], ["commit", 2], ["commit", 1]],
+    [
+      ["decision", 0], ["decision", 0],
+      ["change", 1], ["change", 1], ["change", 1],
+      ["note", 1], ["note", 1],
+      ["change", 1],
+      // Created in one go, in the order they were created.
+      ["change", 6],
+      ["commit", 2], ["commit", 1],
+    ],
   );
+  const [, , started, finished] = found.recent.map((entry) => (entry.kind === "change" ? entry : null));
+  assert.equal(started!.items[0]!.key, silent.key);
+  assert.deepEqual([finished!.change.fromState, finished!.change.toState], ["In Progress", "Done"]);
+  assert.equal(finished!.change.actor!.displayName, "Ada");
+  const created = found.recent.find(({ items }) => items.length === 6)!;
+  assert.deepEqual(created.items.map(({ key }) => key), [first, epic, silent, stopped, done, urgent].map(({ key }) => key));
   assert.doesNotMatch(JSON.stringify(found), /lee-private|@example/);
 });
 
@@ -178,7 +192,6 @@ test("the database and the in-memory version find the same", async (t) => {
     const tidy = <T extends { workItemIds: string[] }>(one: T) => ({ ...one, workItemIds: [...one.workItemIds].sort() });
     return {
       ...found,
-      recentCommits: found.recentCommits.map(tidy),
       lastNotes: [...found.lastNotes].sort(byItem),
       lastCommits: found.lastCommits.map((one) => ({ ...one, commit: tidy(one.commit) })).sort(byItem),
       lastChanges: found.lastChanges.map((change) => JSON.stringify(Object.entries(change).sort())).sort(),
@@ -186,9 +199,53 @@ test("the database and the in-memory version find the same", async (t) => {
   };
   const found = await read(real);
   assert.deepEqual(found, await read(simple));
-  assert.equal(found.recentNotes.length, 10);
   assert.equal(found.lastNotes.length, 2);
   assert.equal(found.lastCommits.length, 2);
+
+  const since = new Date("2026-01-15T00:00:00Z");
+  for (const window of [{ limit: 5 }, { limit: 50, since }]) {
+    const readTimeline = async (source: typeof real | typeof simple) => {
+      const { commits, ...rest } = await source.readTimeline(workspaceId, projectId, window);
+      return { ...rest, commits: commits.map((one) => ({ ...one, workItemIds: [...one.workItemIds].sort() })) };
+    };
+    const timeline = await readTimeline(real);
+    assert.deepEqual(timeline, await readTimeline(simple));
+    assert.equal(timeline.commits.length, window.since ? 8 : 5);
+    assert.ok(timeline.changes.every(({ action }) => action !== "COMMENTED"));
+  }
+});
+
+test("what happened can be read further back, and says when there is more", async (t) => {
+  const { add, note, save, item, send, workspaceId, projectId, standing } = await setup(t);
+  for (let i = 1; i <= 16; i += 1) await add({ title: `Planned ${i}` });
+  // One entry, so a long plan does not push everything else out.
+  assert.deepEqual((await standing()).recent.map(({ items }) => items.length), [17]);
+  assert.equal((await standing()).hasMoreRecent, false);
+  await save({ description: "A secret plan" });
+  await save({ description: "Another plan", priority: "HIGH" });
+  for (let i = 1; i <= 20; i += 1) await note(item, `Note ${i}`);
+
+  const short = await standing();
+  assert.equal(short.recent.length, 15);
+  assert.equal(short.hasMoreRecent, true);
+
+  const read = (query: string, project = projectId) =>
+    send("GET", `/${workspaceId}/projects/${project}/changes${query}`);
+  const { entries, hasMore } = (await read("")).body.data as { entries: RecentEntry[]; hasMore: boolean };
+  assert.equal(hasMore, false);
+  assert.deepEqual(entries.slice(0, 15), short.recent);
+  assert.deepEqual(entries.slice(20).map(({ kind }) => kind), ["change", "change", "change"]);
+  const edit = entries[20]!;
+  assert.ok(edit.kind === "change");
+  assert.match(edit.change.metadataJson!, /"priority","from":"MEDIUM","to":"HIGH"/);
+  // What a description said before is read on the item, not here.
+  assert.doesNotMatch(JSON.stringify(entries), /secret plan/);
+
+  assert.equal((await read("?limit=20")).body.data.hasMore, true);
+  for (const bad of ["?limit=0", "?limit=201", "?limit=x"]) assert.equal((await read(bad)).status, 400, bad);
+  assert.equal((await read("", "nope")).status, 404);
+  const theirs = await setup(t);
+  assert.equal((await read("", theirs.projectId)).status, 404);
 });
 
 test("a note says where the project was left, and later work marks it as outdated", async (t) => {

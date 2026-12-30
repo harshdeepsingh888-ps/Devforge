@@ -36,6 +36,30 @@ export function historyDetails(
   });
 }
 
+export interface HistoryDetails {
+  changes: FieldChange[];
+  isByAssistant: boolean;
+  commit: { sha: string; by: string } | null;
+}
+
+/** What historyDetails wrote. Older entries say nothing. */
+export function readHistoryDetails(metadataJson: string | null): HistoryDetails {
+  try {
+    const details = JSON.parse(metadataJson ?? "null") as {
+      changes?: FieldChange[];
+      via?: string;
+      commit?: { sha: string; by: string };
+    } | null;
+    return {
+      changes: Array.isArray(details?.changes) ? details.changes : [],
+      isByAssistant: details?.via === "assistant",
+      commit: details?.via === "commit" ? (details.commit ?? null) : null,
+    };
+  } catch {
+    return { changes: [], isByAssistant: false, commit: null };
+  }
+}
+
 /** The fields that really differ, out of those someone sent. */
 export function changedFields(
   existing: WorkItem,

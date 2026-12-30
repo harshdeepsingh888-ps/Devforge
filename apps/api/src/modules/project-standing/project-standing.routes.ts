@@ -3,7 +3,11 @@ import type { FastifyPluginAsync } from "fastify";
 import { createWorkspaceTenantGuard } from "../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
 import { requireWorkspaceRole } from "../workspaces/plugins/workspace-tenant.plugin.js";
-import { PROJECT_NOTE_LIMIT, type ProjectStandingService } from "./project-standing.service.js";
+import {
+  CHANGES_LIMIT,
+  PROJECT_NOTE_LIMIT,
+  type ProjectStandingService,
+} from "./project-standing.service.js";
 
 export interface ProjectStandingRoutesOptions {
   workspaceService: WorkspaceService;
@@ -47,6 +51,38 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
         return reply.code(404).send(NOT_FOUND);
       }
       return { data: standing };
+    },
+  );
+
+  app.get<{
+    Params: { workspaceId: string; projectId: string };
+    Querystring: { limit: number };
+  }>(
+    "/projects/:projectId/changes",
+    {
+      schema: {
+        tags: ["Projects"],
+        summary: "See what happened in a project",
+        description:
+          "Changes to items, comments, commits, notes and decisions in one list, newest first. The newest note on the project is not in it: it is part of where the project stands.",
+        params,
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: {
+            limit: { type: "integer", minimum: 1, maximum: CHANGES_LIMIT, default: 50 },
+          },
+        },
+        response: { 200: standingResponse },
+      },
+    },
+    async (request, reply) => {
+      const { workspaceId, projectId } = request.params;
+      const changes = await projectStandingService.listChanges(workspaceId, projectId, {
+        limit: request.query.limit,
+      });
+      if (!changes) return reply.code(404).send(NOT_FOUND);
+      return { data: changes };
     },
   );
 

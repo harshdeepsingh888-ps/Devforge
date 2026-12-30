@@ -1,10 +1,11 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
-import {
-  RECENT_LIMIT,
-  type ActivityCommit,
-  type ActivityNote,
-  type ProjectActivity,
-  type ProjectActivityRepository,
+import type {
+  ActivityCommit,
+  ActivityNote,
+  ProjectActivity,
+  ProjectActivityRepository,
+  ProjectTimeline,
+  TimelineWindow,
 } from "./project-activity.js";
 
 const NOTE = {
@@ -14,6 +15,38 @@ const NOTE = {
   byAssistant: true,
   createdAt: true,
 } as const;
+
+const commitOf = (inProject: { workspaceId: string; workItem: { workspaceId: string; projectId: string } }) =>
+  ({
+    id: true,
+    externalId: true,
+    message: true,
+    authorName: true,
+    committedAt: true,
+    url: true,
+    workItemLinks: { where: inProject, select: { workItemId: true } },
+  }) as const;
+
+const toNote = (note: Omit<ActivityNote, "createdAt"> & { createdAt: Date }): ActivityNote => ({
+  ...note,
+  createdAt: note.createdAt.toISOString(),
+});
+
+const toCommit = ({
+  externalId,
+  committedAt,
+  workItemLinks,
+  ...commit
+}: Omit<ActivityCommit, "sha" | "committedAt" | "workItemIds"> & {
+  externalId: string;
+  committedAt: Date;
+  workItemLinks: { workItemId: string }[];
+}): ActivityCommit => ({
+  ...commit,
+  sha: externalId,
+  committedAt: committedAt.toISOString(),
+  workItemIds: workItemLinks.map(({ workItemId }) => workItemId),
+});
 
 export class PrismaProjectActivityRepository implements ProjectActivityRepository {
   constructor(private readonly prisma: PrismaClient) {}
@@ -25,29 +58,14 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
   ): Promise<ProjectActivity> {
     const inProject = { workspaceId, workItem: { workspaceId, projectId } };
     const ofItems = { ...inProject, workItemId: { in: [...itemIds] } };
-    const commitFields = {
-      id: true,
-      externalId: true,
-      message: true,
-      authorName: true,
-      committedAt: true,
-      url: true,
-      workItemLinks: { where: inProject, select: { workItemId: true } },
-    } as const;
+    const commitFields = commitOf(inProject);
 
-    const [recentNotes, recentCommits, lastNotes, lastLinks, lastChanges, lastChange] =
+    const [lastCommit, lastNotes, lastLinks, lastChanges, lastChange] =
       await Promise.all([
-        this.prisma.comment.findMany({
-          where: inProject,
-          orderBy: { createdAt: "desc" },
-          take: RECENT_LIMIT,
-          select: NOTE,
-        }),
-        this.prisma.commit.findMany({
+        this.prisma.commit.findFirst({
           where: { workspaceId, workItemLinks: { some: inProject } },
           orderBy: { committedAt: "desc" },
-          take: RECENT_LIMIT,
-          select: commitFields,
+          select: { committedAt: true },
         }),
         this.prisma.comment.findMany({
           where: ofItems,
@@ -74,25 +92,7 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
         }),
       ]);
 
-    const toNote = (note: Omit<ActivityNote, "createdAt"> & { createdAt: Date }): ActivityNote => ({
-      ...note,
-      createdAt: note.createdAt.toISOString(),
-    });
-    const toCommit = ({
-      externalId,
-      committedAt,
-      workItemLinks,
-      ...commit
-    }: (typeof recentCommits)[number]): ActivityCommit => ({
-      ...commit,
-      sha: externalId,
-      committedAt: committedAt.toISOString(),
-      workItemIds: workItemLinks.map(({ workItemId }) => workItemId),
-    });
-
     return {
-      recentNotes: recentNotes.map(toNote),
-      recentCommits: recentCommits.map(toCommit),
       lastNotes: lastNotes.map(toNote),
       lastCommits: lastLinks.map(({ workItemId, commit }) => ({
         workItemId,
@@ -103,6 +103,44 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
         createdAt: change.createdAt.toISOString(),
       })),
       lastChangeAt: lastChange?.createdAt.toISOString() ?? null,
+      lastCommitAt: lastCommit?.committedAt.toISOString() ?? null,
+    };
+  }
+
+  async readTimeline(
+    workspaceId: string,
+    projectId: string,
+    { limit, since }: TimelineWindow,
+  ): Promise<ProjectTimeline> {
+    const inProject = { workspaceId, workItem: { workspaceId, projectId } };
+    const created = {
+      where: { ...inProject, ...(since && { createdAt: { gte: since } }) },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    } as const;
+
+    const [notes, commits, changes] = await Promise.all([
+      this.prisma.comment.findMany({ ...created, select: NOTE }),
+      this.prisma.commit.findMany({
+        where: {
+          workspaceId,
+          workItemLinks: { some: inProject },
+          ...(since && { committedAt: { gte: since } }),
+        },
+        orderBy: { committedAt: "desc" },
+        take: limit,
+        select: commitOf(inProject),
+      }),
+      this.prisma.workItemHistory.findMany({
+        ...created,
+        where: { ...created.where, action: { not: "COMMENTED" } },
+      }),
+    ]);
+
+    return {
+      notes: notes.map(toNote),
+      commits: commits.map(toCommit),
+      changes: changes.map((change) => ({ ...change, createdAt: change.createdAt.toISOString() })),
     };
   }
 }

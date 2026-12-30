@@ -35,6 +35,7 @@ import type {
   WorkItemHistory,
   MyWork,
   NewWorkItemInput,
+  RecentEntry,
   SearchResult,
   Workflow,
   WorkflowDetails,
@@ -580,6 +581,17 @@ export const api = {
   ): Promise<ProjectStanding> {
     return apiFetch<ProjectStanding>(
       `/api/workspaces/${workspaceId}/projects/${projectId}/standing`,
+    );
+  },
+
+  /** What happened, further back than the standing tells. */
+  async getProjectChanges(
+    workspaceId: string,
+    projectId: string,
+    limit: number,
+  ): Promise<{ entries: RecentEntry[]; hasMore: boolean }> {
+    return apiFetch<{ entries: RecentEntry[]; hasMore: boolean }>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/changes?limit=${limit}`,
     );
   },
 

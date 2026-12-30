@@ -3,11 +3,12 @@ import type { GitLinkRepository } from "../git/repositories/git-link.repository.
 import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
 import type { WorkItemHistoryRepository } from "../work-management/repositories/work-item-history.repository.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
-import {
-  RECENT_LIMIT,
-  type ActivityCommit,
-  type ProjectActivity,
-  type ProjectActivityRepository,
+import type {
+  ActivityCommit,
+  ProjectActivity,
+  ProjectActivityRepository,
+  ProjectTimeline,
+  TimelineWindow,
 } from "./project-activity.js";
 
 export interface ProjectActivitySources {
@@ -27,11 +28,8 @@ const firstOfEach = <T>(entries: readonly T[], keyOf: (entry: T) => string): T[]
 export class InMemoryProjectActivityRepository implements ProjectActivityRepository {
   constructor(private readonly sources: ProjectActivitySources) {}
 
-  async read(
-    workspaceId: string,
-    projectId: string,
-    itemIds: readonly string[],
-  ): Promise<ProjectActivity> {
+  /** Everything of the project, newest first. */
+  private async readAll(workspaceId: string, projectId: string): Promise<ProjectTimeline> {
     const { workItems, comments, history, commits, gitLinks } = this.sources;
     const items = await workItems.findByWorkspace(workspaceId, projectId);
     const ofAll = async <T>(read: (itemId: string) => Promise<T[]>): Promise<T[]> =>
@@ -47,7 +45,6 @@ export class InMemoryProjectActivityRepository implements ProjectActivityReposit
       }))
       .sort((a, b) => newestFirst(a.createdAt, b.createdAt));
     const changes = (await ofAll((id) => history.findByWorkItem(workspaceId, id)))
-      .map(({ workItemId, action, createdAt }) => ({ workItemId, action, createdAt }))
       .sort((a, b) => newestFirst(a.createdAt, b.createdAt));
 
     const links = await ofAll((id) => gitLinks.getCommitsForWorkItem(id, workspaceId));
@@ -68,24 +65,47 @@ export class InMemoryProjectActivityRepository implements ProjectActivityReposit
       });
     }
     linked.sort((a, b) => newestFirst(a.committedAt, b.committedAt));
+    return { notes, commits: linked, changes };
+  }
 
+  async readTimeline(
+    workspaceId: string,
+    projectId: string,
+    { limit, since }: TimelineWindow,
+  ): Promise<ProjectTimeline> {
+    const { notes, commits, changes } = await this.readAll(workspaceId, projectId);
+    const isInside = (at: string): boolean => !since || Date.parse(at) >= since.getTime();
+    return {
+      notes: notes.filter(({ createdAt }) => isInside(createdAt)).slice(0, limit),
+      commits: commits.filter(({ committedAt }) => isInside(committedAt)).slice(0, limit),
+      changes: changes
+        .filter(({ action, createdAt }) => action !== "COMMENTED" && isInside(createdAt))
+        .slice(0, limit),
+    };
+  }
+
+  async read(
+    workspaceId: string,
+    projectId: string,
+    itemIds: readonly string[],
+  ): Promise<ProjectActivity> {
+    const { notes, commits, changes } = await this.readAll(workspaceId, projectId);
     const asked = new Set(itemIds);
     return {
-      recentNotes: notes.slice(0, RECENT_LIMIT),
-      recentCommits: linked.slice(0, RECENT_LIMIT),
       lastNotes: firstOfEach(
         notes.filter(({ workItemId }) => asked.has(workItemId)),
         ({ workItemId }) => workItemId,
       ),
       lastCommits: itemIds.flatMap((workItemId) => {
-        const commit = linked.find(({ workItemIds }) => workItemIds.includes(workItemId));
+        const commit = commits.find(({ workItemIds }) => workItemIds.includes(workItemId));
         return commit ? [{ workItemId, commit }] : [];
       }),
       lastChanges: firstOfEach(
         changes.filter(({ workItemId }) => asked.has(workItemId)),
         ({ workItemId, action }) => `${workItemId} ${action}`,
-      ),
+      ).map(({ workItemId, action, createdAt }) => ({ workItemId, action, createdAt })),
       lastChangeAt: changes[0]?.createdAt ?? null,
+      lastCommitAt: commits[0]?.committedAt ?? null,
     };
   }
 }

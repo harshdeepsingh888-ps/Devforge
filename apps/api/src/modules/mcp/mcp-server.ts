@@ -111,10 +111,18 @@ export function createMcpServer(
       title: "See where a project stands",
       description:
         "Where the work stopped: what is in progress with its last note and commit, what comes next, the ideas, what happened last, how far each epic is, and the decisions, rejected ones too. Use it to pick up work where it was left.",
-      inputSchema: z.strictObject({ project }),
+      inputSchema: z.strictObject({
+        project,
+        changes_since: z.iso
+          .date()
+          .optional()
+          .describe(
+            "Such as 2026-12-01: lists everything that changed since that day, not only the last things.",
+          ),
+      }),
       annotations: READS,
     },
-    (input) => answer(() => assistant.describeProject(input.project)),
+    (input) => answer(() => assistant.describeProject(input.project, input.changes_since)),
   );
 
   server.registerTool(

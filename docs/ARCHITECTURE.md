@@ -117,6 +117,16 @@ tabs share one sign-in, so a browser lock lets one tab refresh while the others 
 and use its new tokens. Only a refused refresh token returns people to the sign-in
 page. If the server cannot be reached, they stay signed in and see the error.
 
+## Two people on one text
+
+Changes to different fields of an item never get in each other's way: only the changed
+field is written. For a title or a description, the client says which text it started from.
+A description is long, so a short hash (`descriptionVersion`) stands for it.
+
+If that text changed since, the API answers `409` with the item as it is now and saves
+nothing. The check is part of the database update itself, so of two saves at the same
+moment exactly one goes through. The web app then keeps both texts on screen and asks.
+
 ## Assistants such as Claude
 
 `/mcp` speaks the Model Context Protocol, so an assistant can read and update the work.

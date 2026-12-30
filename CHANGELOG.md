@@ -7,6 +7,14 @@ date. Smaller changes are in the
 
 ## 30 December 2026
 
+### Fixed
+
+- **Nobody's text is overwritten unseen.** When two people edit the same title or
+  description, the later save no longer wipes the earlier one. You see the newer text, yours
+  stays in the field, and you choose. Text you leave unsaved is still there when you come
+  back. Claude has to read a description before it can replace it.
+  ([#84](https://github.com/harshdeepsingh888-ps/Devforge/pull/84))
+
 ### Added
 
 - **Missed commits come back.** GitHub does not send a push again when the free server was

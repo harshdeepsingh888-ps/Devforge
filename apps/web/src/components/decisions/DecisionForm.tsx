@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useState } from "react";
 
 import { ApiError } from "../../services/api-client";
+import { loadDraft, storeDraft } from "../../services/draft-storage";
 import {
   isComplete,
   readDraft,
@@ -16,23 +17,6 @@ export const QUESTIONS = [
   { key: "decision", title: "What we choose", hint: "One clear sentence first, then the details." },
   { key: "consequences", title: "What follows from it", hint: "What gets easier, and what it costs." },
 ] as const;
-
-const load = (key: string): string | null => {
-  try {
-    return sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-
-const store = (key: string, value: string | null): void => {
-  try {
-    if (value === null) sessionStorage.removeItem(key);
-    else sessionStorage.setItem(key, value);
-  } catch {
-    // Without storage the draft lives only as long as the page.
-  }
-};
 
 interface DecisionFormProps {
   /** Where an unfinished text is kept, so leaving the page does not lose it. */
@@ -55,7 +39,7 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
   onCancel,
 }) => {
   const id = useId();
-  const [draft] = useState(() => readDraft(load(draftKey)));
+  const [draft] = useState(() => readDraft(loadDraft(draftKey)));
   const [text, setText] = useState(
     draft ?? {
       title: initial?.title ?? "",
@@ -80,7 +64,7 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
   };
 
   useEffect(() => {
-    if (isTouched) store(draftKey, JSON.stringify(text));
+    if (isTouched) storeDraft(draftKey, JSON.stringify(text));
   }, [draftKey, isTouched, text]);
 
   const handleSubmit = async (event: React.FormEvent): Promise<void> => {
@@ -92,10 +76,10 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
     setError(null);
     try {
       await onSubmit({ title, context, decision, consequences }, projectId || null);
-      store(draftKey, null);
+      storeDraft(draftKey, null);
     } catch (err) {
       // Decided meanwhile: there is nothing left to edit.
-      if (err instanceof ApiError && err.statusCode === 409) store(draftKey, null);
+      if (err instanceof ApiError && err.statusCode === 409) storeDraft(draftKey, null);
       setError(err instanceof Error ? err.message : "The decision could not be saved.");
       setIsSaving(false);
     }
@@ -187,7 +171,7 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
         <button
           type="button"
           onClick={() => {
-            store(draftKey, null);
+            storeDraft(draftKey, null);
             onCancel();
           }}
           disabled={isSaving}

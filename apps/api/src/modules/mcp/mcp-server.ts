@@ -187,11 +187,16 @@ export function createMcpServer(
     {
       title: "Change a work item",
       description:
-        "Changes only the fields you give. The description is replaced as a whole. null clears a field. To change the state, use move_item.",
+        "Changes only the fields you give. The description is replaced as a whole: read it with get_item first and keep what others wrote. null clears a field. To change the state, use move_item.",
       inputSchema: z.strictObject({
         item: itemKey,
         title: title.optional(),
         description: description.nullable().optional(),
+        description_version: z
+          .string()
+          .max(64)
+          .optional()
+          .describe("From get_item. Needed to replace a description that is not empty"),
         priority: priority.optional(),
         story_points: points.nullable().optional(),
         assignee: person.nullable().optional(),

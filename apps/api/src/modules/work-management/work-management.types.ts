@@ -95,6 +95,8 @@ export interface BaseWorkItem {
   type: WorkItemType;
   title: string;
   description: string | null;
+  /** Changes whenever the description does; see versionOfDescription. */
+  descriptionVersion: string;
   parentId: string | null;
   workflowId: string;
   workflowStateId: string;

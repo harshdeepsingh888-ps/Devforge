@@ -153,6 +153,10 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     }
   };
 
+  const handleTextNotSaved = useCallback((item: WorkItem, reason: string): void => {
+    setMoveError(`Your text for "${item.title}" was not saved. ${reason} Open the item to find it.`);
+  }, []);
+
   const handleCreated = async (created: WorkItem): Promise<void> => {
     setItems((current) => [created, ...current]);
     setCreating(null);
@@ -323,6 +327,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onToggleWide={() => setIsItemWide((current) => !current)}
           onClose={onCloseItem}
           onItemUpdated={replaceItem}
+          onTextNotSaved={handleTextNotSaved}
           onMove={moveItem}
           onDeleteRequest={setItemToDelete}
           onSelectItem={(target) => onSelectItem(target.id)}

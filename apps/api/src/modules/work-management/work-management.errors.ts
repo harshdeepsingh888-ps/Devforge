@@ -1,3 +1,5 @@
+import type { WorkItem } from "./work-management.types.js";
+
 export class WorkItemTitleRequiredError extends Error {
   readonly code = "WORK_ITEM_TITLE_REQUIRED";
 
@@ -31,6 +33,20 @@ export class WorkItemHierarchyCycleError extends Error {
   constructor() {
     super("Hierarchy cycle detected. A work item cannot be its own ancestor.");
     this.name = "WorkItemHierarchyCycleError";
+  }
+}
+
+/** Saving would have replaced a text its writer never saw. */
+export class WorkItemTextChangedError extends Error {
+  readonly code = "TEXT_CHANGED";
+
+  constructor(
+    field: "title" | "description",
+    /** The item as it is now, so that the writer can decide. */
+    readonly current: WorkItem,
+  ) {
+    super(`Someone changed the ${field} in the meantime. Nothing was saved.`);
+    this.name = "WorkItemTextChangedError";
   }
 }
 

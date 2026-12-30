@@ -1,17 +1,21 @@
 export class ApiError extends Error {
   public statusCode: number;
   public errorType?: string;
+  /** What the server sent along to act on, such as the newer item. */
+  public data?: unknown;
 
   constructor(
     message: string,
     statusCode: number,
     errorType?: string,
+    data?: unknown,
   ) {
     super(message);
 
     this.name = "ApiError";
     this.statusCode = statusCode;
     this.errorType = errorType;
+    this.data = data;
   }
 }
 
@@ -344,6 +348,7 @@ export async function apiFetch<T>(
     let errorData: {
       message?: string;
       error?: string;
+      data?: unknown;
     } = {};
 
     try {
@@ -361,6 +366,7 @@ export async function apiFetch<T>(
       message,
       response.status,
       errorData.error,
+      errorData.data,
     );
   }
 

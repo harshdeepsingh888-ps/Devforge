@@ -4,6 +4,7 @@ import type {
   CreateWorkItemInput,
   WorkItem,
 } from "../../work-management.types.js";
+import { versionOfDescription } from "../../description-version.js";
 import type { WorkItemRepository } from "../work-item.repository.js";
 
 export class InMemoryWorkItemRepository implements WorkItemRepository {
@@ -21,6 +22,7 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       type: input.type,
       title: input.title.trim(),
       description: input.description ?? null,
+      descriptionVersion: versionOfDescription(input.description ?? null),
       parentId: input.parentId ?? null,
       workflowId: input.workflowId,
       workflowStateId: input.workflowStateId ?? "",
@@ -121,15 +123,26 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
+    onlyIf: Partial<Pick<WorkItem, "title" | "description">> = {},
   ): Promise<WorkItem | null> {
     const existing = await this.findById(workspaceId, workItemId);
-    if (!existing) {
+    if (
+      !existing ||
+      (onlyIf.title !== undefined && onlyIf.title !== existing.title) ||
+      (onlyIf.description !== undefined &&
+        onlyIf.description !== existing.description)
+    ) {
       return null;
     }
 
     const updated = {
       ...existing,
       ...updates,
+      descriptionVersion: versionOfDescription(
+        updates.description === undefined
+          ? existing.description
+          : updates.description,
+      ),
       number: existing.number,
       key: existing.key,
       updatedAt: new Date().toISOString(),

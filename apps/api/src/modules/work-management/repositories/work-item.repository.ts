@@ -26,10 +26,15 @@ export interface WorkItemRepository {
     workItemId: string,
   ): Promise<WorkItem[]>;
 
+  /**
+   * Null when there is no such item, or when `onlyIf` no longer holds. The check
+   * and the change are one step, so of two saves at once only one goes through.
+   */
   update(
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
+    onlyIf?: Partial<Pick<WorkItem, "title" | "description">>,
   ): Promise<WorkItem | null>;
 
   delete(

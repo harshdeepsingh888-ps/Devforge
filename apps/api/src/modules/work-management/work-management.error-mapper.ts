@@ -5,6 +5,7 @@ import {
   WorkItemHierarchyInvalidError,
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
+  WorkItemTextChangedError,
   WorkItemTenantMismatchError,
   InvalidStateTransitionError,
   WorkflowNotFoundError,
@@ -46,6 +47,14 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     return reply.code(403).send({
       error: "FORBIDDEN",
       message: error.message,
+    });
+  }
+
+  if (error instanceof WorkItemTextChangedError) {
+    return reply.code(409).send({
+      error: error.code,
+      message: error.message,
+      data: error.current,
     });
   }
 

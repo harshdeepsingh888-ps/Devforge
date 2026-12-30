@@ -102,6 +102,8 @@ export interface WorkItem {
   projectId?: string;
   title: string;
   description?: string | null;
+  /** Stands for exactly this description; absent from an older API. */
+  descriptionVersion?: string;
   type?: WorkItemType;
   status?: string;
   priority?: WorkItemPriority;
@@ -285,6 +287,8 @@ export interface UpdateWorkItemInput {
   assigneeUserId?: string | null;
   teamId?: string | null;
   parentId?: string | null;
+  /** The texts the writer had in front of them. A newer one refuses the save. */
+  seen?: { title?: string; descriptionVersion?: string };
 }
 
 export type WorkspaceRole = "OWNER" | "ADMIN" | "DEVELOPER" | "VIEWER";

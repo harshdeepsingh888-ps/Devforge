@@ -41,6 +41,14 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   const [points, setPoints] = useState(item.storyPoints?.toString() ?? "");
   const [isNamingTeam, setIsNamingTeam] = useState(false);
 
+  // Someone else can change them too. Leaving the field must not put the old
+  // number back.
+  const [shownPoints, setShownPoints] = useState(item.storyPoints);
+  if (shownPoints !== item.storyPoints) {
+    setShownPoints(item.storyPoints);
+    setPoints(item.storyPoints?.toString() ?? "");
+  }
+
   const type = item.type ?? "TASK";
   const assignee = membersById.get(item.assigneeUserId ?? "");
   const parent = allItems.find(({ id }) => id === item.parentId);

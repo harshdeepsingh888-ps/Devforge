@@ -12,6 +12,7 @@ import type {
   WorkItemPriority,
   WorkItemType,
 } from "../work-management.types.js";
+import { versionOfDescription } from "../description-version.js";
 import {
   WorkItemTitleRequiredError,
   WorkItemTypeInvalidError,
@@ -19,6 +20,7 @@ import {
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
   WorkItemTenantMismatchError,
+  WorkItemTextChangedError,
   InvalidStateTransitionError,
   WorkItemNotFoundError,
   WorkflowNotFoundError,
@@ -78,6 +80,13 @@ export interface UpdateWorkItemParams {
   assigneeUserId?: string | null | undefined;
   teamId?: string | null | undefined;
   parentId?: string | null | undefined;
+  /**
+   * The texts the writer had in front of them. If one of them changed since, the
+   * save is refused instead of replacing a text nobody saw.
+   */
+  seen?:
+    | { title?: string | undefined; descriptionVersion?: string | undefined }
+    | undefined;
 }
 
 export class WorkItemService {
@@ -564,14 +573,46 @@ export class WorkItemService {
     if (params.teamId !== undefined) updates.teamId = params.teamId;
     if (params.parentId !== undefined) updates.parentId = params.parentId;
 
+    const { seen } = params;
+    if (
+      updates.title !== undefined &&
+      seen?.title !== undefined &&
+      seen.title !== existing.title &&
+      updates.title !== existing.title
+    ) {
+      throw new WorkItemTextChangedError("title", existing);
+    }
+    if (
+      updates.description !== undefined &&
+      seen?.descriptionVersion !== undefined &&
+      seen.descriptionVersion !== existing.descriptionVersion &&
+      versionOfDescription(updates.description) !== existing.descriptionVersion
+    ) {
+      throw new WorkItemTextChangedError("description", existing);
+    }
+
     const updated = await this.workItemRepo.update(
       params.workspaceId,
       params.workItemId,
       updates,
+      {
+        ...(updates.title !== undefined && { title: existing.title }),
+        ...(updates.description !== undefined && {
+          description: existing.description,
+        }),
+      },
     );
 
     if (!updated) {
-      throw new WorkItemNotFoundError();
+      const current = await this.workItemRepo.findById(
+        params.workspaceId,
+        params.workItemId,
+      );
+      if (!current) throw new WorkItemNotFoundError();
+      throw new WorkItemTextChangedError(
+        current.title !== existing.title ? "title" : "description",
+        current,
+      );
     }
 
     if (this.historyRepo) {

@@ -222,6 +222,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
+      seen?: { title?: string; descriptionVersion?: string };
     };
   }>(
     "/work-items/:workItemId",
@@ -243,6 +244,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,
           parentId: request.body.parentId,
+          seen: request.body.seen,
         });
 
         return reply.code(200).send({ data: updated });
@@ -263,6 +265,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
+      seen?: { title?: string; descriptionVersion?: string };
     };
   }>(
     "/projects/:projectId/work-items/:workItemId",
@@ -285,6 +288,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,
           parentId: request.body.parentId,
+          seen: request.body.seen,
         });
 
         return reply.code(200).send({ data: updated });

@@ -354,3 +354,41 @@ test("without a working key there is nothing here, and a deleted key stops at on
   assert.equal((await ask(withKey)).statusCode, 401);
   await assert.rejects(call("get_workspace"));
 });
+
+test("a description is only replaced by someone who read it", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [{ type: "TASK", title: "One", description: "Written by a person" }],
+  });
+  const item = `${project}-1`;
+  const versionIn = (text: string) => /description_version (?:is now )?([\w-]+)/.exec(text)![1]!;
+
+  const blind = await call("update_item", { item, description: "From memory", priority: "HIGH" });
+  assert.equal(blind.isError, true);
+  assert.match(blind.text, /may not have read.*get_item/);
+  const untouched = (await call("get_item", { item })).text;
+  assert.match(untouched, /Written by a person/);
+  assert.doesNotMatch(untouched, /HIGH/);
+
+  const read = versionIn(untouched);
+  const changed = await call("update_item", {
+    item,
+    description: "Written by a person, and more",
+    description_version: read,
+  });
+  assert.equal(changed.isError, false);
+
+  // The old version no longer counts, the one in the answer does.
+  const stale = await call("update_item", { item, description: "Late", description_version: read });
+  assert.match(stale.text, /changed after you read it/);
+  const next = await call("update_item", {
+    item,
+    description: null,
+    description_version: versionIn(changed.text),
+  });
+  assert.equal(next.isError, false);
+
+  // Nothing to lose, nothing to read first.
+  assert.equal((await call("update_item", { item, description: "Fresh" })).isError, false);
+});

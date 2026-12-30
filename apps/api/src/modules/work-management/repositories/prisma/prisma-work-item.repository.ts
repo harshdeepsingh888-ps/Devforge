@@ -4,6 +4,7 @@ import type {
   CreateWorkItemInput,
   WorkItem,
 } from "../../work-management.types.js";
+import { versionOfDescription } from "../../description-version.js";
 import type { WorkItemRepository } from "../work-item.repository.js";
 
 type WorkItemDatabaseClient = Pick<PrismaClient, "workItem">;
@@ -21,6 +22,7 @@ function toWorkItemDomain(raw: any): WorkItem {
     type: raw.type,
     title: raw.title,
     description: raw.description ?? null,
+    descriptionVersion: versionOfDescription(raw.description ?? null),
     parentId: raw.parentId ?? null,
     workflowId: raw.workflowId,
     workflowStateId: raw.workflowStateId,
@@ -156,6 +158,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
+    onlyIf: Partial<Pick<WorkItem, "title" | "description">> = {},
   ): Promise<WorkItem | null> {
     const existing = await this.findById(workspaceId, workItemId);
     if (!existing) return null;
@@ -172,13 +175,25 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     if (updates.completedAt !== undefined)
       data.completedAt = updates.completedAt ? new Date(updates.completedAt) : null;
 
-    const updated = await this.database.workItem.update({
-      where: { id: workItemId },
-      data,
-      include: WITH_PROJECT_KEY,
-    });
+    try {
+      const updated = await this.database.workItem.update({
+        where: {
+          id: workItemId,
+          ...(onlyIf.title !== undefined && { title: onlyIf.title }),
+          ...(onlyIf.description !== undefined && {
+            description: onlyIf.description,
+          }),
+        },
+        data,
+        include: WITH_PROJECT_KEY,
+      });
 
-    return toWorkItemDomain(updated);
+      return toWorkItemDomain(updated);
+    } catch (error) {
+      // Nothing matched: changed or deleted since it was read.
+      if ((error as { code?: string }).code === "P2025") return null;
+      throw error;
+    }
   }
 
   async delete(workspaceId: string, workItemId: string): Promise<boolean> {

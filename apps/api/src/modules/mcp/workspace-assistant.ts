@@ -55,6 +55,7 @@ export interface ItemFilter {
 export interface ItemChanges {
   title?: string | undefined;
   description?: string | null | undefined;
+  description_version?: string | undefined;
   priority?: WorkItemPriority | undefined;
   story_points?: number | null | undefined;
   assignee?: string | null | undefined;
@@ -271,7 +272,7 @@ export class WorkspaceAssistant {
       `Can move to: ${next.join(", ") || "nothing"}`,
       ...(parent ? [`Part of: ${parent.key} ${parent.title}`] : []),
       "",
-      "Description:",
+      `Description (description_version ${item.descriptionVersion}):`,
       item.description?.trim() || "None.",
       "",
       "Items below it:",
@@ -359,12 +360,26 @@ export class WorkspaceAssistant {
     return { text: list(lines, "Nothing to do."), isError: refused === items.length };
   }
 
-  async updateItem(key: string, changes: ItemChanges): Promise<string> {
+  async updateItem(
+    key: string,
+    { description_version: seenVersion, ...changes }: ItemChanges,
+  ): Promise<string> {
     if (Object.values(changes).every((value) => value === undefined)) {
       throw new Refusal("Say what to change. To change the state, use move_item.");
     }
     const item = await this.findItem(key);
     const { assignee, parent } = changes;
+
+    // The description is replaced as a whole, so it must have been read first.
+    if (
+      changes.description !== undefined &&
+      item.description?.trim() &&
+      seenVersion !== item.descriptionVersion
+    ) {
+      throw new Refusal(
+        `${item.key} has a description ${seenVersion ? "that changed after you read it" : "you may not have read"}. Read it with get_item, keep what others wrote, and send its description_version along. Nothing was changed.`,
+      );
+    }
 
     const updated = await this.deps.workItemService.updateWorkItem({
       workspaceId: this.workspaceId,
@@ -376,8 +391,13 @@ export class WorkspaceAssistant {
       storyPoints: changes.story_points,
       assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
       parentId: parent ? (await this.findItem(parent)).id : parent,
+      seen: { descriptionVersion: item.descriptionVersion },
     });
-    return `Changed ${await this.line(updated)}`;
+    return `Changed ${await this.line(updated)}${
+      changes.description === undefined
+        ? ""
+        : `\nThe description_version is now ${updated.descriptionVersion}.`
+    }`;
   }
 
   async moveItem(key: string, stateName: string): Promise<string> {

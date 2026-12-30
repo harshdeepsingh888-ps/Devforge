@@ -1,8 +1,11 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../../api/api";
+import { useEditedText } from "../../hooks/useEditedText";
+import { ApiError } from "../../services/api-client";
 import { heatOf, nextStates } from "../../services/board";
+import type { StoredText } from "../../services/edited-text";
 import type {
   Project,
   UpdateWorkItemInput,
@@ -20,6 +23,7 @@ import { ItemActivity } from "./ItemActivity";
 import { ItemProperties } from "./ItemProperties";
 import { ItemThreadCard } from "./ItemThreadCard";
 import { StateTrack } from "./StateTrack";
+import { UnsavedText } from "./UnsavedText";
 
 interface WorkItemInspectorProps {
   item: WorkItem;
@@ -32,12 +36,21 @@ interface WorkItemInspectorProps {
   onToggleWide: () => void;
   onClose: () => void;
   onItemUpdated: (updatedItem: WorkItem) => void;
+  /** A text could not be saved after the item was closed. It is kept for next time. */
+  onTextNotSaved: (item: WorkItem, reason: string) => void;
   /** Answers with what went wrong, or null when the item moved. */
   onMove: (item: WorkItem, target: WorkflowState) => Promise<string | null>;
   onDeleteRequest: (item: WorkItem) => void;
   onSelectItem: (item: WorkItem) => void;
   onAddChild: (parent: WorkItem) => void;
 }
+
+const storedTitle = ({ title }: WorkItem): StoredText => ({ text: title, version: title });
+
+const storedDescription = ({ description, descriptionVersion }: WorkItem): StoredText => ({
+  text: description ?? "",
+  version: descriptionVersion ?? "",
+});
 
 export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   item,
@@ -49,14 +62,20 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   onToggleWide,
   onClose,
   onItemUpdated,
+  onTextNotSaved,
   onMove,
   onDeleteRequest,
   onSelectItem,
   onAddChild,
 }) => {
-  const [title, setTitle] = useState(item.title);
-  const [description, setDescription] = useState(item.description ?? "");
   const [error, setError] = useState<string | null>(null);
+  const isOpen = useRef(true);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
 
   const role = workspace.membership?.role;
   const canEdit = role !== "VIEWER";
@@ -79,37 +98,49 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   }, [onClose]);
 
   const save = useCallback(
-    async (updates: UpdateWorkItemInput): Promise<boolean> => {
+    async (updates: UpdateWorkItemInput): Promise<WorkItem | null> => {
       setError(null);
       try {
-        onItemUpdated(
-          await api.updateWorkItem(workspace.id, item.id, updates, project.id),
-        );
-        return true;
+        const updated = await api.updateWorkItem(workspace.id, item.id, updates, project.id);
+        onItemUpdated(updated);
+        return updated;
       } catch (err) {
-        setError(err instanceof Error ? err.message : "The change was not saved.");
-        return false;
+        const reason = err instanceof Error ? err.message : "The change was not saved.";
+        if (updates.seen && !isOpen.current) onTextNotSaved(item, reason);
+
+        // The newer text comes along, and the field then asks what to do.
+        if (err instanceof ApiError && err.errorType === "TEXT_CHANGED" && err.data) {
+          onItemUpdated(err.data as WorkItem);
+        } else {
+          setError(reason);
+        }
+        return null;
       }
     },
-    [workspace.id, project.id, item.id, onItemUpdated],
+    [workspace.id, project.id, item, onItemUpdated, onTextNotSaved],
   );
 
-  const saveTitle = async (): Promise<void> => {
-    const next = title.replace(/\s+/g, " ").trim();
-    if (!next || next === item.title) {
-      setTitle(item.title);
-    } else if (!(await save({ title: next }))) {
-      setTitle(item.title);
-    }
-  };
-
-  // Unlike a title, a long text that failed to save stays in the field.
-  const saveDescription = async (): Promise<void> => {
-    const next = description.trim();
-    if (next !== (item.description ?? "")) {
-      await save({ description: next || null });
-    }
-  };
+  const title = useEditedText({
+    stored: storedTitle(item),
+    draftKey: `devforge_item_title:${item.id}`,
+    clean: (text) => text.replace(/\s+/g, " ").trim() || null,
+    save: async (text, { version }) => {
+      const updated = await save({ title: text, seen: { title: version } });
+      return updated && storedTitle(updated);
+    },
+  });
+  const description = useEditedText({
+    stored: storedDescription(item),
+    draftKey: `devforge_item_description:${item.id}`,
+    clean: (text) => text.trim(),
+    save: async (text, { version }) => {
+      const updated = await save({
+        description: text || null,
+        seen: { descriptionVersion: version },
+      });
+      return updated && storedDescription(updated);
+    },
+  });
 
   return (
     <aside
@@ -164,11 +195,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           <h2>
             <GrowingText
               aria-label="Title"
-              value={title}
+              value={title.text}
               maxLength={255}
               disabled={!canEdit}
-              onChange={(event) => setTitle(event.target.value)}
-              onBlur={() => void saveTitle()}
+              onChange={(event) => title.change(event.target.value)}
+              onBlur={title.saveIfCurrent}
               onKeyDown={(event) => {
                 if (event.key === "Enter") {
                   event.preventDefault();
@@ -178,6 +209,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               className="field-quiet -mx-2 px-2 py-1 font-display text-[22px] leading-tight"
             />
           </h2>
+          <UnsavedText field="title" edited={title} />
 
           {error && (
             <p role="alert" className={`${ALERT} mt-3`}>
@@ -202,22 +234,25 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 allItems={allItems}
                 canEdit={canEdit}
                 canCreateTeam={role === "OWNER" || role === "ADMIN"}
-                onSave={save}
+                onSave={async (updates) => (await save(updates)) !== null}
                 onOpenItem={onSelectItem}
               />
             </div>
 
             <div className="min-w-0 space-y-8">
-              {(canEdit || description) && (
-                <GrowingText
-                  aria-label="Description"
-                  placeholder="Add a description"
-                  value={description}
-                  disabled={!canEdit}
-                  onChange={(event) => setDescription(event.target.value)}
-                  onBlur={() => void saveDescription()}
-                  className="field-quiet -mx-2 min-h-10 px-2 py-1.5 leading-relaxed"
-                />
+              {(canEdit || description.text) && (
+                <div>
+                  <GrowingText
+                    aria-label="Description"
+                    placeholder="Add a description"
+                    value={description.text}
+                    disabled={!canEdit}
+                    onChange={(event) => description.change(event.target.value)}
+                    onBlur={description.saveIfCurrent}
+                    className="field-quiet -mx-2 min-h-10 px-2 py-1.5 leading-relaxed"
+                  />
+                  <UnsavedText field="description" edited={description} />
+                </div>
               )}
 
               <Section title="Decisions and code">

@@ -113,6 +113,8 @@ export interface WorkItem {
   teamId?: string | null;
   parentId?: string | null;
   storyPoints?: number | null;
+  /** Since when it is only an idea. Null or absent for work. */
+  ideaSince?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -212,6 +214,9 @@ export interface ProjectStanding {
   /** The one worked on last first; those without a trace at the end. */
   doing: OpenWork[];
   next: StandingItem[];
+  /** Newest first; `ideaCount` also counts those left out. */
+  ideas: (StandingItem & { description: string | null; since: string })[];
+  ideaCount: number;
   recent: RecentEntry[];
   decisions: { id: string; title: string; status: DecisionStatus; decision: string }[];
 }
@@ -347,6 +352,7 @@ export interface Release {
 }
 
 export interface UpdateWorkItemInput {
+  isIdea?: boolean;
   title?: string;
   description?: string | null;
   priority?: WorkItemPriority;

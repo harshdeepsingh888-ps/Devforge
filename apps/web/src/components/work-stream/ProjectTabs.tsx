@@ -2,11 +2,12 @@ import React from "react";
 
 import { RouteLink } from "../../context/NavigateContext";
 
-export type ProjectView = "BOARD" | "LIST";
+export type ProjectView = "BOARD" | "LIST" | "IDEAS";
 
 const VIEWS: { view: ProjectView; label: string }[] = [
   { view: "BOARD", label: "Board" },
   { view: "LIST", label: "List" },
+  { view: "IDEAS", label: "Ideas" },
 ];
 
 const tab = (isOn: boolean): string =>

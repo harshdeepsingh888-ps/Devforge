@@ -141,6 +141,18 @@ about the project as a whole.
   marked as such and never shown as the place where the work stopped.
 - Only commits that name an item are known. Work pushed without a key does not show up.
 
+## Ideas
+
+An idea is an item with a date in `ideaSince`. It keeps its key, comments and history when it
+becomes work, and nothing has to be copied.
+
+- It has a state like any item, one from before the work begins, but is on no board and in no count, on the server and
+  in the app alike.
+- **Any move makes it work**, in the same write: by a person, by Claude or by a commit that
+  names it. A commit older than the idea does not, because somebody put it aside after that.
+- Only an item nobody has begun, with nothing in it, can become an idea, and nothing can be
+  put below one. Otherwise work would be counted that no screen shows.
+
 ## Commits that move items
 
 Off until an admin or owner switches it on for a repository. Then the first commit that

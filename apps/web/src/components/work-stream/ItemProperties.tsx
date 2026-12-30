@@ -3,7 +3,7 @@ import { ChevronDown, CornerLeftUp } from "lucide-react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
-import { parentTypesFor } from "../../services/board";
+import { isIdea, parentTypesFor } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
 import type {
   UpdateWorkItemInput,
@@ -56,6 +56,7 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   const parents = allItems.filter(
     (candidate) =>
       candidate.id !== item.id &&
+      !isIdea(candidate) &&
       parentTypesFor(type).includes(candidate.type ?? "TASK"),
   );
 

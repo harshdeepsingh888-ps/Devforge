@@ -45,6 +45,7 @@ export interface NewItem {
   description?: string | undefined;
   priority?: WorkItemPriority | undefined;
   story_points?: number | undefined;
+  idea?: boolean | undefined;
   assignee?: string | undefined;
   /** An item key, or the `ref` of an earlier item. */
   parent?: string | undefined;
@@ -78,6 +79,9 @@ export interface NewDecision {
   project?: string | undefined;
   items?: string[] | undefined;
 }
+
+/** Reads like a state, so an assistant needs no extra tool for ideas. */
+const IDEA = "Idea";
 
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
@@ -167,7 +171,7 @@ export class WorkspaceAssistant {
       project.id,
     );
     if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
-    const { counts, doing, next, recent, groups, decisions } = standing;
+    const { counts, doing, next, ideas, ideaCount, recent, groups, decisions } = standing;
     const signed = ({ by, byAssistant, at }: ProjectStandingNote) =>
       `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""} on ${day(at)}`;
 
@@ -218,6 +222,15 @@ export class WorkspaceAssistant {
       "Not started, most urgent first:",
       list(next.map(line), "Nothing.") + more(counts.waiting, next),
       "",
+      "Ideas, newest first. Nobody decided to do these, and they are not counted above:",
+      list(
+        ideas.map(
+          ({ key, title, description }) =>
+            `${key} "${title}"${description ? `: ${description}` : ""}`,
+        ),
+        "None.",
+      ) + more(ideaCount, ideas),
+      "",
       "What happened last:",
       list(
         recent.map((entry) => {
@@ -262,7 +275,7 @@ export class WorkspaceAssistant {
       if (filter.priority && item.priority !== filter.priority) continue;
       if (assignee && item.assigneeUserId !== assignee) continue;
       if (text && !`${item.key} ${item.title} ${item.description ?? ""}`.toLowerCase().includes(text)) continue;
-      if (filter.state && !same((await this.stateOf(item)).name, filter.state)) continue;
+      if (filter.state && !same(await this.stateName(item), filter.state)) continue;
       found.push(item);
     }
 
@@ -346,7 +359,7 @@ export class WorkspaceAssistant {
       if (twin) {
         // Asking twice must not fill the board twice.
         if (wanted.ref) byRef.set(wanted.ref, twin);
-        lines.push(`Skipped "${title}": it is already here as ${twin.key}.`);
+        lines.push(`Skipped "${title}": it is already here as ${twin.key}${twin.ideaSince ? ", an idea" : ""}.`);
         continue;
       }
 
@@ -363,6 +376,7 @@ export class WorkspaceAssistant {
           description: wanted.description,
           priority: wanted.priority,
           storyPoints: wanted.story_points,
+          isIdea: wanted.idea,
           parentId: parent?.id,
           assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
           via: "assistant",
@@ -425,15 +439,26 @@ export class WorkspaceAssistant {
     const item = await this.findItem(key);
     const states = await this.statesOf(item.workflowId);
     const target = states.find(({ name }) => same(name, stateName));
+    if (!target && same(stateName, IDEA)) {
+      const parked = await this.deps.workItemService.updateWorkItem({
+        workspaceId: this.workspaceId,
+        workItemId: item.id,
+        actorUserId: this.userId,
+        isIdea: true,
+        via: "assistant",
+      });
+      return `Put with the ideas: ${await this.line(parked)}`;
+    }
     if (!target) {
       throw new Refusal(
         `There is no state "${stateName}". The states are ${states.map(({ name }) => name).join(", ")}.`,
       );
     }
-    if (target.id === item.workflowStateId) return `Already there: ${await this.line(item)}`;
+    const isThere = target.id === item.workflowStateId;
+    if (isThere && !item.ideaSince) return `Already there: ${await this.line(item)}`;
 
     const next = await this.reachableStates(item);
-    if (!next.includes(target.name)) {
+    if (!isThere && !next.includes(target.name)) {
       const { name } = await this.stateOf(item);
       throw new Refusal(
         `${item.key} cannot go from ${name} to ${target.name} directly. From ${name} it can go to ${next.join(", ") || "nothing"}.`,
@@ -575,6 +600,11 @@ export class WorkspaceAssistant {
     return state;
   }
 
+  /** What to call the state: an idea waits in the first one, but is not work yet. */
+  private async stateName(item: WorkItem): Promise<string> {
+    return item.ideaSince ? IDEA : (await this.stateOf(item)).name;
+  }
+
   private async reachableStates(item: WorkItem): Promise<string[]> {
     const [states, transitions] = await Promise.all([
       this.statesOf(item.workflowId),
@@ -589,12 +619,14 @@ export class WorkspaceAssistant {
         )
         .map(({ toStateId }) => toStateId),
     );
+    // Moving an idea to the state it waits in makes it real work.
+    if (item.ideaSince) next.add(item.workflowStateId);
     return states.filter(({ id }) => next.has(id)).map(({ name }) => name);
   }
 
   /** CR-42 BUG "Fix the coupon" | In Progress | HIGH | 3 points | Priya */
   private async line(item: WorkItem): Promise<string> {
-    const { name } = await this.stateOf(item);
+    const name = await this.stateName(item);
     return [
       `${item.key} ${item.type} "${item.title}"`,
       name,

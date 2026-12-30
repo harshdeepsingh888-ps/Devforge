@@ -5,6 +5,7 @@ import {
   WorkItemHierarchyInvalidError,
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
+  WorkItemCannotBeIdeaError,
   WorkItemTextChangedError,
   WorkItemTenantMismatchError,
   InvalidStateTransitionError,
@@ -64,6 +65,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     error instanceof WorkItemHierarchyInvalidError ||
     error instanceof WorkItemHierarchyCycleError ||
     error instanceof WorkItemHasChildrenError ||
+    error instanceof WorkItemCannotBeIdeaError ||
     error instanceof WorkItemTenantMismatchError ||
     error instanceof InvalidStateTransitionError ||
     error instanceof WorkflowMultipleInitialStatesError ||

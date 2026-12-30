@@ -24,6 +24,7 @@ import {
   WorkItemHierarchyInvalidError,
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
+  WorkItemCannotBeIdeaError,
   WorkItemTenantMismatchError,
   WorkItemTextChangedError,
   InvalidStateTransitionError,
@@ -50,6 +51,8 @@ export interface CreateWorkItemParams {
   teamId?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  /** Written down, but not decided on. */
+  isIdea?: boolean | undefined;
   via?: ChangedVia | undefined;
 }
 
@@ -86,6 +89,8 @@ export interface UpdateWorkItemParams {
   description?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  /** Written down, but not decided on. */
+  isIdea?: boolean | undefined;
   assigneeUserId?: string | null | undefined;
   teamId?: string | null | undefined;
   parentId?: string | null | undefined;
@@ -239,6 +244,7 @@ export class WorkItemService {
       reporterUserId: params.actorUserId,
       priority: params.priority ?? "MEDIUM",
       storyPoints: params.storyPoints,
+      ideaSince: params.isIdea ? new Date().toISOString() : null,
     });
 
     if (this.historyRepo) {
@@ -249,11 +255,27 @@ export class WorkItemService {
         action: "CREATED",
         toStateId: initialState.id,
         toAssigneeUserId: workItem.assigneeUserId,
-        metadataJson: historyDetails(params.via),
+        metadataJson: historyDetails(
+          params.via,
+          workItem.ideaSince ? [{ field: "idea", to: true }] : [],
+        ),
       });
     }
 
     return workItem;
+  }
+
+  private async assertCanBeIdea(item: WorkItem): Promise<void> {
+    const [state, children] = await Promise.all([
+      this.workflowRepo.findStateById(item.workflowId, item.workflowStateId),
+      this.workItemRepo.findChildren(item.workspaceId, item.id),
+    ]);
+    if (state?.category !== "BACKLOG" && state?.category !== "UNSTARTED") {
+      throw new WorkItemCannotBeIdeaError(`it is in ${state?.name ?? "another state"} already.`);
+    }
+    if (children.length > 0) {
+      throw new WorkItemCannotBeIdeaError("there are items in it.");
+    }
   }
 
   private async validateParentHierarchy(params: {
@@ -274,6 +296,13 @@ export class WorkItemService {
 
     if (parent.projectId !== params.projectId) {
       throw new WorkItemTenantMismatchError("Parent work item belongs to a different project.");
+    }
+
+    // Work inside something nobody decided to do would be counted, but not shown.
+    if (parent.ideaSince) {
+      throw new WorkItemHierarchyInvalidError(
+        `${parent.key} is still an idea. Make it real work before adding to it.`,
+      );
     }
 
     // Cycle Prevention Check (Self-parenting & Indirect cycle)
@@ -340,7 +369,9 @@ export class WorkItemService {
       throw new InvalidStateTransitionError(currentStateId, params.targetStateId);
     }
     if (currentStateId === params.targetStateId) {
-      return workItem; // Already in target state
+      if (!workItem.ideaSince) return workItem; // Already in target state
+      const { workspaceId, workItemId, actorUserId, via } = params;
+      return this.updateWorkItem({ workspaceId, workItemId, actorUserId, isIdea: false, via });
     }
 
     const transition = await this.workflowRepo.findTransition(
@@ -386,6 +417,8 @@ export class WorkItemService {
       {
         workflowStateId: params.targetStateId,
         completedAt,
+        // Whoever moves an idea has decided on it, a commit that names it too.
+        ideaSince: null,
       },
       fromStateId === undefined ? {} : { workflowStateId: fromStateId },
     );
@@ -593,6 +626,11 @@ export class WorkItemService {
     if (params.teamId !== undefined) sent.teamId = params.teamId;
     if (params.parentId !== undefined) sent.parentId = params.parentId;
 
+    if (params.isIdea !== undefined && params.isIdea !== (existing.ideaSince !== null)) {
+      if (params.isIdea) await this.assertCanBeIdea(existing);
+      sent.ideaSince = params.isIdea ? new Date().toISOString() : null;
+    }
+
     const updates = changedFields(existing, sent);
     if (Object.keys(updates).length === 0) return existing;
 
@@ -621,6 +659,8 @@ export class WorkItemService {
         ...(updates.description !== undefined && {
           description: existing.description,
         }),
+        // It may have been started since it was read.
+        ...(updates.ideaSince && { workflowStateId: existing.workflowStateId }),
       },
     );
 
@@ -630,6 +670,9 @@ export class WorkItemService {
         params.workItemId,
       );
       if (!current) throw new WorkItemNotFoundError();
+      if (updates.ideaSince && current.workflowStateId !== existing.workflowStateId) {
+        throw new WorkItemCannotBeIdeaError("someone moved it a moment ago.");
+      }
       throw new WorkItemTextChangedError(
         current.title !== existing.title ? "title" : "description",
         current,

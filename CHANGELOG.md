@@ -19,6 +19,9 @@ date. Smaller changes are in the
 
 ### Fixed
 
+- **The board shows every item.** Projects with more than 20 items showed only the newest
+  20, on the board, in the list and in the count.
+  ([#89](https://github.com/harshdeepsingh888-ps/Devforge/pull/89))
 - Story points stop at 1,000, where a huge number used to end in an error. A stray "e" or
   "-" no longer erases them.
   ([#85](https://github.com/harshdeepsingh888-ps/Devforge/pull/85))
@@ -31,9 +34,10 @@ date. Smaller changes are in the
 
 ### Added
 
-- **The board shows every item.** Projects with more than 20 items showed only the newest
-  20, on the board, in the list and in the count.
-  ([#89](https://github.com/harshdeepsingh888-ps/Devforge/pull/89))
+- **A place for ideas.** Write down what could be worth doing without filling the board. An
+  idea counts nowhere until you make it real work, and work nobody has begun can go back to
+  the ideas. The Status page lists them, and Claude can write them down too.
+  ([#90](https://github.com/harshdeepsingh888-ps/Devforge/pull/90))
 - **Commits move their items.** On the GitHub screen an admin can switch it on per
   repository: the first commit that names an item starts it, and "closes CR-42" on the default
   branch finishes it. The history names the commit. Off until you switch it on.

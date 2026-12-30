@@ -127,6 +127,20 @@ test("an item nobody started goes through every step the workflow asks for", asy
   assert.equal(await moves(), 2);
 });
 
+test("a commit makes an idea real work, unless it is older than the idea", async (t) => {
+  const { item, save, read, push, commit, stateOf } = await setup(t);
+  const park = async () => assert.equal((await save({ isIdea: true })).status, 200);
+
+  await park();
+  await push([commit(`try ${item.key}`, minutes(-5))]);
+  assert.equal(await stateOf(), "Backlog");
+  assert.ok((await read()).ideaSince);
+
+  await push([commit(`more on ${item.key}`, minutes(5))]);
+  assert.equal(await stateOf(), "In Progress");
+  assert.equal((await read()).ideaSince, null);
+});
+
 test("what a person opened again stays open, whatever arrives twice", async (t) => {
   const { item, push, catchUp, commit, stateOf, moveByHand, moves } = await setup(t);
   const closing = commit(`closes ${item.key}`);

@@ -30,7 +30,9 @@ interface ProjectHeaderProps {
   projectId: string;
   name: string;
   items: WorkItem[];
+  /** How many this view shows, and how many it would without search and filters. */
   shownCount: number;
+  totalCount: number;
   states: readonly WorkflowState[];
   view: ProjectView;
   onView: (view: ProjectView) => void;
@@ -46,6 +48,7 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
   name,
   items,
   shownCount,
+  totalCount,
   states,
   view,
   onView,
@@ -203,7 +206,7 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
               Clear
             </button>
             <span role="status" className="text-[13px] tabular-nums text-ink-muted">
-              {shownCount} of {items.length} shown
+              {shownCount} of {totalCount} shown
             </span>
           </>
         )}

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
 import { api } from "../../api/api";
-import { parentTypesFor } from "../../services/board";
+import { isIdea, parentTypesFor } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
 import type { WorkItem, WorkItemPriority, WorkItemType } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
@@ -38,7 +38,9 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   const parentsFor = (candidate: WorkItemType): WorkItem[] =>
-    items.filter((item) => parentTypesFor(candidate).includes(item.type ?? "TASK"));
+    items.filter(
+      (item) => !isIdea(item) && parentTypesFor(candidate).includes(item.type ?? "TASK"),
+    );
   const parents = parentsFor(type);
   const needsParent = type === "FEATURE";
 

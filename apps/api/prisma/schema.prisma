@@ -326,6 +326,8 @@ model WorkItem {
   priority        WorkItemPriority @default(MEDIUM)
   storyPoints     Int?
 
+  /// Since when it is only an idea. Null for work, which is what counts.
+  ideaSince   DateTime?
   completedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

@@ -163,6 +163,8 @@ export class CommitItemMover {
     ]);
     const now = states.find((state) => state.id === item?.workflowStateId);
     if (!item || !now || RANK[now.category] >= RANK[target]) return;
+    // Somebody put it with the ideas after this commit was made.
+    if (item.ideaSince && Date.parse(item.ideaSince) > Date.parse(commit.committedAt)) return;
     if (await this.wasTakenBack(item, states, target, commit.committedAt)) return;
 
     // Each step says where it starts from, so that it never pulls back an item that

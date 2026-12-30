@@ -40,6 +40,12 @@ export interface StandingItem {
   partOf: string | null;
 }
 
+/** Not decided on, so it counts nowhere. */
+export interface StandingIdea extends StandingItem {
+  description: string | null;
+  since: string;
+}
+
 export interface StandingNote {
   text: string;
   /** Null when the person can no longer be found. */
@@ -106,6 +112,9 @@ export interface ProjectStanding {
   doing: OpenWork[];
   /** Most urgent first. */
   next: StandingItem[];
+  /** Newest first. `ideaCount` also counts those left out. */
+  ideas: StandingIdea[];
+  ideaCount: number;
   /** Newest first. */
   recent: RecentEntry[];
   groups: { key: string; title: string; done: number; total: number }[];
@@ -113,7 +122,7 @@ export interface ProjectStanding {
   decisions: StandingDecision[];
 }
 
-export const STANDING_LIMITS = { doing: 25, next: 10, recent: 10, groups: 20, decisions: 20, projectNotes: 3 };
+export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 10, groups: 20, decisions: 20, projectNotes: 3 };
 const TEXT_LIMIT = 1_000;
 export const PROJECT_NOTE_LIMIT = 5_000;
 
@@ -188,8 +197,12 @@ export class ProjectStandingService {
     const categoryOf = (item: WorkItem) => states.get(item.workflowStateId)?.category;
 
     const byId = new Map(items.map((item) => [item.id, item]));
-    const groupIds = new Set(items.map(({ parentId }) => parentId));
-    const work = items.filter(({ id }) => !groupIds.has(id));
+    const ideas = items
+      .filter((item) => item.ideaSince !== null)
+      .sort((a, b) => byNewest(a.ideaSince!, b.ideaSince!));
+    const decidedOn = items.filter(({ ideaSince }) => ideaSince === null);
+    const groupIds = new Set(decidedOn.map(({ parentId }) => parentId));
+    const work = decidedOn.filter(({ id }) => !groupIds.has(id));
     const done = work.filter((item) => categoryOf(item) === "COMPLETED");
     const doing = work.filter((item) => categoryOf(item) === "STARTED");
     const waiting = work
@@ -326,6 +339,12 @@ export class ProjectStandingService {
         : null,
       doing: openWork.slice(0, STANDING_LIMITS.doing),
       next: waiting.slice(0, STANDING_LIMITS.next).map(toItem),
+      ideas: ideas.slice(0, STANDING_LIMITS.ideas).map((item) => ({
+        ...toItem(item),
+        description: item.description && shorten(item.description),
+        since: item.ideaSince!,
+      })),
+      ideaCount: ideas.length,
       recent: recent.slice(0, STANDING_LIMITS.recent),
       groups: items
         .filter(({ type, id }) => type === "EPIC" && groupIds.has(id))

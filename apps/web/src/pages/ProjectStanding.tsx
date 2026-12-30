@@ -72,7 +72,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
             <p role="status" className="text-ink-muted">
               Loading the status…
             </p>
-          ) : standing.counts.total === 0 && !standing.note ? (
+          ) : standing.counts.total === 0 && standing.ideaCount === 0 && !standing.note ? (
             <div className="max-w-[60ch]">
               <h2 className="font-display text-2xl">Nothing to pick up yet</h2>
               <p className="mt-3 text-ink-secondary">
@@ -100,7 +100,7 @@ interface Place {
 const Answer: React.FC<
   { standing: Standing; children: React.ReactNode } & Place
 > = ({ standing, children, ...place }) => {
-  const { note, counts, doing, next, recent, decisions } = standing;
+  const { note, counts, doing, next, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const [stopped, ...others] = traced;
 
@@ -197,6 +197,34 @@ const Answer: React.FC<
       {counts.waiting > next.length && (
         <p className="!mt-3 text-[13px] text-ink-muted">
           The first {next.length} of {counts.waiting} are listed.
+        </p>
+      )}
+
+      {ideas.length > 0 && (
+        <Part title="Ideas" hint="Nobody decided to do these yet, so they are not counted.">
+          {ideas.map((idea) => (
+            <li key={idea.id} className="py-3">
+              <RouteLink
+                to={{ kind: "work-item", ...place, itemId: idea.id }}
+                className="font-medium [overflow-wrap:anywhere] hover:underline"
+              >
+                {idea.title}
+              </RouteLink>
+              {idea.description && (
+                <p className="mt-0.5 line-clamp-2 text-[13px] text-ink-secondary [overflow-wrap:anywhere]">
+                  {idea.description}
+                </p>
+              )}
+              <p className="mt-0.5 text-[13px] text-ink-muted">
+                {idea.key}, since {daysAgo(idea.since)}
+              </p>
+            </li>
+          ))}
+        </Part>
+      )}
+      {ideaCount > ideas.length && (
+        <p className="!mt-3 text-[13px] text-ink-muted">
+          The newest {ideas.length} of {ideaCount} are listed.
         </p>
       )}
 

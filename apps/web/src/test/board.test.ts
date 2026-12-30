@@ -130,6 +130,16 @@ test("board: an item that only groups others is not counted", () => {
   });
 });
 
+test("board: an idea is not counted, and does not turn its epic into a group", () => {
+  const items = [
+    item("epic", { type: "EPIC", workflowStateId: "backlog" }),
+    item("idea", { parentId: "epic", workflowStateId: "backlog", ideaSince: "2026-12-30T10:00:00Z" }),
+  ];
+  assert.deepEqual(progressOf(items, states), {
+    cold: 1, hot: 0, cool: 0, dropped: 0, total: 1,
+  });
+});
+
 test("board: toggled adds and removes", () => {
   assert.deepEqual(toggled(["a"], "b"), ["a", "b"]);
   assert.deepEqual(toggled(["a", "b"], "a"), ["b"]);

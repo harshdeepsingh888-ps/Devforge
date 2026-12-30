@@ -79,6 +79,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       assigneeUserId?: string | null;
       teamId?: string | null;
       priority?: WorkItemPriority;
+      isIdea?: boolean;
       storyPoints?: number | null;
     };
   }>(
@@ -103,6 +104,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           teamId: request.body.teamId,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          isIdea: request.body.isIdea,
         });
 
         return reply.code(201).send({ data: item });
@@ -220,6 +222,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       title?: string;
       description?: string | null;
       priority?: WorkItemPriority;
+      isIdea?: boolean;
       storyPoints?: number | null;
       assigneeUserId?: string | null;
       teamId?: string | null;
@@ -243,6 +246,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           description: request.body.description,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          isIdea: request.body.isIdea,
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,
           parentId: request.body.parentId,
@@ -263,6 +267,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       title?: string;
       description?: string | null;
       priority?: WorkItemPriority;
+      isIdea?: boolean;
       storyPoints?: number | null;
       assigneeUserId?: string | null;
       teamId?: string | null;
@@ -287,6 +292,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           description: request.body.description,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          isIdea: request.body.isIdea,
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,
           parentId: request.body.parentId,

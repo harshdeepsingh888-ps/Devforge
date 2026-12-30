@@ -16,6 +16,7 @@ export type FieldChange =
   | { field: "storyPoints"; from: number | null; to: number | null }
   | { field: "team" | "parent"; from: string | null; to: string | null }
   | { field: "assignee" }
+  | { field: "idea"; to: boolean }
   /**
    * Only the text that was replaced, which is stored nowhere else. The newer one
    * is in the item or in the next entry; keeping both would store all texts twice.
@@ -57,6 +58,9 @@ export async function describeChanges(
   },
 ): Promise<FieldChange[]> {
   const changes: FieldChange[] = [];
+  if (updates.ideaSince !== undefined) {
+    changes.push({ field: "idea", to: updates.ideaSince !== null });
+  }
   const word = async (
     id: string | null,
     nameOf: (id: string) => Promise<string | null>,

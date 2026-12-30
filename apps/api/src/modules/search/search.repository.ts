@@ -19,13 +19,14 @@ interface ItemRef {
 export interface SearchResult {
   /** `excerpt` is the part of the text around the first word that was found. */
   items: (ItemRef & { type: WorkItemType; state: string; isIdea: boolean; excerpt: string | null })[];
-  comments: { id: string; excerpt: string; by: string; byAssistant: boolean; at: string; item: ItemRef }[];
+  comments: { id: string; excerpt: string; by: string; byAssistant: boolean; assistantName: string | null; at: string; item: ItemRef }[];
   /** Where somebody stopped, written down for a whole project. */
   notes: {
     id: string;
     excerpt: string;
     by: string;
     byAssistant: boolean;
+    assistantName: string | null;
     at: string;
     project: { id: string; name: string };
   }[];
@@ -137,6 +138,7 @@ export class PrismaSearchRepository implements SearchRepository {
           id: true,
           content: true,
           byAssistant: true,
+          assistantName: true,
           createdAt: true,
           author: { select: { displayName: true } },
           workItem: { select: ITEM },
@@ -150,6 +152,7 @@ export class PrismaSearchRepository implements SearchRepository {
           id: true,
           content: true,
           byAssistant: true,
+          assistantName: true,
           createdAt: true,
           author: { select: { displayName: true } },
           project: { select: { id: true, name: true } },
@@ -223,6 +226,7 @@ export class PrismaSearchRepository implements SearchRepository {
         excerpt: excerptOf(comment.content, words),
         by: comment.author.displayName,
         byAssistant: comment.byAssistant,
+        assistantName: comment.assistantName,
         at: comment.createdAt.toISOString(),
         item: toItemRef(comment.workItem),
       })),
@@ -231,6 +235,7 @@ export class PrismaSearchRepository implements SearchRepository {
         excerpt: excerptOf(note.content, words),
         by: note.author.displayName,
         byAssistant: note.byAssistant,
+        assistantName: note.assistantName,
         at: note.createdAt.toISOString(),
         project: note.project,
       })),

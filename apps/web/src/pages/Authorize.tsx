@@ -153,7 +153,7 @@ export const Authorize: React.FC<AuthorizeProps> = ({
         </ul>
 
         <p className="mt-6 text-[13px] text-ink-muted">
-          What it does is shown as done by you through an assistant. The answer goes to {receiver}.
+          Everyone in the workspace sees what it does as done by you through {clientName}. The answer goes to {receiver}.
           Allow it only if you just started this yourself: the name “{clientName}” is what the
           program calls itself.
         </p>

@@ -83,6 +83,7 @@ export interface AddCommentParams {
   actorUserId: string;
   content: string;
   byAssistant?: boolean;
+  assistantName?: string | null;
 }
 
 export interface DeleteWorkItemParams {
@@ -560,6 +561,7 @@ export class WorkItemService {
       authorUserId: params.actorUserId,
       content: params.content,
       byAssistant: params.byAssistant ?? false,
+      assistantName: params.assistantName ?? null,
     });
 
     if (this.historyRepo) {

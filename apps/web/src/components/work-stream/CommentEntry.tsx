@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 
 import { api } from "../../api/api";
-import { formatWhen, personLabel } from "../../services/activity-labels";
+import { formatWhen, personLabel, throughAssistant } from "../../services/activity-labels";
 import { ApiError } from "../../services/api-client";
 import { COMMENT_MAX_LENGTH, commentRights, isEdited } from "../../services/comments";
 import type { Comment, WorkspaceRole } from "../../types/api.types";
@@ -99,7 +99,7 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="font-semibold">{author}</span>
           {comment.byAssistant && (
-            <span className="text-[13px] text-ink-secondary">through an assistant</span>
+            <span className="text-[13px] text-ink-secondary">{throughAssistant(comment).trim()}</span>
           )}
           <span className="text-[13px] text-ink-muted">
             {formatWhen(comment.createdAt)}

@@ -1,7 +1,11 @@
 import type { WorkItem, WorkItemPriority, WorkItemType } from "./work-management.types.js";
 
 /** What did it, when it was not the person themself at the screen. */
-export type ChangedVia = "assistant" | { commit: { sha: string; by: string } };
+export type ChangedVia =
+  | "assistant"
+  /** What it calls itself, such as "Claude Code". */
+  | { assistant: string }
+  | { commit: { sha: string; by: string } };
 
 /**
  * One field that changed, in the words of that day: a parent or a team may be
@@ -37,13 +41,16 @@ export function historyDetails(
   if (!via && changes.length === 0) return null;
   return JSON.stringify({
     ...(changes.length > 0 && { changes }),
-    ...(typeof via === "object" ? { via: "commit", ...via } : via && { via }),
+    ...(typeof via === "object"
+      ? { via: "commit" in via ? "commit" : "assistant", ...via }
+      : via && { via }),
   });
 }
 
 export interface HistoryDetails {
   changes: FieldChange[];
   isByAssistant: boolean;
+  assistantName: string | null;
   commit: { sha: string; by: string } | null;
 }
 
@@ -53,15 +60,17 @@ export function readHistoryDetails(metadataJson: string | null): HistoryDetails 
     const details = JSON.parse(metadataJson ?? "null") as {
       changes?: FieldChange[];
       via?: string;
+      assistant?: string;
       commit?: { sha: string; by: string };
     } | null;
     return {
       changes: Array.isArray(details?.changes) ? details.changes : [],
       isByAssistant: details?.via === "assistant",
+      assistantName: details?.assistant ?? null,
       commit: details?.via === "commit" ? (details.commit ?? null) : null,
     };
   } catch {
-    return { changes: [], isByAssistant: false, commit: null };
+    return { changes: [], isByAssistant: false, assistantName: null, commit: null };
   }
 }
 

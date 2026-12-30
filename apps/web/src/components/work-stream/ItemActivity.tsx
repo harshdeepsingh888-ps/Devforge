@@ -9,6 +9,7 @@ import {
   mergeActivity,
   personLabel,
   readDetails,
+  throughAssistant,
   replacedDescription,
 } from "../../services/activity-labels";
 import { loadDraft, storeDraft } from "../../services/draft-storage";
@@ -193,7 +194,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
                 {isTicking
                   ? "updated the checklist"
                   : describeHistoryAction(change, { currentUserId, states, members })}
-                {readDetails(change).isByAssistant && " through an assistant"},{" "}
+                {throughAssistant(readDetails(change))},{" "}
                 {formatWhen(change.createdAt)}
                 {replaced && (
                   <details className="mt-1">

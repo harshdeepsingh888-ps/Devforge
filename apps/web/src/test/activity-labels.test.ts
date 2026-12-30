@@ -10,6 +10,7 @@ import {
   personLabel,
   commitLabel,
   readDetails,
+  throughAssistant,
   replacedDescription,
   type HistoryContext,
 } from "../services/activity-labels.ts";
@@ -271,6 +272,10 @@ test("activity: ideas are named as such", () => {
 test("activity: what an assistant did is marked", () => {
   assert.equal(readDetails({ metadataJson: '{"via":"assistant"}' }).isByAssistant, true);
   assert.equal(readDetails({ metadataJson: details({ field: "title" }) }).isByAssistant, false);
+  const named = readDetails({ metadataJson: '{"via":"assistant","assistant":"Claude Code"}' });
+  assert.equal(throughAssistant(named), " through Claude Code");
+  assert.equal(throughAssistant(readDetails({ metadataJson: '{"via":"assistant"}' })), " through an assistant");
+  assert.equal(throughAssistant(readDetails({})), "");
 });
 
 test("activity: edits that say what changed are never folded together", () => {

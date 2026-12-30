@@ -13,6 +13,7 @@ import type { WorkItemRepository } from "../work-management/repositories/work-it
 import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
 import {
   readHistoryDetails,
+  type ChangedVia,
   type FieldChange,
 } from "../work-management/history-details.js";
 import type { WorkItemService } from "../work-management/services/work-item.service.js";
@@ -101,8 +102,12 @@ const IDEA = "Idea";
 
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
-const signature = ({ by, byAssistant }: Pick<StandingNote, "by" | "byAssistant">): string =>
-  `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""}`;
+const signature = ({
+  by,
+  byAssistant,
+  assistantName,
+}: Pick<StandingNote, "by" | "byAssistant" | "assistantName">): string =>
+  `${by ?? "Someone"}${byAssistant ? ` through ${assistantName ?? "an assistant"}` : ""}`;
 const day = (timestamp: string): string => timestamp.slice(0, 10);
 const list = (lines: string[], whenEmpty: string): string =>
   lines.length === 0 ? whenEmpty : lines.map((line) => `- ${line}`).join("\n");
@@ -133,10 +138,14 @@ function describeField(field: FieldChange, change: StandingChange): string {
 
 /** Such as "moved from Backlog to Done by Ada through an assistant". */
 function describeChange(change: StandingChange): string {
-  const { changes, isByAssistant, commit } = readHistoryDetails(change.metadataJson);
+  const { changes, isByAssistant, assistantName, commit } = readHistoryDetails(change.metadataJson);
   const by = commit
     ? `commit ${commit.sha.slice(0, 7)} by ${commit.by}`
-    : signature({ by: change.actor?.displayName ?? null, byAssistant: isByAssistant });
+    : signature({
+        by: change.actor?.displayName ?? null,
+        byAssistant: isByAssistant,
+        assistantName,
+      });
   switch (change.action) {
     case "CREATED":
       if (changes.some(({ field }) => field === "idea")) return `written down as an idea by ${by}`;
@@ -164,12 +173,18 @@ export class WorkspaceAssistant {
     private readonly workspaceName: string,
     private readonly userId: string,
     private readonly role: WorkspaceRole,
+    private readonly assistantName: string | null,
   ) {}
+
+  /** How the history remembers that it was not the person at the screen. */
+  private get via(): ChangedVia {
+    return this.assistantName ? { assistant: this.assistantName } : "assistant";
+  }
 
   /** Throws when the person is not a member. */
   static async open(
     deps: AssistantDependencies,
-    holder: { workspaceId: string; userId: string },
+    holder: { workspaceId: string; userId: string; assistantName?: string },
   ): Promise<WorkspaceAssistant> {
     const { name, membership } = await deps.workspaceService.getWorkspaceForUser(
       holder.workspaceId,
@@ -181,6 +196,7 @@ export class WorkspaceAssistant {
       name,
       holder.userId,
       membership.role,
+      holder.assistantName ?? null,
     );
   }
 
@@ -420,8 +436,8 @@ export class WorkspaceAssistant {
       list(
         await Promise.all(
           comments.map(
-            async ({ authorUserId, byAssistant, createdAt, content }) =>
-              `${signature({ by: await this.nameOf(authorUserId), byAssistant })}, ${day(createdAt)}: ${content}`,
+            async ({ authorUserId, createdAt, content, ...author }) =>
+              `${signature({ ...author, by: await this.nameOf(authorUserId) })}, ${day(createdAt)}: ${content}`,
           ),
         ),
         "None.",
@@ -488,7 +504,7 @@ export class WorkspaceAssistant {
           stateName: wanted.state,
           parentId: parent?.id,
           assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
-          via: "assistant",
+          via: this.via,
         });
         known.set(title.toLowerCase(), item);
         if (wanted.ref) byRef.set(wanted.ref, item);
@@ -537,7 +553,7 @@ export class WorkspaceAssistant {
       assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
       parentId: parent ? (await this.findItem(parent)).id : parent,
       seen: { descriptionVersion: item.descriptionVersion },
-      via: "assistant",
+      via: this.via,
     });
     return `Changed ${await this.line(updated)}${
       changes.description === undefined
@@ -556,7 +572,7 @@ export class WorkspaceAssistant {
         workItemId: item.id,
         actorUserId: this.userId,
         isIdea: true,
-        via: "assistant",
+        via: this.via,
       });
       return `Put with the ideas: ${await this.line(parked)}`;
     }
@@ -580,7 +596,7 @@ export class WorkspaceAssistant {
       workItemId: item.id,
       actorUserId: this.userId,
       targetStateId: target.id,
-      via: "assistant",
+      via: this.via,
     });
     return `Moved ${await this.line(moved)}`;
   }
@@ -593,7 +609,7 @@ export class WorkspaceAssistant {
       blockerId: blocker.id,
       isBlocked,
       actorUserId: this.userId,
-      via: "assistant",
+      via: this.via,
     });
     const isChanged = updated.blockerIds.length !== item.blockerIds.length;
     return `${isChanged ? "Changed" : "Nothing to change:"} ${await this.line(updated)}`;
@@ -607,6 +623,7 @@ export class WorkspaceAssistant {
       actorUserId: this.userId,
       content: content.trim(),
       byAssistant: true,
+      assistantName: this.assistantName,
     });
     return `Added the comment to ${item.key}.`;
   }
@@ -619,6 +636,7 @@ export class WorkspaceAssistant {
       actorUserId: this.userId,
       content,
       byAssistant: true,
+      assistantName: this.assistantName,
     });
     if (!isLeft) throw new Refusal(`${project.key} was deleted a moment ago.`);
     return `Left the note on ${project.key}. It is the first thing the next reader sees.`;

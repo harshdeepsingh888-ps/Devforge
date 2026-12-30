@@ -15,6 +15,7 @@ export class InMemoryCommentRepository implements CommentRepository {
       authorUserId: input.authorUserId,
       content: input.content.trim(),
       byAssistant: input.byAssistant,
+      assistantName: input.assistantName,
       createdAt: timestamp,
       updatedAt: timestamp,
     };

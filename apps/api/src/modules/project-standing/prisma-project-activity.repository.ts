@@ -13,6 +13,7 @@ const NOTE = {
   authorUserId: true,
   content: true,
   byAssistant: true,
+  assistantName: true,
   createdAt: true,
 } as const;
 

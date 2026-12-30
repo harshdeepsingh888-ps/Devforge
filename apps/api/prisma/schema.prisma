@@ -407,13 +407,15 @@ model WorkItemBlocker {
 }
 
 model Comment {
-  id           String @id @default(cuid())
-  workspaceId  String
-  workItemId   String
-  authorUserId String
-  content      String
+  id            String  @id @default(cuid())
+  workspaceId   String
+  workItemId    String
+  authorUserId  String
+  content       String
   /// Written by an assistant in the author's name.
-  byAssistant  Boolean @default(false)
+  byAssistant   Boolean @default(false)
+  /// What it calls itself. Null for an access key, which does not say.
+  assistantName String?
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workItem  WorkItem  @relation(fields: [workItemId], references: [id], onDelete: Cascade)
@@ -429,13 +431,15 @@ model Comment {
 /// What someone wrote down about a project when they stopped working on it. Only
 /// ever added to: the newest one counts, the older ones stay readable.
 model ProjectNote {
-  id           String  @id @default(cuid())
-  workspaceId  String
-  projectId    String
-  authorUserId String
-  content      String
+  id            String  @id @default(cuid())
+  workspaceId   String
+  projectId     String
+  authorUserId  String
+  content       String
   /// Written by a tool such as Claude, on behalf of the author.
-  byAssistant  Boolean @default(false)
+  byAssistant   Boolean @default(false)
+  /// What it calls itself. Null for an access key, which does not say.
+  assistantName String?
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)

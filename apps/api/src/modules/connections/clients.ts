@@ -62,3 +62,6 @@ export function cleanName(name: unknown): string {
       : "";
   return text || "An assistant";
 }
+
+/** Claude Code adds the name its owner gave this server: "Claude Code (devforge)". */
+export const shortName = (name: string): string => name.replace(/ \([^()]*\)$/, "");

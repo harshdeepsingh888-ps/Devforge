@@ -9,6 +9,7 @@ import {
   BUTTON_SECONDARY,
 } from "../ui/controls";
 import { Avatar } from "../ui/Avatar";
+import { openOnArrow } from "../ui/open-on-arrow";
 import {
   buildInvitationLink,
   canManageInvitations,
@@ -266,6 +267,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                           <select
                             id={`member-role-${member.userId}`}
                             value={member.role}
+                            onKeyDown={openOnArrow}
                             onChange={(event) =>
                               void handleRoleChange(member, event.target.value as WorkspaceRole)
                             }

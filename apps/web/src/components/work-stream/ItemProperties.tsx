@@ -14,6 +14,7 @@ import type {
 import { Avatar } from "../ui/Avatar";
 import { TypeIcon } from "../ui/WorkItemMarks";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
+import { openOnArrow } from "../ui/open-on-arrow";
 
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 const NEW_TEAM = "new-team";
@@ -122,6 +123,7 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
             id="feature-epic"
             autoFocus
             value=""
+            onKeyDown={openOnArrow}
             onChange={(event) => {
               setIsChoosingEpic(false);
               void onSave({ type: "FEATURE", parentId: event.target.value });
@@ -313,6 +315,7 @@ const Choice: React.FC<{
       value={value}
       disabled={disabled}
       onChange={(event) => onChange(event.target.value)}
+      onKeyDown={openOnArrow}
       className="field-quiet h-10 w-full appearance-none truncate pl-2 pr-7 md:h-8 [&>option]:bg-card [&>option]:text-ink"
     >
       {children}

@@ -9,7 +9,7 @@ import { decisionRights, draftKey, formatDate } from "../../services/decisions";
 import { decisionLabel } from "../../services/thread-labels";
 import type { Decision, DecisionMove, Project, Workspace } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
-import { LinkedText } from "../ui/LinkedText";
+import { FormattedText } from "../ui/FormattedText";
 import {
   ALERT,
   BUTTON_DANGER,
@@ -219,9 +219,10 @@ const Loaded: React.FC<{
       {QUESTIONS.map(({ key, title }) => (
         <section key={key} className="mt-8">
           <h2 className="font-semibold">{title}</h2>
-          <p className="mt-1.5 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-ink-secondary [overflow-wrap:anywhere]">
-            <LinkedText text={decision[key]} />
-          </p>
+          <FormattedText
+            text={decision[key]}
+            className="mt-1.5 max-w-[68ch] text-[15px] leading-relaxed text-ink-secondary"
+          />
         </section>
       ))}
 

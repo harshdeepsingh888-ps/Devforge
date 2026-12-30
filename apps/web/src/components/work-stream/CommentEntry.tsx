@@ -8,8 +8,8 @@ import { COMMENT_MAX_LENGTH, commentRights, isEdited } from "../../services/comm
 import type { Comment, WorkspaceRole } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { Dialog } from "../ui/Dialog";
+import { FormattedText } from "../ui/FormattedText";
 import { GrowingText } from "../ui/GrowingText";
-import { LinkedText } from "../ui/LinkedText";
 import { TooLong } from "../ui/TooLong";
 import { Menu, MenuItem } from "../ui/Menu";
 import { ALERT, BUTTON_DANGER, BUTTON_ICON, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
@@ -108,9 +108,7 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
         </p>
 
         {draft === null ? (
-          <p className="max-w-[68ch] whitespace-pre-wrap break-words">
-            <LinkedText text={comment.content} />
-          </p>
+          <FormattedText text={comment.content} className="max-w-[68ch]" />
         ) : (
           <form
             onSubmit={(event) => {

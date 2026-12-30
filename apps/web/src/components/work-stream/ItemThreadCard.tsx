@@ -11,6 +11,7 @@ import {
   deploymentLabel,
   type ThreadLabel,
 } from "../../services/thread-labels";
+import { FormattedText } from "../ui/FormattedText";
 import { LinkedText } from "../ui/LinkedText";
 import type { ItemThread, ThreadCommit } from "../../types/api.types";
 
@@ -153,9 +154,10 @@ export const ItemThreadCard: React.FC<{
                   {decision.title}
                 </RouteLink>
               </p>
-              <p className="mt-0.5 max-w-[68ch] whitespace-pre-wrap break-words text-ink-secondary">
-                <LinkedText text={decision.decision} />
-              </p>
+              <FormattedText
+                text={decision.decision}
+                className="mt-0.5 max-w-[68ch] text-ink-secondary"
+              />
               <p className={`text-[13px] ${TEXT[status.tone]}`}>
                 Decision, {status.text.toLowerCase()}
               </p>

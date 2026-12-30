@@ -104,7 +104,7 @@ export const DueDateField: React.FC<DueDateFieldProps> = ({
       {dueDate && isOpen && <DueMark dueDate={dueDate} isBrief className="px-2 pb-1" />}
       {wasRefused && (
         <span role="alert" className="block px-2 pb-1 text-[13px] text-danger">
-          That is not a whole date. Nothing was changed.
+          Use a whole date from 2000 to 2099. Nothing was changed.
         </span>
       )}
     </>

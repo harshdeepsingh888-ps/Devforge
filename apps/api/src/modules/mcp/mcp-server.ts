@@ -22,6 +22,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 - Write titles a teammate understands without the conversation, and put the detail in the description.
 - Descriptions, comments, notes and decisions show **bold**, \`code\`, code blocks, headings and lists. In a description, a line such as "- [ ] write the test" is a box people can tick; tick one yourself by replacing it with "- [x]". Other Markdown is shown as written.
 - When you start on an item, move it; when it is finished, move it and comment on what was done.
+- Where get_workspace lists a state In Review, work that is written but not yet tried out or approved goes there, not to Done.
 - When you stop before an item is finished, comment on it: what works, what does not, and the next step.
 - When a working session ends, use leave_note once for the project as a whole. The next reader, a person or another assistant, starts from it. No passwords or keys in it.
 - An item in progress with no note and no commit may never have been begun. Say so and ask; do not guess.

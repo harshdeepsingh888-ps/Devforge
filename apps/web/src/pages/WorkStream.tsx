@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus, X } from "lucide-react";
 
 import { api } from "../api/api";
+import { AddReviewDialog } from "../components/work-stream/AddReviewDialog";
 import { Board } from "../components/work-stream/Board";
 import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
 import { IdeaList } from "../components/work-stream/IdeaList";
@@ -47,15 +48,17 @@ interface WorkStreamProps {
   onItemNotFound: () => void;
 }
 
+const inOrder = (details: WorkflowDetails): WorkflowDetails => ({
+  ...details,
+  states: [...details.states].sort((a, b) => a.position - b.position),
+});
+
 async function loadWorkflow(
   workspaceId: string,
   workflowId: string,
 ): Promise<WorkflowDetails> {
   const details = await api.getWorkflowDetails(workspaceId, workflowId);
-  return {
-    ...details,
-    states: [...details.states].sort((a, b) => a.position - b.position),
-  };
+  return inOrder(details);
 }
 
 const messageOf = (err: unknown, fallback: string): string =>
@@ -110,7 +113,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [isItemWide, setIsItemWide] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<WorkItem | null>(null);
 
-  const canEdit = workspace.membership?.role !== "VIEWER";
+  const [isAddingReview, setIsAddingReview] = useState(false);
+
+  const role = workspace.membership?.role;
+  const canEdit = role !== "VIEWER";
+  const canManage = role === "OWNER" || role === "ADMIN";
   const isLoading = itemsLoadedFor !== project.id && !loadError;
 
   // The open item is not reset here: it comes from the address, and a new
@@ -346,6 +353,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         canEdit={canEdit}
         onMove={(item, target) => void moveItem(item, target).then(setMoveError)}
         onDelete={setItemToDelete}
+        onAddReview={canManage ? () => setIsAddingReview(true) : undefined}
       />
     ) : (
       <ItemList {...itemProps} states={workflow.states} />
@@ -407,6 +415,18 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onDeleteRequest={setItemToDelete}
           onSelectItem={(target) => onSelectItem(target.id)}
           onAddChild={(parent) => setCreating({ parent })}
+        />
+      )}
+
+      {isAddingReview && workflow && (
+        <AddReviewDialog
+          workspaceId={workspace.id}
+          workflowId={workflow.workflow.id}
+          onClose={() => setIsAddingReview(false)}
+          onAdded={(details) => {
+            setWorkflow(inOrder(details));
+            setIsAddingReview(false);
+          }}
         />
       )}
 

@@ -498,3 +498,20 @@ test("an assistant writes ideas down apart from work, and makes them work when t
   assert.equal(refused.isError, true);
   assert.match(refused.text, /In Progress already/);
 });
+
+test("an assistant sees the review column where there is one, and moves work through it", async (t) => {
+  const { call, project, workspaceId } = await atWork(t);
+  const item = `${project}-1`;
+  await call("create_items", { project, items: [{ type: "TASK", title: "Fix the coupon" }] });
+  await call("move_item", { item, state: "In Progress" });
+  assert.match((await call("move_item", { item, state: "In Review" })).text, /There is no state "In Review"/);
+
+  const { id } = await prisma.workflow.findFirstOrThrow({ where: { workspaceId, isDefault: true } });
+  await new PrismaWorkflowRepository(prisma).addReviewState(id);
+
+  assert.match((await call("get_workspace")).text, /Backlog, In Progress, In Review, Done/);
+  assert.match((await call("move_item", { item, state: "in review" })).text, /^Moved .* In Review/);
+  assert.match((await call("get_project_status", { project })).text, new RegExp(`- ${item} .*In Review since`));
+  assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Done/);
+  assert.match((await call("move_item", { item, state: "Done" })).text, /^Moved .* Done/);
+});

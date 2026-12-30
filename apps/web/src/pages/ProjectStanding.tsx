@@ -172,7 +172,7 @@ const Answer: React.FC<
             <div
               className={`mt-4 border-l-4 pl-4 md:pl-5 ${note ? "border-line-strong" : "border-accent"}`}
             >
-              <ItemHeading item={stopped} {...place} isLarge />
+              <ItemHeading item={stopped} {...place} isLarge isBegun />
               <Trace item={stopped} />
             </div>
           ) : (
@@ -191,7 +191,7 @@ const Answer: React.FC<
         <ListSection title="Also in progress">
           {others.map((item) => (
             <li key={item.id} className="py-4">
-              <ItemHeading item={item} {...place} />
+              <ItemHeading item={item} {...place} isBegun />
               <Trace item={item} />
             </li>
           ))}
@@ -296,9 +296,17 @@ const Answer: React.FC<
   );
 };
 
-const ItemHeading: React.FC<{ item: StandingItem; isLarge?: boolean } & Place> = ({
+const ItemHeading: React.FC<
+  {
+    item: StandingItem;
+    isLarge?: boolean;
+    /** Says how far it is, unless that is just In Progress, as the lists here are called. */
+    isBegun?: boolean;
+  } & Place
+> = ({
   item,
   isLarge = false,
+  isBegun = false,
   ...place
 }) => (
   <>
@@ -311,6 +319,9 @@ const ItemHeading: React.FC<{ item: StandingItem; isLarge?: boolean } & Place> =
       {item.title}
     </RouteLink>
     <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+      {isBegun && item.state !== "In Progress" && (
+        <span className="font-semibold text-ink-secondary">{item.state}</span>
+      )}
       <TypeMark type={item.type} />
       <ItemKey itemKey={item.key} />
       <PriorityMark priority={item.priority} />

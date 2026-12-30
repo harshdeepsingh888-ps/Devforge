@@ -386,6 +386,13 @@ export const getWorkflowSchema = {
   },
 };
 
+export const addReviewStateSchema = {
+  ...getWorkflowSchema,
+  summary: "Add the state In Review",
+  description:
+    "Adds In Review between In Progress and Done, for work that is finished but not checked yet (OWNER or ADMIN). It holds for every project that uses the workflow and stays. Where the workflow has it already, nothing changes.",
+};
+
 /** Something besides spaces, and short enough for the request size limit. */
 const commentContent = { type: "string", pattern: "\\S", maxLength: 5_000 } as const;
 

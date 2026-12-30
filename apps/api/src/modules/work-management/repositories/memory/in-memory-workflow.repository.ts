@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import {
   WorkflowMultipleInitialStatesError,
   WorkflowStateDuplicatePositionError,
+  WorkflowStateNotFoundError,
   DuplicateStateTransitionError,
 } from "../../work-management.errors.js";
 import type {
@@ -13,7 +14,7 @@ import type {
   Workflow,
   WorkflowState,
 } from "../../work-management.types.js";
-import type { WorkflowRepository } from "../workflow.repository.js";
+import { REVIEW_STATE, type WorkflowRepository } from "../workflow.repository.js";
 
 export class InMemoryWorkflowRepository implements WorkflowRepository {
   private readonly workflows = new Map<string, Workflow>();
@@ -294,6 +295,30 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
       }
     }
     return null;
+  }
+
+  async addReviewState(workflowId: string): Promise<void> {
+    const states = await this.findStatesByWorkflow(workflowId);
+    const [started, second] = states.filter(({ category }) => category === "STARTED");
+    if (second) return;
+    const done = states.find(({ category }) => category === "COMPLETED");
+    if (!started || !done) throw new WorkflowStateNotFoundError();
+
+    const position = started.position + 1;
+    for (const state of this.states.values()) {
+      if (state.workflowId === workflowId && state.position >= position) {
+        this.states.set(state.id, { ...state, position: state.position + 1 });
+      }
+    }
+    const review = await this.createState({
+      workflowId,
+      name: REVIEW_STATE,
+      category: "STARTED",
+      position,
+    });
+    await this.createTransition({ workflowId, fromStateId: started.id, toStateId: review.id });
+    await this.createTransition({ workflowId, fromStateId: review.id, toStateId: started.id });
+    await this.createTransition({ workflowId, fromStateId: review.id, toStateId: done.id });
   }
 
   async createTransition(

@@ -24,6 +24,7 @@ import {
   getWorkItemHistorySchema,
   createWorkflowSchema,
   listWorkflowsSchema,
+  addReviewStateSchema,
   getWorkflowSchema,
   createCommentSchema,
   listCommentsSchema,
@@ -37,7 +38,7 @@ import type {
 } from "./work-management.types.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import { describeMyWork } from "./services/my-work.service.js";
-import { CommentNotFoundError, WorkItemNotFoundError } from "./work-management.errors.js";
+import { CommentNotFoundError, WorkflowNotFoundError, WorkItemNotFoundError } from "./work-management.errors.js";
 
 export interface WorkManagementRoutesOptions {
   workspaceService: WorkspaceService;
@@ -561,6 +562,33 @@ export const workManagementRoutes: FastifyPluginAsync<
             transitions,
           },
         });
+      } catch (error) {
+        return handleWorkManagementError(error, reply);
+      }
+    },
+  );
+
+  // ADD "IN REVIEW" (ADMIN+)
+  app.post<{
+    Params: { workspaceId: string; workflowId: string };
+  }>(
+    "/workflows/:workflowId/review-state",
+    {
+      preHandler: [requireWorkspaceRole("ADMIN")],
+      schema: addReviewStateSchema,
+    },
+    async (request, reply) => {
+      try {
+        const { workspaceId, workflowId } = request.params;
+        const workflow = await workflowRepository.findWorkflowById(workspaceId, workflowId);
+        if (!workflow) throw new WorkflowNotFoundError();
+
+        await workflowRepository.addReviewState(workflow.id);
+        const [states, transitions] = await Promise.all([
+          workflowRepository.findStatesByWorkflow(workflow.id),
+          workflowRepository.findTransitionsByWorkflow(workflow.id),
+        ]);
+        return reply.code(200).send({ data: { workflow, states, transitions } });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

@@ -80,14 +80,14 @@ async function setup(t: TestContext, { isOn = true } = {}) {
     assert.equal((await send("POST", `${repositoryUrl}/missed-commits`)).status, 200);
   };
 
-  const states = await prisma.workflowState.findMany({ where: { workflowId: item.workflowId } });
+  const readStates = () => prisma.workflowState.findMany({ where: { workflowId: item.workflowId } });
   const stateOf = async (id: string = item.id) => {
     const { workflowStateId } = await prisma.workItem.findUniqueOrThrow({ where: { id } });
-    return states.find((state) => state.id === workflowStateId)!.name;
+    return (await readStates()).find((state) => state.id === workflowStateId)!.name;
   };
   const moveByHand = async (name: string) => {
     const { status } = await send("POST", `/${workspaceId}/work-items/${item.id}/transition`, {
-      targetStateId: states.find((state) => state.name === name)!.id,
+      targetStateId: (await readStates()).find((state) => state.name === name)!.id,
     });
     assert.equal(status, 200);
   };
@@ -310,4 +310,24 @@ test("another workspace can neither switch it nor be moved by it", async (t) => 
   await mine.push([mine.commit(`closes ${mine.item.key}`)]);
   assert.equal(await mine.stateOf(), "Done");
   assert.equal(await theirs.stateOf(), "Backlog");
+});
+
+test("with a review column, commits still start and finish items, and leave those in review alone", async (t) => {
+  const { item, workspaceId, projectId, send, push, commit, stateOf, moveByHand } = await setup(t);
+  const added = await send("POST", `/${workspaceId}/workflows/${item.workflowId}/review-state`);
+  assert.equal(added.status, 200);
+
+  await push([commit(`wip (${item.key})`)]);
+  assert.equal(await stateOf(), "In Progress");
+  await moveByHand("In Review");
+  await push([commit(`a remark from the review (${item.key})`, minutes(1))]);
+  assert.equal(await stateOf(), "In Review");
+  await push([commit(`closes ${item.key}`, minutes(2))]);
+  assert.equal(await stateOf(), "Done");
+
+  const other = (
+    await send("POST", `/${workspaceId}/projects/${projectId}/work-items`, { type: "BUG", title: "Two" })
+  ).body.data;
+  await push([commit(`fixes ${other.key}`)]);
+  assert.equal(await stateOf(other.id), "Done", "from the backlog, past the review");
 });

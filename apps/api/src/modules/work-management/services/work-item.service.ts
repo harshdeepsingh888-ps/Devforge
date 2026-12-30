@@ -12,7 +12,12 @@ import type {
   WorkItemPriority,
   WorkItemType,
 } from "../work-management.types.js";
-import { versionOfDescription } from "../description-version.js";
+import {
+  changedFields,
+  describeChanges,
+  historyDetails,
+  type ChangedVia,
+} from "../history-details.js";
 import {
   WorkItemTitleRequiredError,
   WorkItemTypeInvalidError,
@@ -45,6 +50,7 @@ export interface CreateWorkItemParams {
   teamId?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  via?: ChangedVia | undefined;
 }
 
 export interface TransitionStateParams {
@@ -52,6 +58,7 @@ export interface TransitionStateParams {
   workItemId: string;
   actorUserId: string;
   targetStateId: string;
+  via?: ChangedVia | undefined;
 }
 
 export interface AddCommentParams {
@@ -87,6 +94,7 @@ export interface UpdateWorkItemParams {
   seen?:
     | { title?: string | undefined; descriptionVersion?: string | undefined }
     | undefined;
+  via?: ChangedVia | undefined;
 }
 
 export class WorkItemService {
@@ -239,6 +247,7 @@ export class WorkItemService {
         action: "CREATED",
         toStateId: initialState.id,
         toAssigneeUserId: workItem.assigneeUserId,
+        metadataJson: historyDetails(params.via),
       });
     }
 
@@ -386,6 +395,7 @@ export class WorkItemService {
         action: "TRANSITIONED",
         fromStateId: currentStateId,
         toStateId: params.targetStateId,
+        metadataJson: historyDetails(params.via),
       });
     }
 
@@ -564,29 +574,30 @@ export class WorkItemService {
       }
     }
 
-    const updates: Partial<typeof existing> = {};
-    if (params.title !== undefined) updates.title = params.title.trim();
-    if (params.description !== undefined) updates.description = params.description;
-    if (params.priority !== undefined) updates.priority = params.priority;
-    if (params.storyPoints !== undefined) updates.storyPoints = params.storyPoints;
-    if (params.assigneeUserId !== undefined) updates.assigneeUserId = params.assigneeUserId;
-    if (params.teamId !== undefined) updates.teamId = params.teamId;
-    if (params.parentId !== undefined) updates.parentId = params.parentId;
+    const sent: Partial<typeof existing> = {};
+    if (params.title !== undefined) sent.title = params.title.trim();
+    if (params.description !== undefined) sent.description = params.description;
+    if (params.priority !== undefined) sent.priority = params.priority;
+    if (params.storyPoints !== undefined) sent.storyPoints = params.storyPoints;
+    if (params.assigneeUserId !== undefined) sent.assigneeUserId = params.assigneeUserId;
+    if (params.teamId !== undefined) sent.teamId = params.teamId;
+    if (params.parentId !== undefined) sent.parentId = params.parentId;
+
+    const updates = changedFields(existing, sent);
+    if (Object.keys(updates).length === 0) return existing;
 
     const { seen } = params;
     if (
       updates.title !== undefined &&
       seen?.title !== undefined &&
-      seen.title !== existing.title &&
-      updates.title !== existing.title
+      seen.title !== existing.title
     ) {
       throw new WorkItemTextChangedError("title", existing);
     }
     if (
       updates.description !== undefined &&
       seen?.descriptionVersion !== undefined &&
-      seen.descriptionVersion !== existing.descriptionVersion &&
-      versionOfDescription(updates.description) !== existing.descriptionVersion
+      seen.descriptionVersion !== existing.descriptionVersion
     ) {
       throw new WorkItemTextChangedError("description", existing);
     }
@@ -621,6 +632,21 @@ export class WorkItemService {
         workItemId: updated.id,
         actorUserId: params.actorUserId,
         action: "UPDATED",
+        ...(updates.assigneeUserId !== undefined && {
+          fromAssigneeUserId: existing.assigneeUserId,
+          toAssigneeUserId: updates.assigneeUserId,
+        }),
+        metadataJson: historyDetails(
+          params.via,
+          await describeChanges(existing, updates, {
+            ofTeam: async (id) =>
+              (await this.teamRepo?.findById(params.workspaceId, id))?.name ?? null,
+            ofItem: async (id) => {
+              const item = await this.workItemRepo.findById(params.workspaceId, id);
+              return item && `${item.key} ${item.title}`;
+            },
+          }),
+        ),
       });
     }
 

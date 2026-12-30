@@ -4,7 +4,7 @@ import test from "node:test";
 import { buildApp } from "../../app.js";
 import { InMemoryUserRepository } from "../auth/repositories/memory/in-memory-user.repository.js";
 import { JwtAccessTokenService } from "../auth/security/jwt.service.js";
-import { resolvePeople, withActors, withAuthors } from "./work-management.people.js";
+import { resolvePeople, withAuthors, withPeople } from "./work-management.people.js";
 
 const JWT_SECRET = "devforge-default-development-jwt-signing-secret-key-32bytes";
 
@@ -33,7 +33,9 @@ test("@devforge/api: people — an author that cannot be found is null, not an e
     { id: "c1", authorUserId: ada.id },
     { id: "c2", authorUserId: "gone" },
   ]);
-  const entries = await withActors(users, [{ id: "h1", actorUserId: "gone" }]);
+  const entries = await withPeople(users, [
+    { id: "h1", actorUserId: "gone", fromAssigneeUserId: null, toAssigneeUserId: "gone" },
+  ]);
 
   assert.deepEqual(comments[0]?.author, { id: ada.id, displayName: "Ada" });
   assert.equal(comments[1]?.author, null);

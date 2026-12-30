@@ -1,3 +1,6 @@
+/** Far above any estimate, and far below what the database column can hold. */
+export const STORY_POINTS_MAX = 1_000;
+
 export const createWorkItemSchema = {
   tags: ["Work Management"],
   summary: "Create a work item",
@@ -26,7 +29,12 @@ export const createWorkItemSchema = {
         type: "string",
         enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
       },
-      storyPoints: { type: "integer", minimum: 0, nullable: true },
+      storyPoints: {
+        type: "integer",
+        minimum: 0,
+        maximum: STORY_POINTS_MAX,
+        nullable: true,
+      },
     },
   },
   response: {
@@ -127,7 +135,12 @@ export const updateWorkItemSchema = {
       title: { type: "string", minLength: 1, maxLength: 255 },
       description: { type: "string", nullable: true },
       priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "URGENT"] },
-      storyPoints: { type: "integer", minimum: 0, nullable: true },
+      storyPoints: {
+        type: "integer",
+        minimum: 0,
+        maximum: STORY_POINTS_MAX,
+        nullable: true,
+      },
       assigneeUserId: { type: "string", nullable: true },
       teamId: { type: "string", nullable: true },
       parentId: { type: "string", nullable: true },

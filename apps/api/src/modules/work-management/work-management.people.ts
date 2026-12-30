@@ -49,18 +49,44 @@ export async function withAuthors<T extends { authorUserId: string }>(
   }));
 }
 
-/** Adds `actor` to each history entry; null when the user can no longer be found. */
-export async function withActors<T extends { actorUserId: string }>(
+/**
+ * Adds who did it and whom it was assigned to; null when the user can no longer
+ * be found, or when the entry is not about an assignment.
+ */
+export async function withPeople<
+  T extends {
+    actorUserId: string;
+    fromAssigneeUserId: string | null;
+    toAssigneeUserId: string | null;
+  },
+>(
   userRepository: Pick<UserRepository, "findById">,
   entries: readonly T[],
-): Promise<Array<T & { actor: PersonSummary | null }>> {
+): Promise<
+  Array<
+    T & {
+      actor: PersonSummary | null;
+      fromAssignee: PersonSummary | null;
+      toAssignee: PersonSummary | null;
+    }
+  >
+> {
   const people = await resolvePeople(
     userRepository,
-    entries.map((entry) => entry.actorUserId),
+    entries
+      .flatMap((entry) => [
+        entry.actorUserId,
+        entry.fromAssigneeUserId,
+        entry.toAssigneeUserId,
+      ])
+      .filter((id) => id !== null),
   );
+  const find = (id: string | null) => (id ? (people.get(id) ?? null) : null);
 
   return entries.map((entry) => ({
     ...entry,
-    actor: people.get(entry.actorUserId) ?? null,
+    actor: find(entry.actorUserId),
+    fromAssignee: find(entry.fromAssigneeUserId),
+    toAssignee: find(entry.toAssigneeUserId),
   }));
 }

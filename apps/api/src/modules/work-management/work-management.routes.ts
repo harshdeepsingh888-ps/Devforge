@@ -6,7 +6,7 @@ import type { WorkItemRepository } from "./repositories/work-item.repository.js"
 import type { CommentRepository } from "./repositories/comment.repository.js";
 import type { WorkItemHistoryRepository } from "./repositories/work-item-history.repository.js";
 import type { UserRepository } from "../auth/repositories/user.repository.js";
-import { withActors, withAuthors } from "./work-management.people.js";
+import { withPeople, withAuthors } from "./work-management.people.js";
 import {
   createWorkspaceTenantGuard,
   requireWorkspaceRole,
@@ -355,7 +355,7 @@ export const workManagementRoutes: FastifyPluginAsync<
 
         return reply
           .code(200)
-          .send({ data: await withActors(userRepository, history) });
+          .send({ data: await withPeople(userRepository, history) });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

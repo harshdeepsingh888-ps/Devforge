@@ -392,3 +392,27 @@ test("a description is only replaced by someone who read it", async (t) => {
   // Nothing to lose, nothing to read first.
   assert.equal((await call("update_item", { item, description: "Fresh" })).isError, false);
 });
+
+test("the history says what was done through an assistant", async (t) => {
+  const { app, call, project, workspaceId, ada } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "One" }] });
+  const item = `${project}-1`;
+  await call("update_item", { item, title: "Two" });
+  await call("move_item", { item, state: "In Progress" });
+
+  const { id } = await prisma.workItem.findFirstOrThrow({ where: { workspaceId } });
+  const { data } = (
+    await app.inject({
+      url: `/api/workspaces/${workspaceId}/work-items/${id}/history`,
+      headers: { authorization: `Bearer ${ada.accessToken}` },
+    })
+  ).json();
+  assert.deepEqual(
+    data.map(({ metadataJson }: { metadataJson: string }) => JSON.parse(metadataJson)),
+    [
+      { via: "assistant" },
+      { changes: [{ field: "title", from: "One", to: "Two" }], via: "assistant" },
+      { via: "assistant" },
+    ],
+  );
+});

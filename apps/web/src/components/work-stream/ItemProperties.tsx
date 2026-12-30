@@ -39,6 +39,7 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
 }) => {
   const { members, membersById, teams } = usePeople();
   const [points, setPoints] = useState(item.storyPoints?.toString() ?? "");
+  const [werePointsRefused, setPointsRefused] = useState(false);
   const [isNamingTeam, setIsNamingTeam] = useState(false);
 
   // Someone else can change them too. Leaving the field must not put the old
@@ -58,11 +59,18 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
       parentTypesFor(type).includes(candidate.type ?? "TASK"),
   );
 
-  const savePoints = async (): Promise<void> => {
+  const savePoints = async (field: HTMLInputElement): Promise<void> => {
+    // A stray "e" or "-" reads as empty, which would erase the points.
+    if (!field.validity.valid) {
+      field.value = "";
+      setPoints(item.storyPoints?.toString() ?? "");
+      setPointsRefused(true);
+      return;
+    }
     const next = points.trim() === "" ? null : Number(points);
     if (next === (item.storyPoints ?? null)) return;
 
-    if ((next !== null && !Number.isFinite(next)) || !(await onSave({ storyPoints: next }))) {
+    if (!(await onSave({ storyPoints: next }))) {
       setPoints(item.storyPoints?.toString() ?? "");
     }
   };
@@ -119,19 +127,29 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
         <input
           type="number"
           min={0}
+          max={1000}
           step={1}
           aria-label="Story points"
           value={points}
           placeholder="Not estimated"
           disabled={!canEdit}
-          onChange={(event) => setPoints(event.target.value)}
-          onBlur={() => void savePoints()}
+          onChange={(event) => {
+            setPoints(event.target.value);
+            setPointsRefused(false);
+          }}
+          onBlur={(event) => void savePoints(event.currentTarget)}
           onKeyDown={(event) => {
             if (event.key === "Enter") event.currentTarget.blur();
           }}
           className="field-quiet h-10 w-full px-2 tabular-nums [appearance:textfield] md:h-8 [&::-webkit-inner-spin-button]:appearance-none"
         />
       </dd>
+
+      {werePointsRefused && (
+        <dd role="alert" className="col-start-2 px-2 pb-1 text-[13px] text-danger">
+          Points are a whole number from 0 to 1000.
+        </dd>
+      )}
 
       <dt>Team</dt>
       <dd>

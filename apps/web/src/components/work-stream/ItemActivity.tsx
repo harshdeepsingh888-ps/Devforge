@@ -7,6 +7,8 @@ import {
   formatWhen,
   mergeActivity,
   personLabel,
+  readDetails,
+  replacedDescription,
 } from "../../services/activity-labels";
 import { COMMENT_MAX_LENGTH } from "../../services/comments";
 import type {
@@ -164,15 +166,27 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             }
 
             const { change } = entry;
+            const replaced = replacedDescription(change);
             return (
-              <li key={change.id} className="pl-9 text-[13px] text-ink-muted">
+              <li key={change.id} className="pl-9 text-[13px] text-ink-muted [overflow-wrap:anywhere]">
                 {personLabel({
                   person: change.actor,
                   userId: change.actorUserId,
                   currentUserId,
                 })}{" "}
-                {describeHistoryAction(change, { currentUserId, states, members })},{" "}
+                {describeHistoryAction(change, { currentUserId, states, members })}
+                {readDetails(change).isByAssistant && " through an assistant"},{" "}
                 {formatWhen(change.createdAt)}
+                {replaced && (
+                  <details className="mt-1">
+                    <summary className="w-fit cursor-pointer rounded py-1 text-ink-secondary hover:text-ink">
+                      Show the text before
+                    </summary>
+                    <p className="mt-1 whitespace-pre-wrap border-l-2 border-line pl-3 text-ink-secondary">
+                      {replaced}
+                    </p>
+                  </details>
+                )}
               </li>
             );
           })}

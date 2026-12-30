@@ -1,87 +1,10 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
-import test, { type TestContext } from "node:test";
+import test from "node:test";
 
-import { buildApp } from "../../app.js";
-import { prisma } from "../../infrastructure/database/prisma.js";
-import { createAuthenticationModule } from "../auth/auth.module.js";
-import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
-import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
-import { PrismaWorkItemHistoryRepository } from "./repositories/prisma/prisma-work-item-history.repository.js";
-import { PrismaWorkItemRepository } from "./repositories/prisma/prisma-work-item.repository.js";
-import { PrismaWorkflowRepository } from "./repositories/prisma/prisma-workflow.repository.js";
-
-/** One item in the real database, and a way to save it over HTTP. */
-async function setup(t: TestContext) {
-  const authentication = createAuthenticationModule({
-    accessToken: {
-      secret: "a-signing-secret-only-used-by-this-test-file",
-      issuer: "devforge",
-      audience: "devforge-api",
-      expiresInSeconds: 900,
-    },
-    refreshTokenExpiresInSeconds: 3600,
-  });
-  const app = buildApp({
-    serverOptions: { logger: false },
-    authenticationService: authentication.authenticationService,
-    accessTokenService: authentication.accessTokenService,
-    userRepository: authentication.userRepository,
-    workspaceRepository: new PrismaWorkspaceRepository(),
-    projectRepository: new PrismaProjectRepository(),
-    workItemRepository: new PrismaWorkItemRepository(),
-    workflowRepository: new PrismaWorkflowRepository(),
-    workItemHistoryRepository: new PrismaWorkItemHistoryRepository(),
-  });
-
-  const { user, accessToken } = (
-    await app.inject({
-      method: "POST",
-      url: "/api/auth/register",
-      payload: {
-        email: `edits-${randomBytes(6).toString("hex")}@example.test`,
-        password: randomBytes(9).toString("base64url"),
-        displayName: "Ada",
-      },
-    })
-  ).json();
-
-  const send = async (method: "GET" | "POST" | "PATCH", url: string, payload?: object) => {
-    const response = await app.inject({
-      method,
-      url: `/api/workspaces${url}`,
-      headers: { authorization: `Bearer ${accessToken}` },
-      ...(payload && { payload }),
-    });
-    return { status: response.statusCode, body: response.json() };
-  };
-
-  const workspace = (await send("POST", "", { name: "Edits" })).body.data;
-  t.after(async () => {
-    await app.close();
-    await prisma.workspace.deleteMany({ where: { id: workspace.id } });
-    await prisma.user.deleteMany({ where: { id: user.id } });
-  });
-
-  const project = (await send("POST", `/${workspace.id}/projects`, { name: "Shop" }))
-    .body.data;
-  const created = await send("POST", `/${workspace.id}/projects/${project.id}/work-items`, {
-    type: "TASK",
-    title: "First title",
-    description: "First text",
-  });
-  assert.equal(created.status, 201);
-  const url = `/${workspace.id}/work-items/${created.body.data.id}`;
-
-  return {
-    item: created.body.data,
-    save: (changes: object) => send("PATCH", url, changes),
-    read: async () => (await prisma.workItem.findUniqueOrThrow({ where: { id: created.body.data.id } })),
-  };
-}
+import { setupItem } from "./item.test-support.js";
 
 test("a description someone else changed is not replaced, and comes back with the refusal", async (t) => {
-  const { item, save, read } = await setup(t);
+  const { item, save, read } = await setupItem(t);
   const seen = { descriptionVersion: item.descriptionVersion };
 
   const first = await save({ description: "Ada's text", seen });
@@ -104,7 +27,7 @@ test("a description someone else changed is not replaced, and comes back with th
 });
 
 test("a title someone else changed is not replaced", async (t) => {
-  const { save, read } = await setup(t);
+  const { save, read } = await setupItem(t);
   const seen = { title: "First title" };
 
   assert.equal((await save({ title: "Ada's title", seen })).status, 200);
@@ -118,7 +41,7 @@ test("a title someone else changed is not replaced", async (t) => {
 });
 
 test("changes to different fields are both kept", async (t) => {
-  const { item, save, read } = await setup(t);
+  const { item, save, read } = await setupItem(t);
 
   assert.equal((await save({ priority: "URGENT", title: "New title" })).status, 200);
   const other = await save({
@@ -132,7 +55,7 @@ test("changes to different fields are both kept", async (t) => {
 });
 
 test("a refused text takes the rest of its request with it", async (t) => {
-  const { item, save, read } = await setup(t);
+  const { item, save, read } = await setupItem(t);
   await save({ description: "Ada's text" });
 
   const late = await save({
@@ -145,7 +68,7 @@ test("a refused text takes the rest of its request with it", async (t) => {
 });
 
 test("of many saves at the same moment exactly one goes through", async (t) => {
-  const { item, save, read } = await setup(t);
+  const { item, save, read } = await setupItem(t);
   const texts = ["one", "two", "three", "four", "five"];
 
   const answers = await Promise.all(
@@ -160,7 +83,7 @@ test("of many saves at the same moment exactly one goes through", async (t) => {
 });
 
 test("a client that does not say what it saw can still save", async (t) => {
-  const { save, read } = await setup(t);
+  const { save, read } = await setupItem(t);
   assert.equal((await save({ description: null })).status, 200);
   assert.equal((await save({ description: "Back again" })).status, 200);
   assert.equal((await read()).description, "Back again");

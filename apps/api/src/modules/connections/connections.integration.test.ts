@@ -36,6 +36,7 @@ import {
   ConnectionService,
   MAX_CONNECTIONS_PER_PERSON,
 } from "./connection.service.js";
+import { cleanName, shortName } from "./clients.js";
 import { PrismaConnectionRepository } from "./prisma-connection.repository.js";
 
 const MINUTE = 60_000;
@@ -233,6 +234,7 @@ test("Connections — an assistant finds its way in, and acts for one person in 
   const { declineTo, ...rest } = shown.json().data;
   assert.deepEqual(rest, {
     clientName: "Claude Code (devforge)",
+    shownAs: "Claude Code",
     receiver: "this computer",
     isDemo: false,
   });
@@ -309,6 +311,14 @@ test("Connections — everyone reads whose assistant did it, and which one", asy
       assert.deepEqual(JSON.parse(metadataJson), { via: "assistant", assistant: "Claude Code" });
     }
   }
+});
+
+test("Connections — a name others read is one short line, or none", () => {
+  const shown = (name: unknown) => shortName(cleanName(name));
+  assert.equal(shown("Claude Code (devforge)"), "Claude Code");
+  assert.equal(shown("Claude\n\u202e  Code"), "Claude Code");
+  assert.equal(shown("x".repeat(500))?.length, 60);
+  for (const nothing of [undefined, 7, "", " \n\u200b "]) assert.equal(shown(nothing), null);
 });
 
 test("Connections — /mcp says where to sign in, and nothing else pretends to know", async (t) => {

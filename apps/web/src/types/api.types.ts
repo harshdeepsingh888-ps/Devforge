@@ -314,6 +314,8 @@ export interface AssistantConnection {
 export interface AssistantAsking {
   /** What it calls itself. Nobody checked it. */
   clientName: string;
+  /** What the others in the workspace will read. */
+  shownAs: string;
   receiver: "claude.ai" | "this computer";
   declineTo: string;
   isDemo: boolean;

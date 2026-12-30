@@ -184,7 +184,7 @@ export class WorkspaceAssistant {
   /** Throws when the person is not a member. */
   static async open(
     deps: AssistantDependencies,
-    holder: { workspaceId: string; userId: string; assistantName?: string },
+    holder: { workspaceId: string; userId: string; assistantName?: string | null },
   ): Promise<WorkspaceAssistant> {
     const { name, membership } = await deps.workspaceService.getWorkspaceForUser(
       holder.workspaceId,

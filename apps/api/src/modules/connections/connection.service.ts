@@ -69,7 +69,7 @@ export interface ConnectionHolder {
   userId: string;
   workspaceId: string;
   /** What others read beside the person's name, such as "Claude Code". */
-  assistantName: string;
+  assistantName: string | null;
 }
 
 export interface ConnectionServiceDependencies {
@@ -125,12 +125,20 @@ export class ConnectionService {
   async describe(
     userId: string,
     request: AuthorizationRequest,
-  ): Promise<{ clientName: string; receiver: string; declineTo: string; isDemo: boolean }> {
+  ): Promise<{
+    clientName: string;
+    /** What the others in the workspace will read. */
+    shownAs: string;
+    receiver: string;
+    declineTo: string;
+    isDemo: boolean;
+  }> {
     const client = this.checkRequest(request);
     const user = await this.dependencies.users.findById(userId);
     if (!user) throw signedOut();
     return {
       clientName: client.name,
+      shownAs: shortName(client.name) ?? "an assistant",
       receiver: receiverOf(request.redirect_uri),
       declineTo: this.answer(request, { error: "access_denied" }),
       isDemo: this.dependencies.isDemoEmail(user.email),

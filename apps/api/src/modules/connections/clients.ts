@@ -54,14 +54,20 @@ export function isRegistered(client: AssistantClient, address: string): boolean 
 export const receiverOf = (address: string): "claude.ai" | "this computer" =>
   address === HOSTED_CALLBACK ? "claude.ai" : "this computer";
 
+const UNNAMED = "An assistant";
+
 /** The name is shown to people, so nothing in it may hide or reorder text. */
 export function cleanName(name: unknown): string {
   const text =
     typeof name === "string"
       ? name.replace(/[\p{C}\p{Z}]+/gu, " ").trim().slice(0, 60).trim()
       : "";
-  return text || "An assistant";
+  return text || UNNAMED;
 }
 
-/** Claude Code adds the name its owner gave this server: "Claude Code (devforge)". */
-export const shortName = (name: string): string => name.replace(/ \([^()]*\)$/, "");
+/**
+ * The name others read beside the person's: "Claude Code" for "Claude Code (devforge)",
+ * where Claude Code adds what its owner called this server. Null when it gave no name.
+ */
+export const shortName = (name: string): string | null =>
+  name === UNNAMED ? null : name.replace(/ \([^()]*\)$/, "");

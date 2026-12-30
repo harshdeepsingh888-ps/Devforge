@@ -1,7 +1,7 @@
 import type { AuthUser } from "../auth/auth.types.js";
 import type { PasswordService } from "../auth/services/password.service.js";
 import { notInDemo, samePassword, signedOut, wrongPassword } from "./account.errors.js";
-import type { AccountRepository } from "./account.repository.js";
+import type { AccountRepository, EndedAccess } from "./account.repository.js";
 
 export interface Account {
   id: string;
@@ -32,13 +32,12 @@ export class AccountService {
     return this.toAccount(user);
   }
 
-  /** Returns how many other sessions it ended. */
   async changePassword(input: {
     userId: string;
     sessionId: string;
     currentPassword: string;
     newPassword: string;
-  }): Promise<number> {
+  }): Promise<EndedAccess> {
     const { accounts, passwords, isDemoEmail } = this.dependencies;
     const user = await this.find(input.userId);
     if (isDemoEmail(user.email)) throw notInDemo();

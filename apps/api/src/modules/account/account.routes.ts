@@ -1,7 +1,7 @@
-import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 
 import { requireAuth } from "../auth/guards/require-auth.guard.js";
-import { AccountError } from "./account.errors.js";
+import { sendAccountError } from "./account.errors.js";
 import type { AccountService } from "./account.service.js";
 
 export interface AccountRoutesOptions {
@@ -29,15 +29,6 @@ const accountResponse = {
 } as const;
 
 const security = [{ bearerAuth: [] }];
-
-function sendAccountError(error: unknown, request: FastifyRequest, reply: FastifyReply) {
-  if (!(error instanceof AccountError)) throw error;
-  return reply.code(error.statusCode).send({
-    error: error.code,
-    message: error.message,
-    requestId: request.id,
-  });
-}
 
 /** The signed-in person's own account. No route here takes a user id. */
 export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (
@@ -115,7 +106,7 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (
         tags: ["Account"],
         summary: "Change your password",
         description:
-          "Ends every other session of the account. The one that asks stays signed in.",
+          "Ends every other session of the account and deletes its access keys. The session that asks stays signed in.",
         security,
         body: {
           type: "object",
@@ -132,7 +123,10 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (
             properties: {
               data: {
                 type: "object",
-                properties: { endedSessions: { type: "integer" } },
+                properties: {
+                  endedSessions: { type: "integer" },
+                  deletedKeys: { type: "integer" },
+                },
               },
             },
           },
@@ -142,12 +136,12 @@ export const accountRoutes: FastifyPluginAsync<AccountRoutesOptions> = async (
     async (request, reply) => {
       const { userId, sessionId } = request.auth!;
       try {
-        const endedSessions = await accountService.changePassword({
+        const ended = await accountService.changePassword({
           userId,
           sessionId,
           ...request.body,
         });
-        return reply.send({ data: { endedSessions } });
+        return reply.send({ data: ended });
       } catch (error) {
         return sendAccountError(error, request, reply);
       }

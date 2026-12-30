@@ -21,6 +21,8 @@ import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
 import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-thread.repository.js";
 import { PrismaReleasedCommitRepository } from "./modules/traceability/prisma-released-commit.repository.js";
+import { AccessKeyService } from "./modules/access-keys/access-key.service.js";
+import { PrismaAccessKeyRepository } from "./modules/access-keys/prisma-access-key.repository.js";
 import { AccountService } from "./modules/account/account.service.js";
 import { PrismaAccountRepository } from "./modules/account/prisma-account.repository.js";
 import { DemoService, isDemoEmail } from "./modules/demo/demo.service.js";
@@ -105,6 +107,11 @@ const app = buildApp({
   accountService: new AccountService({
     accounts: new PrismaAccountRepository(prisma),
     passwords: new Argon2PasswordService(),
+    isDemoEmail,
+  }),
+  accessKeyService: new AccessKeyService({
+    keys: new PrismaAccessKeyRepository(prisma),
+    users: authenticationModule.userRepository,
     isDemoEmail,
   }),
   demoService,

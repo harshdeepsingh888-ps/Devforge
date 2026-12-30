@@ -123,9 +123,28 @@ model WorkspaceMember {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  accessKeys AccessKey[]
+
   @@id([workspaceId, userId])
   @@index([userId])
   @@index([workspaceId])
+}
+
+/// Lets a tool such as Claude act for one member in one workspace. Only the hash
+/// of the key is kept. It belongs to the membership, so it ends when that does.
+model AccessKey {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  name        String
+  keyHash     String    @unique
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  member WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workspaceId, userId])
 }
 
 model Project {

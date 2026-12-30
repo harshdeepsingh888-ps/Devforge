@@ -1,3 +1,5 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+
 export class AccountError extends Error {
   constructor(
     readonly code: string,
@@ -7,6 +9,19 @@ export class AccountError extends Error {
     super(message);
     this.name = "AccountError";
   }
+}
+
+export function sendAccountError(
+  error: unknown,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  if (!(error instanceof AccountError)) throw error;
+  return reply.code(error.statusCode).send({
+    error: error.code,
+    message: error.message,
+    requestId: request.id,
+  });
 }
 
 /** The account or the session behind a still valid access token is gone. */

@@ -21,7 +21,9 @@ import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
 import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-thread.repository.js";
 import { PrismaReleasedCommitRepository } from "./modules/traceability/prisma-released-commit.repository.js";
-import { DemoService } from "./modules/demo/demo.service.js";
+import { AccountService } from "./modules/account/account.service.js";
+import { PrismaAccountRepository } from "./modules/account/prisma-account.repository.js";
+import { DemoService, isDemoEmail } from "./modules/demo/demo.service.js";
 import { PrismaDemoRepository } from "./modules/demo/prisma-demo.repository.js";
 import { Argon2PasswordService } from "./modules/auth/services/password.service.js";
 import { WorkItemService } from "./modules/work-management/services/work-item.service.js";
@@ -100,6 +102,11 @@ const app = buildApp({
     await prisma.$queryRaw`SELECT 1`;
   },
   authenticationService: authenticationModule.authenticationService,
+  accountService: new AccountService({
+    accounts: new PrismaAccountRepository(prisma),
+    passwords: new Argon2PasswordService(),
+    isDemoEmail,
+  }),
   demoService,
   accessTokenService: authenticationModule.accessTokenService,
   // Only ever used through a one-way derivation, see webhooks/github-signature.ts.

@@ -5,6 +5,14 @@ numbered releases: every change goes live from `main`, so entries are grouped by
 date. Smaller changes are in the
 [merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
 
+## 30 December 2026
+
+### Added
+
+- **Account settings**, in the menu under your name: change your name or your password.
+  A new password signs you out everywhere else.
+  ([#80](https://github.com/harshdeepsingh888-ps/Devforge/pull/80))
+
 ## 29 December 2026
 
 ### Added

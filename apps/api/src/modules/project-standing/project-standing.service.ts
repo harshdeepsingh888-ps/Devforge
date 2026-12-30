@@ -6,7 +6,7 @@ import {
 import type { ArchitectureDecisionRepository } from "../architecture/repositories/architecture.repository.js";
 import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
-import { readHistoryDetails } from "../work-management/history-details.js";
+import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
 import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
 import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
 import {
@@ -99,7 +99,7 @@ export type RecentEntry = { at: string; items: { id: string; key: string; title:
   | { kind: "note"; note: StandingNote }
   | { kind: "project-note"; note: StandingNote }
   | { kind: "commit"; commit: StandingCommit }
-  /** About several items only when somebody created them in one go. */
+  /** Changes made in one go are told as one; only created items can be several. */
   | { kind: "change"; change: StandingChange }
   /** Only its state of today: when it was proposed, or last changed after that. */
   | { kind: "decision"; decision: StandingDecision }
@@ -143,7 +143,7 @@ export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 15, gro
 /** How far back somebody can look in one go. */
 export const CHANGES_LIMIT = 200;
 const MIN_READ = 100;
-/** Items created at most this long after each other were created in one go. */
+/** Changes at most this long after each other were made in one go. */
 const ONE_GO_MS = 10 * 60 * 1000;
 const TEXT_LIMIT = 1_000;
 export const PROJECT_NOTE_LIMIT = 5_000;
@@ -396,7 +396,7 @@ export class ProjectStandingService {
     },
     { limit, since }: TimelineWindow,
   ): Promise<{ entries: RecentEntry[]; hasMore: boolean }> {
-    // More than wanted, because items created in one go become one entry. And one more
+    // More than wanted, because changes made in one go become one entry. And one more
     // of each kind, to know whether there are others.
     const enough = Math.max(limit, MIN_READ);
     const window = { limit: enough + 1, ...(since && { since }) };
@@ -479,7 +479,7 @@ export class ProjectStandingService {
       .filter(({ at }) => !since || Date.parse(at) >= since.getTime())
       .sort((a, b) => byNewest(a.at, b.at));
 
-    const entries = createdInOneGo(all.slice(0, enough));
+    const entries = doneInOneGo(all.slice(0, enough));
     return {
       entries: entries.slice(0, limit),
       hasMore: entries.length > limit || all.length > enough,
@@ -507,31 +507,72 @@ function withoutOldTexts(metadataJson: string | null): string | null {
   });
 }
 
-/** Twenty items written down in a row are one thing that happened, not twenty. */
-function createdInOneGo(entries: readonly RecentEntry[]): RecentEntry[] {
-  const joined: { entry: RecentEntry; oldest: number }[] = [];
-  for (const entry of entries) {
-    const last = joined.at(-1);
-    const newer = last?.entry;
-    if (
-      last &&
-      newer?.kind === "change" &&
-      entry.kind === "change" &&
-      newer.change.action === "CREATED" &&
-      entry.change.action === "CREATED" &&
-      newer.change.actorUserId === entry.change.actorUserId &&
-      // Both through an assistant or both by hand, both ideas or both work.
-      newer.change.metadataJson === entry.change.metadataJson &&
-      last.oldest - Date.parse(entry.at) <= ONE_GO_MS
-    ) {
-      // In the order they were created.
-      newer.items = [...entry.items, ...newer.items];
-      last.oldest = Date.parse(entry.at);
-    } else {
-      joined.push({ entry: { ...entry }, oldest: Date.parse(entry.at) });
-    }
+type ChangeEntry = Extract<RecentEntry, { kind: "change" }>;
+
+/**
+ * Two changes, one right after the other, told as one. Null when they are two things.
+ * Twenty items written down in a row are one plan; an item that went from Backlog over In
+ * Progress to Done was finished; and four fields filled in one by one are one edit.
+ */
+function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null {
+  const [from, to] = [older.change, newer.change];
+  if (from.action !== to.action || from.actorUserId !== to.actorUserId) return null;
+
+  if (to.action === "CREATED") {
+    // Both through an assistant or both by hand, both ideas or both work.
+    if (from.metadataJson !== to.metadataJson) return null;
+    return { ...newer, items: [...older.items, ...newer.items] };
   }
-  return joined.map(({ entry }) => entry);
+  if (older.items[0]?.id !== newer.items[0]?.id) return null;
+
+  if (to.action === "TRANSITIONED") {
+    const isBack = from.fromState === to.toState;
+    if (isBack || from.metadataJson !== to.metadataJson) return null;
+    return { ...newer, change: { ...to, fromState: from.fromState } };
+  }
+
+  const [before, after] = [from, to].map(({ metadataJson }) => readHistoryDetails(metadataJson));
+  const fields = [...before!.changes, ...after!.changes].map(({ field }) => field);
+  if (
+    before!.isByAssistant !== after!.isByAssistant ||
+    before!.changes.length === 0 ||
+    after!.changes.length === 0 ||
+    new Set(fields).size !== fields.length
+  ) {
+    return null;
+  }
+  const assigned = before!.changes.some(({ field }) => field === "assignee") ? from : to;
+  return {
+    ...newer,
+    change: {
+      ...to,
+      fromAssigneeUserId: assigned.fromAssigneeUserId,
+      fromAssignee: assigned.fromAssignee,
+      toAssigneeUserId: assigned.toAssigneeUserId,
+      toAssignee: assigned.toAssignee,
+      metadataJson: historyDetails(after!.isByAssistant ? "assistant" : undefined, [
+        ...before!.changes,
+        ...after!.changes,
+      ]),
+    },
+  };
+}
+
+function doneInOneGo(entries: readonly RecentEntry[]): RecentEntry[] {
+  const joined: RecentEntry[] = [];
+  let oldest = 0;
+  for (const entry of entries) {
+    const at = Date.parse(entry.at);
+    const newer = joined.at(-1);
+    const both =
+      newer?.kind === "change" && entry.kind === "change" && oldest - at <= ONE_GO_MS
+        ? joinChanges(entry, newer)
+        : null;
+    if (both) joined[joined.length - 1] = both;
+    else joined.push(entry);
+    oldest = at;
+  }
+  return joined;
 }
 
 function toCommit(commit: ActivityCommit): StandingCommit {

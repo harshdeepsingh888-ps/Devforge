@@ -117,7 +117,7 @@ test("a project says where it stopped, what comes next and what was decided", as
     found.recent.map(({ kind, items }) => [kind, items.length]),
     [
       ["decision", 0], ["decision", 0],
-      ["change", 1], ["change", 1], ["change", 1],
+      ["change", 1], ["change", 1],
       ["note", 1], ["note", 1],
       ["change", 1],
       // Created in one go, in the order they were created.
@@ -125,9 +125,10 @@ test("a project says where it stopped, what comes next and what was decided", as
       ["commit", 2], ["commit", 1],
     ],
   );
+  // Two moves, told as one.
   const [, , started, finished] = found.recent.map((entry) => (entry.kind === "change" ? entry : null));
   assert.equal(started!.items[0]!.key, silent.key);
-  assert.deepEqual([finished!.change.fromState, finished!.change.toState], ["In Progress", "Done"]);
+  assert.deepEqual([finished!.change.fromState, finished!.change.toState], ["Backlog", "Done"]);
   assert.equal(finished!.change.actor!.displayName, "Ada");
   const created = found.recent.find(({ items }) => items.length === 6)!;
   assert.deepEqual(created.items.map(({ key }) => key), [first, epic, silent, stopped, done, urgent].map(({ key }) => key));
@@ -216,13 +217,16 @@ test("the database and the in-memory version find the same", async (t) => {
 });
 
 test("what happened can be read further back, and says when there is more", async (t) => {
-  const { add, note, save, item, send, workspaceId, projectId, standing } = await setup(t);
+  const { add, note, save, item, user, send, workspaceId, projectId, standing } = await setup(t);
   for (let i = 1; i <= 16; i += 1) await add({ title: `Planned ${i}` });
   // One entry, so a long plan does not push everything else out.
   assert.deepEqual((await standing()).recent.map(({ items }) => items.length), [17]);
   assert.equal((await standing()).hasMoreRecent, false);
   await save({ description: "A secret plan" });
   await save({ description: "Another plan", priority: "HIGH" });
+  await save({ storyPoints: 3 });
+  await save({ assigneeUserId: user.id });
+  await save({ title: "Renamed" });
   for (let i = 1; i <= 20; i += 1) await note(item, `Note ${i}`);
 
   const short = await standing();
@@ -235,9 +239,11 @@ test("what happened can be read further back, and says when there is more", asyn
   assert.equal(hasMore, false);
   assert.deepEqual(entries.slice(0, 15), short.recent);
   assert.deepEqual(entries.slice(20).map(({ kind }) => kind), ["change", "change", "change"]);
+  // The description changed twice, so those are two edits. The rest was filled in one by one.
   const edit = entries[20]!;
   assert.ok(edit.kind === "change");
-  assert.match(edit.change.metadataJson!, /"priority","from":"MEDIUM","to":"HIGH"/);
+  assert.match(edit.change.metadataJson!, /"priority","from":"MEDIUM","to":"HIGH".*"storyPoints".*"assignee".*"title"/);
+  assert.equal(edit.change.toAssignee!.displayName, "Ada");
   // What a description said before is read on the item, not here.
   assert.doesNotMatch(JSON.stringify(entries), /secret plan/);
 

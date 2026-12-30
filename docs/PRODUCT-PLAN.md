@@ -51,7 +51,7 @@ request, Argon2 password hashing, and a rate limit.
 | The idea | The thread from work item to decision to commit to deploy exists only in the API, with no screens and no GitHub connection. Without it the product is a tracker |
 | Repo hygiene | No `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, or dependency-update bot |
 | Architecture | There is a deploy guide but no short architecture write-up or recorded decisions |
-| Everyday gaps | No search or filters, no due dates, no password reset, no profile page |
+| Everyday gaps | No search or filters, no due dates, no password reset |
 
 ## 4. Plan (all free)
 
@@ -115,7 +115,7 @@ This is the part that makes DevForge more than a clone.
 ### Phase E: product polish (as time allows)
 
 - Search and filters, due dates, labels.
-- Profile and settings page, password reset (needs email: a free email tier, or a
+- Password reset (needs email: a free email tier, or a
   console-only mode in development), email verification.
 - Workspace admin panel (already on the roadmap), then the operator console with an
   audit trail.
@@ -156,9 +156,9 @@ find it in the web app but did not check exhaustively.
 
 | Feature | When | State |
 |---|---|---|
-| Password reset | Polish | Verified absent. Auth routes are register, login, refresh, logout |
+| Password reset | Polish | Verified absent. People can change a password they know, not reset one they forgot |
 | Email verification | Polish | Verified absent |
-| Profile and settings page | Polish | Not found |
+| Profile and settings page | Polish | Done (2026-12-30): name and password. Changing the email waits for email verification |
 | Two-factor, Google and GitHub sign-in | Later | Verified absent |
 | API keys or access tokens | Later | Verified absent |
 | SSO | Later | Verified absent |

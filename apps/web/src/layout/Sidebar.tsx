@@ -14,6 +14,7 @@ import {
   Plus,
   Rocket,
   Trash2,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -72,6 +73,7 @@ interface SidebarProps {
   openSection: WorkspaceSection | null;
   onSwitchWorkspace: () => void;
   onOpenMembers: () => void;
+  onOpenAccount: () => void;
   onLogout: () => void | Promise<void>;
   /** Called when something here changes the main area, to close the phone drawer. */
   onNavigate: () => void;
@@ -122,6 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   openSection,
   onSwitchWorkspace,
   onOpenMembers,
+  onOpenAccount,
   onLogout,
   onNavigate,
 }) => {
@@ -393,6 +396,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }
           className="mt-0.5 flex h-11 w-full items-center gap-2.5 rounded-md px-2 text-ink-secondary transition-colors hover:bg-hover hover:text-ink aria-expanded:bg-hover md:h-10"
         >
+          <MenuItem icon={UserRound} onSelect={onOpenAccount}>
+            Account settings
+          </MenuItem>
+          <MenuLine />
           <MenuHeading>Theme</MenuHeading>
           {THEMES.map((theme) => (
             <MenuCheck

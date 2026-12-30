@@ -183,6 +183,15 @@ export interface ThreadCommit {
   }[];
 }
 
+/** The signed-in person's own account. */
+export interface Account {
+  id: string;
+  email: string;
+  displayName: string;
+  createdAt: string;
+  isDemo: boolean;
+}
+
 export interface ConnectedRepository {
   id: string;
   name: string;

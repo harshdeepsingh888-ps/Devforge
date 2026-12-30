@@ -106,6 +106,8 @@ decides.
   stored. Each works once: using it swaps it for a new one in a single update, so
   the same token cannot be used twice.
 - **Signing out** revokes the session, so its refresh token stops working.
+- **Changing the password** needs the current one, and revokes every other session in
+  the same transaction. Each account gets five tries in 15 minutes.
 
 When a request gets a `401`, the web app refreshes once and repeats the request. All
 tabs share one sign-in, so a browser lock lets one tab refresh while the others wait
@@ -139,7 +141,7 @@ work with the code that is already running
 | The API serves the web app | One origin: no CORS, one thing to deploy | The two cannot be deployed or scaled separately |
 | A modular monolith | One person, one database, simple calls between modules | Only convention keeps modules apart |
 | Two versions of each repository | Most tests need no database, and rules stay free of Prisma | Both must behave alike. The in-memory one cannot show locking or constraint bugs, so those need integration tests |
-| Access tokens checked without the database | No session lookup on every request | After signing out, an access token still works until it expires, up to 15 minutes |
+| Access tokens checked without the database | No session lookup on every request | After signing out or a password change, an access token still works until it expires, up to 15 minutes |
 | `404` instead of `403` for outsiders | Does not reveal which workspaces exist | A mistyped address and a missing permission look the same |
 | Migrations run when the container starts | Render's free plan has no separate step for them | Every migration must suit the old code too |
 | `/health` ignores the database | A database outage must not make the host restart a healthy container | A separate `/ready` has to report the database |

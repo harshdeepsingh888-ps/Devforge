@@ -8,6 +8,8 @@ import Fastify, {
   type FastifyServerOptions,
 } from "fastify";
 
+import { accountRoutes } from "./modules/account/account.routes.js";
+import type { AccountService } from "./modules/account/account.service.js";
 import {
   authRoutes,
   type AuthenticationServiceContract,
@@ -161,6 +163,8 @@ export interface BuildAppOptions {
   workItemService?: WorkItemService;
   authenticationService?:
     AuthenticationServiceContract;
+  /** People's own account settings. Left out, the routes do not exist. */
+  accountService?: AccountService | undefined;
   /**
    * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
    * not exist and answers 404. See server.ts, where DEMO_ENABLED decides.
@@ -619,6 +623,13 @@ export function buildApp(
               options.authenticationService,
           },
         );
+      }
+
+      if (options.accountService) {
+        await application.register(accountRoutes, {
+          prefix: "/api/account",
+          accountService: options.accountService,
+        });
       }
 
       if (options.demoService) {

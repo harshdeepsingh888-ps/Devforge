@@ -10,6 +10,7 @@ import type { DecisionText } from "../services/decisions";
 import type { GithubRepository } from "../services/repositories";
 import type {
   AcceptedInvitation,
+  Account,
   ItemThread,
   Comment,
   ConnectedRepositories,
@@ -138,6 +139,32 @@ export const api = {
    */
   async logout(): Promise<void> {
     await logoutSession();
+  },
+
+  /*
+   * YOUR ACCOUNT
+   */
+
+  async getAccount(): Promise<Account> {
+    return apiFetch<Account>("/api/account");
+  },
+
+  async renameAccount(displayName: string): Promise<Account> {
+    return apiFetch<Account>("/api/account", {
+      method: "PATCH",
+      body: JSON.stringify({ displayName }),
+    });
+  },
+
+  /** This session stays signed in; every other one ends. */
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ endedSessions: number }> {
+    return apiFetch("/api/account/password", {
+      method: "POST",
+      body: JSON.stringify({ currentPassword, newPassword }),
+    });
   },
 
   /*

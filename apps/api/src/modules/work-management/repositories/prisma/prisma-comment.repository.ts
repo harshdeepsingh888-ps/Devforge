@@ -12,6 +12,7 @@ function toCommentDomain(raw: any): Comment {
     workItemId: raw.workItemId,
     authorUserId: raw.authorUserId,
     content: raw.content,
+    byAssistant: raw.byAssistant,
     createdAt: raw.createdAt instanceof Date ? raw.createdAt.toISOString() : raw.createdAt,
     updatedAt: raw.updatedAt instanceof Date ? raw.updatedAt.toISOString() : raw.updatedAt,
   };
@@ -29,6 +30,7 @@ export class PrismaCommentRepository implements CommentRepository {
         workItemId: input.workItemId,
         authorUserId: input.authorUserId,
         content: input.content.trim(),
+        byAssistant: input.byAssistant,
       },
     });
 

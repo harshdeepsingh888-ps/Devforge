@@ -133,6 +133,8 @@ export interface Comment {
   /** Null when the user can no longer be found; absent from an older API. */
   author?: PersonRef | null;
   content: string;
+  /** Written by an assistant in the author's name. Absent from an older API. */
+  byAssistant?: boolean;
   createdAt: string;
   updatedAt?: string;
 }
@@ -171,12 +173,9 @@ export interface StandingItem {
 export interface StandingNote {
   text: string;
   by: string | null;
+  /** Written by an assistant in that person's name. Absent from an older API. */
+  byAssistant?: boolean;
   at: string;
-}
-
-/** About the project as a whole. */
-export interface ProjectNote extends StandingNote {
-  byAssistant: boolean;
 }
 
 export interface StandingCommit {
@@ -200,7 +199,7 @@ export type RecentEntry = {
   items: { id: string; key: string; title: string }[];
 } & (
   | { kind: "note"; note: StandingNote }
-  | { kind: "project-note"; note: ProjectNote }
+  | { kind: "project-note"; note: StandingNote }
   | { kind: "commit"; commit: StandingCommit }
   | { kind: "finished" }
 );
@@ -210,7 +209,7 @@ export interface ProjectStanding {
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
   /** The last one. Outdated when work went on after it. */
-  note: (ProjectNote & { isOutdated: boolean }) | null;
+  note: (StandingNote & { isOutdated: boolean }) | null;
   /** The one worked on last first; those without a trace at the end. */
   doing: OpenWork[];
   next: StandingItem[];
@@ -366,11 +365,19 @@ export interface SearchResult {
     isIdea: boolean;
     excerpt: string | null;
   })[];
-  comments: { id: string; excerpt: string; by: string; at: string; item: SearchItemRef }[];
+  comments: {
+    id: string;
+    excerpt: string;
+    by: string;
+    byAssistant?: boolean;
+    at: string;
+    item: SearchItemRef;
+  }[];
   notes: {
     id: string;
     excerpt: string;
     by: string;
+    byAssistant?: boolean;
     at: string;
     project: { id: string; name: string };
   }[];

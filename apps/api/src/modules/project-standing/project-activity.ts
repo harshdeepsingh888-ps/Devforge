@@ -4,6 +4,7 @@ export interface ActivityNote {
   workItemId: string;
   authorUserId: string;
   content: string;
+  byAssistant: boolean;
   createdAt: string;
 }
 

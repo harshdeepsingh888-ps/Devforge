@@ -1,7 +1,6 @@
 import type { ArchitectureService } from "../architecture/services/architecture.service.js";
 import type {
   ProjectStandingService,
-  ProjectStandingNote,
   StandingCommit,
   StandingItem,
   StandingNote,
@@ -88,6 +87,8 @@ const IDEA = "Idea";
 
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
+const signature = ({ by, byAssistant }: Pick<StandingNote, "by" | "byAssistant">): string =>
+  `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""}`;
 const day = (timestamp: string): string => timestamp.slice(0, 10);
 const list = (lines: string[], whenEmpty: string): string =>
   lines.length === 0 ? whenEmpty : lines.map((line) => `- ${line}`).join("\n");
@@ -175,8 +176,7 @@ export class WorkspaceAssistant {
     );
     if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
     const { counts, doing, next, ideas, ideaCount, recent, groups, decisions } = standing;
-    const signed = ({ by, byAssistant, at }: ProjectStandingNote) =>
-      `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""} on ${day(at)}`;
+    const signed = (note: StandingNote) => `${signature(note)} on ${day(note.at)}`;
 
     const line = (item: StandingItem) =>
       [
@@ -185,7 +185,7 @@ export class WorkspaceAssistant {
         item.assignee ?? "unassigned",
         ...(item.partOf ? [`part of ${item.partOf}`] : []),
       ].join(" | ");
-    const note = ({ by, at, text }: StandingNote) => `${by ?? "Someone"} on ${day(at)}: ${text}`;
+    const note = (note: StandingNote) => `${signed(note)}: ${note.text}`;
     const commit = ({ sha, by, at, message }: StandingCommit) =>
       `${sha.slice(0, 7)} by ${by} on ${day(at)}: ${message.split("\n")[0]}`;
     const more = (count: number, shown: readonly unknown[]) =>
@@ -306,10 +306,10 @@ export class WorkspaceAssistant {
           `${key} ${type} "${title}" | ${isIdea ? IDEA : state} | ${project.name}${excerpt ? ` | ${excerpt}` : ""}`,
       )),
       ...part("comments", "Comments", found.comments.map(
-        ({ item, by, at, excerpt }) => `${item.key} "${item.title}", ${by}, ${day(at)}: ${excerpt}`,
+        ({ item, at, excerpt, ...author }) => `${item.key} "${item.title}", ${signature(author)}, ${day(at)}: ${excerpt}`,
       )),
       ...part("notes", "Notes on where a project was left", found.notes.map(
-        ({ project, by, at, excerpt }) => `${project.name}, ${by}, ${day(at)}: ${excerpt}`,
+        ({ project, at, excerpt, ...author }) => `${project.name}, ${signature(author)}, ${day(at)}: ${excerpt}`,
       )),
       ...part("commits", "Commits", found.commits.map(
         ({ sha, by, at, excerpt, items }) =>
@@ -349,8 +349,8 @@ export class WorkspaceAssistant {
       list(
         await Promise.all(
           comments.map(
-            async ({ authorUserId, createdAt, content }) =>
-              `${await this.nameOf(authorUserId)}, ${day(createdAt)}: ${content}`,
+            async ({ authorUserId, byAssistant, createdAt, content }) =>
+              `${signature({ by: await this.nameOf(authorUserId), byAssistant })}, ${day(createdAt)}: ${content}`,
           ),
         ),
         "None.",
@@ -517,6 +517,7 @@ export class WorkspaceAssistant {
       workItemId: item.id,
       actorUserId: this.userId,
       content: content.trim(),
+      byAssistant: true,
     });
     return `Added the comment to ${item.key}.`;
   }

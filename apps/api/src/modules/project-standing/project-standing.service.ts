@@ -50,12 +50,9 @@ export interface StandingNote {
   text: string;
   /** Null when the person can no longer be found. */
   by: string | null;
-  at: string;
-}
-
-/** About the project as a whole, not about one item. */
-export interface ProjectStandingNote extends StandingNote {
+  /** Written by an assistant in that person's name. */
   byAssistant: boolean;
+  at: string;
 }
 
 export interface StandingCommit {
@@ -84,7 +81,7 @@ export interface OpenWork extends StandingItem {
 
 export type RecentEntry = { at: string; items: { id: string; key: string; title: string }[] } & (
   | { kind: "note"; note: StandingNote }
-  | { kind: "project-note"; note: ProjectStandingNote }
+  | { kind: "project-note"; note: StandingNote }
   | { kind: "commit"; commit: StandingCommit }
   | { kind: "finished" }
 );
@@ -104,7 +101,7 @@ export interface ProjectStanding {
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
   /** The last thing someone wrote about where the project was left. */
-  note: (ProjectStandingNote & { isOutdated: boolean }) | null;
+  note: (StandingNote & { isOutdated: boolean }) | null;
   /**
    * The one worked on last comes first: that is where the work stopped. Those
    * nobody left a trace on come after the others.
@@ -242,14 +239,15 @@ export class ProjectStandingService {
     const toNote = (note: ActivityNote): StandingNote => ({
       text: shorten(note.content),
       by: people.get(note.authorUserId)?.displayName ?? null,
+      byAssistant: note.byAssistant,
       at: note.createdAt,
     });
-    const toProjectNote = (note: ProjectNote): ProjectStandingNote => ({
+    const toProjectNote = (note: ProjectNote): StandingNote => ({
       // Whole: it is short of its limit already, and its end says what comes next.
       text: note.content,
       by: people.get(note.authorUserId)?.displayName ?? null,
-      at: note.createdAt,
       byAssistant: note.byAssistant,
+      at: note.createdAt,
     });
     const refsTo = (ids: readonly string[]) =>
       ids

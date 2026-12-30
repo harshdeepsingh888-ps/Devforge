@@ -148,6 +148,8 @@ export interface Comment {
   workItemId: string;
   authorUserId: string;
   content: string;
+  /** Written by an assistant in the author's name. */
+  byAssistant: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,6 +159,7 @@ export interface CreateCommentInput {
   workItemId: string;
   authorUserId: string;
   content: string;
+  byAssistant: boolean;
 }
 
 export interface WorkItemHistory {

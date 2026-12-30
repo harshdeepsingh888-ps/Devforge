@@ -19,9 +19,16 @@ interface ItemRef {
 export interface SearchResult {
   /** `excerpt` is the part of the text around the first word that was found. */
   items: (ItemRef & { type: WorkItemType; state: string; isIdea: boolean; excerpt: string | null })[];
-  comments: { id: string; excerpt: string; by: string; at: string; item: ItemRef }[];
+  comments: { id: string; excerpt: string; by: string; byAssistant: boolean; at: string; item: ItemRef }[];
   /** Where somebody stopped, written down for a whole project. */
-  notes: { id: string; excerpt: string; by: string; at: string; project: { id: string; name: string } }[];
+  notes: {
+    id: string;
+    excerpt: string;
+    by: string;
+    byAssistant: boolean;
+    at: string;
+    project: { id: string; name: string };
+  }[];
   commits: { id: string; sha: string; excerpt: string; by: string; at: string; url: string; items: ItemRef[] }[];
   decisions: { id: string; title: string; status: AdrStatus; excerpt: string }[];
   /** The kinds of which more than SEARCH_LIMIT match. */
@@ -129,6 +136,7 @@ export class PrismaSearchRepository implements SearchRepository {
         select: {
           id: true,
           content: true,
+          byAssistant: true,
           createdAt: true,
           author: { select: { displayName: true } },
           workItem: { select: ITEM },
@@ -141,6 +149,7 @@ export class PrismaSearchRepository implements SearchRepository {
         select: {
           id: true,
           content: true,
+          byAssistant: true,
           createdAt: true,
           author: { select: { displayName: true } },
           project: { select: { id: true, name: true } },
@@ -213,6 +222,7 @@ export class PrismaSearchRepository implements SearchRepository {
         id: comment.id,
         excerpt: excerptOf(comment.content, words),
         by: comment.author.displayName,
+        byAssistant: comment.byAssistant,
         at: comment.createdAt.toISOString(),
         item: toItemRef(comment.workItem),
       })),
@@ -220,6 +230,7 @@ export class PrismaSearchRepository implements SearchRepository {
         id: note.id,
         excerpt: excerptOf(note.content, words),
         by: note.author.displayName,
+        byAssistant: note.byAssistant,
         at: note.createdAt.toISOString(),
         project: note.project,
       })),

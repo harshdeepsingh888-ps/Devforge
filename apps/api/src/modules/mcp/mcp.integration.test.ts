@@ -178,7 +178,7 @@ for (const era of ["auto", "legacy"] as const) {
     assert.match((await call("move_item", { item: `${project}-3`, state: "in progress" })).text, /^Moved/);
     await call("add_comment", { item: `${project}-3`, text: "Half done: the table exists, the retry does not." });
     const search = (await call("search", { text: "table" })).text;
-    assert.match(search, new RegExp(`Comments:\\n- ${project}-3 "Store the attempt", Ada Lovelace, .*the table exists`));
+    assert.match(search, new RegExp(`Comments:\\n- ${project}-3 "Store the attempt", Ada Lovelace through an assistant, .*the table exists`));
     assert.match((await call("search", { text: "kubernetes" })).text, /^Nothing has all/);
     await call("propose_decision", {
       title: "Keep attempts for 30 days",
@@ -193,10 +193,10 @@ for (const era of ["auto", "legacy"] as const) {
     assert.match(status, /0 of 2 items done, 1 in progress, 1 not started/);
     assert.match(status, /Payments: 0 of 1 done/);
     assert.match(status, /Keep attempts for 30 days \(PROPOSED\)/);
-    assert.match(status, /Last note, Ada Lovelace on .*: Half done/);
+    assert.match(status, /Last note, Ada Lovelace through an assistant on .*: Half done/);
 
     const item = (await call("get_item", { item: `${project.toLowerCase()}-3` })).text;
-    assert.match(item, /Ada Lovelace, .*: Half done/);
+    assert.match(item, /Ada Lovelace through an assistant, .*: Half done/);
     assert.match(item, new RegExp(`Part of: ${project}-2`));
   });
 }
@@ -443,7 +443,7 @@ test("the assistant is told what nobody left a trace on", async (t) => {
   const { text } = await call("get_project_status", { project });
   const [noted, silent] = [text.indexOf('"Left with a note"'), text.indexOf('"Only moved"')];
   assert.ok(noted < silent, text);
-  assert.match(text.slice(noted, silent), /Last note, Ada Lovelace on \S+: Next: fix Safari/);
+  assert.match(text.slice(noted, silent), /Last note, Ada Lovelace through an assistant on \S+: Next: fix Safari/);
   assert.match(text.slice(silent), /^[^\n]*\n {2}No note, no commit, and no edit since .*ask/);
 });
 

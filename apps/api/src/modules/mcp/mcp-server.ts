@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { PROJECT_NOTE_LIMIT } from "../project-standing/project-standing.service.js";
 import { STORY_POINTS_MAX } from "../work-management/work-management.schemas.js";
 import {
   WORK_ITEM_PRIORITIES,
@@ -19,7 +20,8 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 - Items: an EPIC is a large goal. A FEATURE always belongs to an EPIC. A TASK or a BUG can belong to an EPIC or a FEATURE, or stand alone.
 - Write titles a teammate understands without the conversation, and put the detail in the description.
 - When you start on an item, move it; when it is finished, move it and comment on what was done.
-- When you stop before an item is finished, comment on it: what works, what does not, and the next step. The next reader starts from that note.
+- When you stop before an item is finished, comment on it: what works, what does not, and the next step.
+- When a working session ends, use leave_note once for the project as a whole. The next reader, a person or another assistant, starts from it. No passwords or keys in it.
 - An item in progress with no note and no commit may never have been begun. Say so and ask; do not guess.
 - Record only what the person said or what you saw in the code. Leave priority, assignee or points out rather than guess, and tell the person what you left out.
 - Mention an item's key in commit messages, such as "fix the coupon (CR-42)", to link the commit to it.
@@ -231,6 +233,18 @@ export function createMcpServer(
       annotations: ADDS,
     },
     ({ item, text }) => change(() => assistant.addComment(item, text)),
+  );
+
+  server.registerTool(
+    "leave_note",
+    {
+      title: "Write down where the project was left",
+      description:
+        "For the end of a working session: what works now, what does not yet, and the next step, naming the items. The next reader sees it first in get_project_status. It stands beside comments on single items and cannot be changed later.",
+      inputSchema: z.strictObject({ project, text: words(PROJECT_NOTE_LIMIT) }),
+      annotations: ADDS,
+    },
+    ({ project: name, text }) => change(() => assistant.leaveNote(name, text)),
   );
 
   server.registerTool(

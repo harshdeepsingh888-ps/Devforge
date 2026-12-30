@@ -1,6 +1,7 @@
 import type { ArchitectureService } from "../architecture/services/architecture.service.js";
 import type {
   ProjectStandingService,
+  ProjectStandingNote,
   StandingCommit,
   StandingItem,
   StandingNote,
@@ -167,6 +168,8 @@ export class WorkspaceAssistant {
     );
     if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
     const { counts, doing, next, recent, groups, decisions } = standing;
+    const signed = ({ by, byAssistant, at }: ProjectStandingNote) =>
+      `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""} on ${day(at)}`;
 
     const line = (item: StandingItem) =>
       [
@@ -188,6 +191,13 @@ export class WorkspaceAssistant {
         ? "No work is recorded yet."
         : `${counts.done} of ${counts.total} items done, ${counts.doing} in progress, ${counts.waiting} not started. Items that only group others are not counted.`,
       ...(standing.lastActivityAt ? [`Last activity ${day(standing.lastActivityAt)}.`] : []),
+      ...(standing.note
+        ? [
+            "",
+            `Where it was left, written by ${signed(standing.note)}${standing.note.isOutdated ? ". Work went on after this note, so check it against the rest" : ""}:`,
+            standing.note.text,
+          ]
+        : []),
       "",
       "In progress, the one worked on last first:",
       list(
@@ -215,6 +225,8 @@ export class WorkspaceAssistant {
           switch (entry.kind) {
             case "note":
               return `${about}, note by ${note(entry.note)}`;
+            case "project-note":
+              return `Earlier note on the project by ${signed(entry.note)}: ${entry.note.text}`;
             case "commit":
               return `${about}, commit ${commit(entry.commit)}`;
             case "finished":
@@ -446,6 +458,19 @@ export class WorkspaceAssistant {
       content: content.trim(),
     });
     return `Added the comment to ${item.key}.`;
+  }
+
+  async leaveNote(projectName: string, content: string): Promise<string> {
+    const project = await this.findProject(projectName);
+    const isLeft = await this.deps.projectStandingService.leaveNote({
+      workspaceId: this.workspaceId,
+      projectId: project.id,
+      actorUserId: this.userId,
+      content,
+      byAssistant: true,
+    });
+    if (!isLeft) throw new Refusal(`${project.key} was deleted a moment ago.`);
+    return `Left the note on ${project.key}. It is the first thing the next reader sees.`;
   }
 
   async proposeDecision({ items = [], project, ...text }: NewDecision): Promise<string> {

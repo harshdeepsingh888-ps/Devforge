@@ -21,6 +21,7 @@ import { PrismaPipelineRepository } from "./modules/cicd/repositories/prisma/pri
 import { PrismaPipelineRunRepository } from "./modules/cicd/repositories/prisma/prisma-pipeline-run.repository.js";
 import { PrismaBuildLogRepository } from "./modules/cicd/repositories/prisma/prisma-build-log.repository.js";
 import { PrismaDeploymentRepository } from "./modules/cicd/repositories/prisma/prisma-deployment.repository.js";
+import { PrismaProjectNoteRepository } from "./modules/project-standing/project-note.repository.js";
 import { PrismaProjectActivityRepository } from "./modules/project-standing/prisma-project-activity.repository.js";
 import { PrismaItemThreadRepository } from "./modules/traceability/prisma-item-thread.repository.js";
 import { PrismaReleasedCommitRepository } from "./modules/traceability/prisma-released-commit.repository.js";
@@ -152,6 +153,7 @@ const app = buildApp({
   deploymentRepository,
   itemThreadRepository: new PrismaItemThreadRepository(prisma),
   projectActivityRepository: new PrismaProjectActivityRepository(prisma),
+  projectNoteRepository: new PrismaProjectNoteRepository(prisma),
   releasedCommitRepository: new PrismaReleasedCommitRepository(prisma),
 });
 

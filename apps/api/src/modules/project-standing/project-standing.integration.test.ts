@@ -190,3 +190,56 @@ test("the database and the in-memory version find the same", async (t) => {
   assert.equal(found.lastNotes.length, 2);
   assert.equal(found.lastCommits.length, 2);
 });
+
+test("a note says where the project was left, and later work marks it as outdated", async (t) => {
+  const { send, workspaceId, projectId, save, standing } = await setup(t);
+  const leave = (content: unknown, project = projectId) =>
+    send("POST", `/${workspaceId}/projects/${project}/notes`, { content });
+  assert.equal((await standing()).note, null);
+
+  const first = await leave("  Login works.\nNext: logout.  ");
+  assert.equal(first.status, 201);
+  const { note } = first.body.data as ProjectStanding;
+  assert.deepEqual(
+    { ...note, at: "" },
+    { text: "Login works.\nNext: logout.", by: "Ada", at: "", byAssistant: false, isOutdated: false },
+  );
+  assert.equal((await standing()).lastActivityAt, note!.at);
+
+  await save({ title: "Went on" });
+  assert.equal((await standing()).note!.isOutdated, true);
+
+  await leave("Logout works too.");
+  const found = await standing();
+  assert.equal(found.note!.text, "Logout works too.");
+  assert.equal(found.note!.isOutdated, false);
+  // The one before it is not lost.
+  assert.deepEqual(
+    found.recent.flatMap((entry) => (entry.kind === "project-note" ? [entry.note.text] : [])),
+    ["Login works.\nNext: logout."],
+  );
+
+  for (const bad of ["", "  \n ", "x".repeat(5_001), undefined]) {
+    assert.equal((await leave(bad)).status, 400);
+  }
+  assert.equal((await leave("Hello", "nope")).status, 404);
+});
+
+test("a note stays in its workspace, and a viewer can read but not leave one", async (t) => {
+  const mine = await setup(t);
+  const theirs = await setup(t);
+  const write = (workspaceId: string, projectId: string) =>
+    mine.send("POST", `/${workspaceId}/projects/${projectId}/notes`, { content: "Hello" });
+
+  assert.equal((await write(mine.workspaceId, theirs.projectId)).status, 404);
+  assert.equal((await write(theirs.workspaceId, theirs.projectId)).status, 404);
+  assert.equal(await prisma.projectNote.count({ where: { projectId: theirs.projectId } }), 0);
+
+  assert.equal((await write(mine.workspaceId, mine.projectId)).status, 201);
+  await prisma.workspaceMember.updateMany({
+    where: { workspaceId: mine.workspaceId },
+    data: { role: "VIEWER" },
+  });
+  assert.equal((await write(mine.workspaceId, mine.projectId)).status, 403);
+  assert.equal((await mine.standing()).note!.text, "Hello");
+});

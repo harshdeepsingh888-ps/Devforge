@@ -172,6 +172,11 @@ export interface StandingNote {
   at: string;
 }
 
+/** About the project as a whole. */
+export interface ProjectNote extends StandingNote {
+  byAssistant: boolean;
+}
+
 export interface StandingCommit {
   sha: string;
   message: string;
@@ -193,6 +198,7 @@ export type RecentEntry = {
   items: { id: string; key: string; title: string }[];
 } & (
   | { kind: "note"; note: StandingNote }
+  | { kind: "project-note"; note: ProjectNote }
   | { kind: "commit"; commit: StandingCommit }
   | { kind: "finished" }
 );
@@ -201,6 +207,8 @@ export type RecentEntry = {
 export interface ProjectStanding {
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
+  /** The last one. Outdated when work went on after it. */
+  note: (ProjectNote & { isOutdated: boolean }) | null;
   /** The one worked on last first; those without a trace at the end. */
   doing: OpenWork[];
   next: StandingItem[];

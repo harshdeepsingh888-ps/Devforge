@@ -130,9 +130,12 @@ moment exactly one goes through. The web app then keeps both texts on screen and
 ## Where a project stands
 
 One service, `modules/project-standing`, answers "where did the work stop?" for the
-project's Status page and for Claude, so the two cannot disagree. It stores nothing: the
-answer comes from comments, linked commits, item history and decisions each time.
+project's Status page and for Claude, so the two cannot disagree. The answer is put together
+each time from comments, linked commits, item history, decisions and the notes people leave
+about the project as a whole.
 
+- Those notes are only ever added. The newest counts, and is marked when work went on after
+  it.
 - An item with others below it only groups them and is not counted as work.
 - An item in progress with no comment, no commit, and no edit since it was last moved is
   marked as such and never shown as the place where the work stopped.

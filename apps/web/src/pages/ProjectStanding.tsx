@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
 
 import { api } from "../api/api";
+import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { formatWhen } from "../services/activity-labels";
-import { daysAgo, splitByTrace } from "../services/standing";
+import { daysAgo, signature, splitByTrace } from "../services/standing";
 import { commitHref, commitTitle, decisionLabel } from "../services/thread-labels";
 import type {
   OpenWork,
@@ -43,6 +44,10 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
     };
   }, [workspace.id, project.id, attempt]);
 
+  const noteForm = workspace.membership?.role !== "VIEWER" && (
+    <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />
+  );
+
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex min-h-14 shrink-0 items-center gap-6 border-b border-line px-4 pt-2 md:px-6 md:pt-3">
@@ -67,16 +72,19 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
             <p role="status" className="text-ink-muted">
               Loading the status…
             </p>
-          ) : standing.counts.total === 0 ? (
+          ) : standing.counts.total === 0 && !standing.note ? (
             <div className="max-w-[60ch]">
               <h2 className="font-display text-2xl">Nothing to pick up yet</h2>
               <p className="mt-3 text-ink-secondary">
                 Once there is work on the board, this page says where it stopped and what comes
                 next.
               </p>
+              <div className="mt-6">{noteForm}</div>
             </div>
           ) : (
-            <Answer standing={standing} workspaceId={workspace.id} projectId={project.id} />
+            <Answer standing={standing} workspaceId={workspace.id} projectId={project.id}>
+              {noteForm}
+            </Answer>
           )}
         </div>
       </div>
@@ -89,23 +97,47 @@ interface Place {
   projectId: string;
 }
 
-const Answer: React.FC<{ standing: Standing } & Place> = ({ standing, ...place }) => {
-  const { counts, doing, next, recent, decisions } = standing;
+const Answer: React.FC<
+  { standing: Standing; children: React.ReactNode } & Place
+> = ({ standing, children, ...place }) => {
+  const { note, counts, doing, next, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const [stopped, ...others] = traced;
 
   return (
     <div className="space-y-10">
-      <section aria-labelledby="stopped">
+      <section>
         <p className="text-[13px] text-ink-muted">
           {counts.done} of {counts.total} done, {counts.doing} in progress, {counts.waiting} not
           started. Last activity {daysAgo(standing.lastActivityAt)}.
         </p>
-        <h2 id="stopped" className="mt-4 font-display text-2xl">
-          {stopped ? "The work stopped here" : "Nothing shows where the work stopped"}
+        {note && (
+          <div className="mt-4">
+            <h2 className="font-display text-2xl">Where it was left</h2>
+            <p className="mt-3 whitespace-pre-wrap border-l-4 border-accent pl-4 [overflow-wrap:anywhere] md:pl-5">
+              {note.text}
+            </p>
+            <p className="mt-2 pl-5 text-[13px] text-ink-muted md:pl-6">
+              {signature(note)}, {formatWhen(note.at)} ({daysAgo(note.at)}).
+              {note.isOutdated && " Work went on after this note."}
+            </p>
+          </div>
+        )}
+        <div className="mt-5">{children}</div>
+      </section>
+
+      <section>
+        <h2 className={`font-display ${note ? "text-base" : "text-2xl"}`}>
+          {!stopped
+            ? "Nothing shows where the work stopped"
+            : note
+              ? "Worked on last"
+              : "The work stopped here"}
         </h2>
         {stopped ? (
-          <div className="mt-4 border-l-4 border-accent pl-4 md:pl-5">
+          <div
+            className={`mt-4 border-l-4 pl-4 md:pl-5 ${note ? "border-line-strong" : "border-accent"}`}
+          >
             <ItemHeading item={stopped} {...place} isLarge />
             <Trace item={stopped} />
           </div>
@@ -114,7 +146,7 @@ const Answer: React.FC<{ standing: Standing } & Place> = ({ standing, ...place }
             {counts.doing === 0
               ? "No item is in progress."
               : "Nobody left a note or a commit on what is in progress."}{" "}
-            A comment such as “Works on Chrome. Next: fix Safari” on the item you leave shows up
+            A comment such as “Works on Chrome. Next: fix Safari” on an item in progress shows up
             here.
           </p>
         )}
@@ -292,6 +324,14 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
       {daysAgo(entry.at)}
     </p>
     <div className="min-w-0">
+      {entry.kind === "project-note" && (
+        <>
+          <p className="text-[13px] text-ink-muted">
+            Earlier note on the project by {signature(entry.note)}
+          </p>
+          <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note.text}</p>
+        </>
+      )}
       {entry.items.map((item) => (
         <p key={item.id} className="text-[13px] text-ink-muted [overflow-wrap:anywhere]">
           {entry.kind === "finished" && "Finished "}

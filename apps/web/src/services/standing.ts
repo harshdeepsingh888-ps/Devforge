@@ -1,5 +1,18 @@
 /* Words for the page that says where a project stands. No React. */
 
+import type { ProjectNote, Workspace } from "../types/api.types.ts";
+
+/** The server's limit. */
+export const PROJECT_NOTE_MAX_LENGTH = 5_000;
+
+/** With the person in it: someone else may sign in in the same tab. */
+export const projectNoteDraftKey = (workspace: Workspace, projectId: string): string =>
+  `devforge_project_note_${workspace.membership?.userId}_${workspace.id}_${projectId}`;
+
+/** "Ada", or "Ada through an assistant". */
+export const signature = ({ by, byAssistant }: ProjectNote): string =>
+  `${by ?? "Someone"}${byAssistant ? " through an assistant" : ""}`;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0);

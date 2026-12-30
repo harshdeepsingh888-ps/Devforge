@@ -152,6 +152,7 @@ for (const era of ["auto", "legacy"] as const) {
         "get_item",
         "get_project_status",
         "get_workspace",
+        "leave_note",
         "move_item",
         "propose_decision",
         "update_item",
@@ -288,6 +289,7 @@ test("an assistant can do no more than the person: a viewer only reads", async (
     ["update_item", { item, title: "Changed" }],
     ["move_item", { item, state: "In Progress" }],
     ["add_comment", { item, text: "Hello" }],
+    ["leave_note", { project, text: "Hello" }],
     ["propose_decision", { title: "a", context: "b", decision: "c", consequences: "d" }],
   ];
   for (const [tool, input] of attempts) {
@@ -431,4 +433,19 @@ test("the assistant is told what nobody left a trace on", async (t) => {
   assert.ok(noted < silent, text);
   assert.match(text.slice(noted, silent), /Last note, Ada Lovelace on \S+: Next: fix Safari/);
   assert.match(text.slice(silent), /^[^\n]*\n {2}No note, no commit, and no edit since .*ask/);
+});
+
+test("the note one assistant leaves is the first thing the next one reads", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Go on" }] });
+  await call("leave_note", { project, text: "Login works.\nNext: logout." });
+
+  const { text } = await call("get_project_status", { project });
+  assert.match(text, /Where it was left, written by Ada Lovelace through an assistant on \S+:\nLogin works\.\nNext: logout\./);
+  assert.ok(text.indexOf("Next: logout.") < text.indexOf("In progress, the one"), text);
+
+  await call("move_item", { item: `${project}-1`, state: "In Progress" });
+  assert.match((await call("get_project_status", { project })).text, /Work went on after this note/);
+  const missing = await call("leave_note", { project: "Nope", text: "Hello" });
+  assert.equal(missing.isError, true);
 });

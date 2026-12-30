@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { daysAgo, splitByTrace } from "../services/standing.ts";
+import { daysAgo, signature, splitByTrace } from "../services/standing.ts";
 
 test("standing: time away is counted in calendar days", () => {
   const now = new Date(2026, 11, 30, 9, 0);
@@ -16,6 +16,13 @@ test("standing: time away is counted in calendar days", () => {
   ];
   for (const [iso, words] of cases) assert.equal(daysAgo(iso, now), words, iso);
   for (const nothing of [null, undefined, "", "soon"]) assert.equal(daysAgo(nothing, now), "");
+});
+
+test("standing: a note says when a tool wrote it", () => {
+  const note = { text: "x", at: "2026-12-30T00:00:00Z", by: "Ada", byAssistant: false };
+  assert.equal(signature(note), "Ada");
+  assert.equal(signature({ ...note, byAssistant: true }), "Ada through an assistant");
+  assert.equal(signature({ ...note, by: null }), "Someone");
 });
 
 test("standing: work nobody left a trace on is kept apart, in order", () => {

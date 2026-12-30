@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api/api";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
+import { ListSection } from "../components/ui/ListSection";
 import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
@@ -157,18 +158,18 @@ const Answer: React.FC<
       )}
 
       {others.length > 0 && (
-        <Part title="Also in progress">
+        <ListSection title="Also in progress">
           {others.map((item) => (
             <li key={item.id} className="py-4">
               <ItemHeading item={item} {...place} />
               <Trace item={item} />
             </li>
           ))}
-        </Part>
+        </ListSection>
       )}
 
       {silent.length > 0 && (
-        <Part
+        <ListSection
           title="In progress, but nothing recorded"
           hint="No note, no commit. Were these really started?"
         >
@@ -182,17 +183,17 @@ const Answer: React.FC<
               )}
             </li>
           ))}
-        </Part>
+        </ListSection>
       )}
 
       {next.length > 0 && (
-        <Part title="Next, most urgent first">
+        <ListSection title="Next, most urgent first">
           {next.map((item) => (
             <li key={item.id} className="py-3">
               <ItemHeading item={item} {...place} />
             </li>
           ))}
-        </Part>
+        </ListSection>
       )}
       {counts.waiting > next.length && (
         <p className="!mt-3 text-[13px] text-ink-muted">
@@ -201,7 +202,7 @@ const Answer: React.FC<
       )}
 
       {ideas.length > 0 && (
-        <Part title="Ideas" hint="Nobody decided to do these yet, so they are not counted.">
+        <ListSection title="Ideas" hint="Nobody decided to do these yet, so they are not counted.">
           {ideas.map((idea) => (
             <li key={idea.id} className="py-3">
               <RouteLink
@@ -220,7 +221,7 @@ const Answer: React.FC<
               </p>
             </li>
           ))}
-        </Part>
+        </ListSection>
       )}
       {ideaCount > ideas.length && (
         <p className="!mt-3 text-[13px] text-ink-muted">
@@ -229,18 +230,18 @@ const Answer: React.FC<
       )}
 
       {recent.length > 0 && (
-        <Part
+        <ListSection
           title="What happened last"
           hint="Commits show up when their message names an item, such as “fix the coupon (CR-42)”."
         >
           {recent.map((entry, index) => (
             <Recent key={`${entry.at} ${index}`} entry={entry} {...place} />
           ))}
-        </Part>
+        </ListSection>
       )}
 
       {decisions.length > 0 && (
-        <Part title="Decisions">
+        <ListSection title="Decisions">
           {decisions.map((decision) => {
             const label = decisionLabel(decision.status);
             return (
@@ -261,23 +262,11 @@ const Answer: React.FC<
               </li>
             );
           })}
-        </Part>
+        </ListSection>
       )}
     </div>
   );
 };
-
-const Part: React.FC<{ title: string; hint?: string; children: React.ReactNode }> = ({
-  title,
-  hint,
-  children,
-}) => (
-  <section>
-    <h2 className="font-display text-base">{title}</h2>
-    {hint && <p className="mt-0.5 text-[13px] text-ink-muted">{hint}</p>}
-    <ul className="mt-2 divide-y divide-line border-y border-line">{children}</ul>
-  </section>
-);
 
 const ItemHeading: React.FC<{ item: StandingItem; isLarge?: boolean } & Place> = ({
   item,

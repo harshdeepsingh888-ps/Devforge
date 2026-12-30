@@ -768,6 +768,7 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           workItemService,
+          projectRepository,
           workflowRepository,
           workItemRepository,
           commentRepository,

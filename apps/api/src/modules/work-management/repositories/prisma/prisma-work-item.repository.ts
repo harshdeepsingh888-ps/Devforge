@@ -120,6 +120,14 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     return items.map(toWorkItemDomain);
   }
 
+  async findByAssignee(workspaceId: string, userId: string): Promise<WorkItem[]> {
+    const items = await this.database.workItem.findMany({
+      where: { workspaceId, assigneeUserId: userId },
+      include: WITH_PROJECT_KEY,
+    });
+    return items.map(toWorkItemDomain);
+  }
+
   async findChildren(
     workspaceId: string,
     parentId: string,

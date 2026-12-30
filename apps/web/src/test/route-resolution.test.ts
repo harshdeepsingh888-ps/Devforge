@@ -192,6 +192,10 @@ test("@devforge/web: Route resolution — delivery and decisions open without a 
     view: "workspace-page",
     workspace: WS_A,
   });
+  assert.deepEqual(resolve({ kind: "my-work", workspaceId: "ws-a" }), {
+    view: "workspace-page",
+    workspace: WS_A,
+  });
   assert.deepEqual(resolve({ kind: "github", workspaceId: "ws-a" }), {
     view: "workspace-page",
     workspace: WS_A,

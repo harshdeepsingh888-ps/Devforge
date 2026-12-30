@@ -4,6 +4,7 @@ import {
   ArchiveRestore,
   ChevronRight,
   ChevronsUpDown,
+  CircleUserRound,
   Diamond,
   FolderGit2,
   LayoutGrid,
@@ -45,15 +46,17 @@ import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 /** The screens that belong to the workspace and not to one project. */
-export type WorkspaceSection = "delivery" | "decisions" | "github";
+export type WorkspaceSection = "my-work" | "delivery" | "decisions" | "github";
 
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
+  "my-work": "My work",
   delivery: "Delivery",
   decisions: "Decisions",
   github: "GitHub",
 };
 
 const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
+  { section: "my-work", icon: CircleUserRound },
   { section: "decisions", icon: Diamond },
   { section: "delivery", icon: Rocket },
   { section: "github", icon: FolderGit2 },

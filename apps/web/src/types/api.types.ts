@@ -351,6 +351,21 @@ export interface Release {
   };
 }
 
+export interface MyWorkItem {
+  id: string;
+  key: string;
+  type: WorkItemType;
+  title: string;
+  priority: WorkItemPriority;
+  state: string;
+  project: { id: string; name: string };
+}
+
+export interface MyWork {
+  doing: MyWorkItem[];
+  waiting: MyWorkItem[];
+}
+
 export interface NewWorkItemInput {
   title: string;
   type: WorkItemType;

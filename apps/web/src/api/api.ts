@@ -35,6 +35,7 @@ import type {
   WorkItemHistory,
   MyWork,
   NewWorkItemInput,
+  ItemRef,
   RecentEntry,
   SearchResult,
   Workflow,
@@ -567,6 +568,13 @@ export const api = {
   async search(workspaceId: string, text: string): Promise<SearchResult> {
     return apiFetch<SearchResult>(
       `/api/workspaces/${workspaceId}/search?${new URLSearchParams({ text }).toString()}`,
+    );
+  },
+
+  /** Those of the keys that belong to an item. */
+  async getItemRefs(workspaceId: string, keys: readonly string[]): Promise<ItemRef[]> {
+    return apiFetch<ItemRef[]>(
+      `/api/workspaces/${workspaceId}/item-refs?${new URLSearchParams({ keys: keys.join(",") }).toString()}`,
     );
   },
 

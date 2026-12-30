@@ -284,6 +284,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                     onChange={(event) => description.change(event.target.value)}
                     onBlur={description.saveIfCurrent}
                     className="field-quiet -mx-2 min-h-10 px-2 py-1.5 leading-relaxed"
+                    hasLinks
                   />
                   <UnsavedText field="description" edited={description} />
                 </div>

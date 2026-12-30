@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api/api";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
+import { LinkedText } from "../components/ui/LinkedText";
 import { ListSection } from "../components/ui/ListSection";
 import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
@@ -145,7 +146,7 @@ const Answer: React.FC<
           <div className="mt-4">
             <h2 className="font-display text-2xl">Where it was left</h2>
             <p className="mt-3 whitespace-pre-wrap border-l-4 border-accent pl-4 [overflow-wrap:anywhere] md:pl-5">
-              {note.text}
+              <LinkedText text={note.text} />
             </p>
             <p className="mt-2 pl-5 text-[13px] text-ink-muted md:pl-6">
               {signature(note)}, {formatWhen(note.at)} ({daysAgo(note.at)}).
@@ -322,7 +323,9 @@ const Trace: React.FC<{ item: OpenWork }> = ({ item: { lastNote, lastCommit, edi
   <div className="mt-3 space-y-3">
     {lastNote && (
       <div>
-        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{lastNote.text}</p>
+        <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <LinkedText text={lastNote.text} />
+        </p>
         <p className="mt-1 text-[13px] text-ink-muted">
           {signature(lastNote)}, {formatWhen(lastNote.at)} ({daysAgo(lastNote.at)})
         </p>
@@ -343,7 +346,9 @@ const Commit: React.FC<{ commit: StandingCommit }> = ({ commit }) => {
 
   return (
     <div>
-      <p className="[overflow-wrap:anywhere]">{commitTitle(commit.message)}</p>
+      <p className="[overflow-wrap:anywhere]">
+        <LinkedText text={commitTitle(commit.message)} />
+      </p>
       <p className="mt-0.5 text-[13px] text-ink-muted">
         Commit{" "}
         {href ? (
@@ -459,7 +464,9 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
           <p className="text-[13px] text-ink-muted">
             Earlier note on the project by {signature(entry.note)}
           </p>
-          <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note.text}</p>
+          <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            <LinkedText text={entry.note.text} />
+          </p>
         </>
       )}
       {entry.items.slice(0, NAMED_ITEMS).map((item) => (
@@ -474,7 +481,8 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
       ))}
       {entry.kind === "note" && (
         <p className="mt-0.5 line-clamp-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
-          <span className="text-ink-muted">{signature(entry.note)}:</span> {entry.note.text}
+          <span className="text-ink-muted">{signature(entry.note)}:</span>{" "}
+          <LinkedText text={entry.note.text} />
         </p>
       )}
       {entry.items.length > NAMED_ITEMS && (

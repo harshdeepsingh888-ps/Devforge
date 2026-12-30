@@ -7,6 +7,7 @@
  * ever shows a raw user id: when no name is known, the label says so.
  */
 
+import { isOnlyTicks } from "./formatted-text.ts";
 import { priorityLabel, typeLabel } from "./labels.ts";
 
 export interface PersonRef {
@@ -303,7 +304,8 @@ export function formatWhen(iso: string | null | undefined): string {
 /**
  * Comments and changes as one list, newest first. A "commented" entry is left
  * out: the comment itself is in the list. Older edits do not say what they
- * changed, so those by one person in a row become one line, the newest.
+ * changed, so those by one person in a row become one line, the newest. So do
+ * the boxes somebody ticked one after the other.
  */
 export function mergeActivity<
   C extends { createdAt: string },
@@ -316,9 +318,21 @@ export function mergeActivity<
 >(
   comments: readonly C[],
   history: readonly H[],
-): ({ kind: "comment"; comment: C } | { kind: "change"; change: H })[] {
+  /** As it is now. What a change made of it is only known from the change after. */
+  description?: string | null,
+): ({ kind: "comment"; comment: C } | { kind: "change"; change: H; isTicking: boolean })[] {
   const timeOf = (entry: { createdAt: string }): number =>
     Date.parse(entry.createdAt) || 0;
+  const ticking = new Set<H>();
+  let after = description ?? "";
+  for (const change of [...history].sort((a, b) => timeOf(b) - timeOf(a))) {
+    const { changes } = readDetails(change);
+    const edit = changes.find(({ field }) => field === "description");
+    if (!edit) continue;
+    const before = typeof edit.from === "string" ? edit.from : "";
+    if (changes.length === 1 && isOnlyTicks(before, after)) ticking.add(change);
+    after = before;
+  }
   const isBareEdit = (change: H): boolean =>
     change.action === "UPDATED" && readDetails(change).changes.length === 0;
 
@@ -331,7 +345,7 @@ export function mergeActivity<
       .filter(({ action }) => action !== "COMMENTED")
       .map((change) => ({
         at: timeOf(change),
-        entry: { kind: "change" as const, change },
+        entry: { kind: "change" as const, change, isTicking: ticking.has(change) },
       })),
   ]
     .sort((a, b) => b.at - a.at)
@@ -340,10 +354,12 @@ export function mergeActivity<
       const newer = all[index - 1];
       return !(
         entry.kind === "change" &&
-        isBareEdit(entry.change) &&
         newer?.kind === "change" &&
-        isBareEdit(newer.change) &&
-        newer.change.actorUserId === entry.change.actorUserId
+        newer.change.actorUserId === entry.change.actorUserId &&
+        ((isBareEdit(entry.change) && isBareEdit(newer.change)) ||
+          (entry.isTicking &&
+            newer.isTicking &&
+            readDetails(entry.change).isByAssistant === readDetails(newer.change).isByAssistant))
       );
     });
 }

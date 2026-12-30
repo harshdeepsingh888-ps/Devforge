@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { readBlocks, type Run } from "../services/formatted-text.ts";
+import { hasMarks, isOnlyTicks, readBlocks, setTick, type Run } from "../services/formatted-text.ts";
 
 const runs = (list: Run[]): string =>
   list
@@ -90,6 +90,22 @@ test("formatted text: code keeps its lines and marks, also when it is never clos
   ]);
   assert.deepEqual(outline("````\n```\n````"), ["code: ```"]);
   assert.deepEqual(outline("```\nopen"), ["code: open"]);
+});
+
+test("formatted text: a tick changes one sign, and only of a box that is shown", () => {
+  const text = "Do\r\n- [ ] a\r\n\n```\n- [ ] code\n```\n  1.  [x] b [ ]\n- [X] c";
+  const ticks = readBlocks(text).flatMap((block) =>
+    block.kind === "list" ? block.entries.map(({ tickAt, isDone }) => ({ at: tickAt!, isDone: !isDone })) : [],
+  );
+  assert.equal(ticks.length, 3);
+  const changed = ticks.reduce((now, { at, isDone }) => setTick(now, at, isDone), text);
+  assert.equal(changed, "Do\r\n- [x] a\r\n\n```\n- [ ] code\n```\n  1.  [ ] b [ ]\n- [ ] c");
+
+  assert.equal(isOnlyTicks(text, changed), true);
+  assert.equal(isOnlyTicks(text, text), false);
+  assert.equal(isOnlyTicks(text, `${changed}!`), false);
+  assert.equal(isOnlyTicks("a [ ] b", "a [x] b"), false);
+  assert.deepEqual(["- [ ] a", "**a**", "a\nb SHO-1", ""].map(hasMarks), [true, true, false, false]);
 });
 
 test("formatted text: long texts take no time", () => {

@@ -21,6 +21,7 @@ import { StateMark } from "../ui/StateMark";
 import { TooLong } from "../ui/TooLong";
 import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
 import { ALERT, BUTTON_ICON, BUTTON_SECONDARY } from "../ui/controls";
+import { DescriptionField } from "./DescriptionField";
 import { ItemActivity } from "./ItemActivity";
 import { ItemProperties } from "./ItemProperties";
 import { ItemThreadCard } from "./ItemThreadCard";
@@ -276,15 +277,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             <div className="min-w-0 space-y-8">
               {(canEdit || description.text) && (
                 <div>
-                  <GrowingText
-                    aria-label="Description"
-                    placeholder="Add a description"
-                    value={description.text}
-                    disabled={!canEdit}
-                    onChange={(event) => description.change(event.target.value)}
-                    onBlur={description.saveIfCurrent}
-                    className="field-quiet -mx-2 min-h-10 px-2 py-1.5 leading-relaxed"
-                    hasLinks
+                  <DescriptionField
+                    text={description.text}
+                    canEdit={canEdit}
+                    onChange={description.change}
+                    onSave={description.saveIfCurrent}
                   />
                   <UnsavedText field="description" edited={description} />
                 </div>

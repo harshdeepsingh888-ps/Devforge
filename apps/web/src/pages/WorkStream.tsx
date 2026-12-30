@@ -5,6 +5,7 @@ import { api } from "../api/api";
 import { AddReviewDialog } from "../components/work-stream/AddReviewDialog";
 import { Board } from "../components/work-stream/Board";
 import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
+import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { IdeaList } from "../components/work-stream/IdeaList";
 import { ItemList } from "../components/work-stream/ItemList";
 import { NewItemDialog } from "../components/work-stream/NewItemDialog";
@@ -302,6 +303,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
               New item
             </button>
           )}
+          {canEdit && items.length === 0 && <FillFromRepository projectName={project.name} />}
         </Notice>
       );
     }
@@ -457,7 +459,7 @@ const Notice: React.FC<{ title: string; children?: React.ReactNode }> = ({
   title,
   children,
 }) => (
-  <div className="px-4 pt-12 text-ink-secondary md:px-6 md:pt-16">
+  <div className="min-h-0 overflow-y-auto px-4 pb-8 pt-12 text-ink-secondary md:px-6 md:pt-16">
     <div className="max-w-md">
       <h2 className="mb-1.5 font-display text-xl text-ink">{title}</h2>
       {children}

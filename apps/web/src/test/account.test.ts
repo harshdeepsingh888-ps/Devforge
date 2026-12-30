@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   claudeCodeCommand,
+  fillRequest,
   passwordChangedMessage,
   passwordProblem,
 } from "../services/account.ts";
@@ -25,6 +26,10 @@ test("@devforge/web: Account — other devices and keys are only mentioned when 
   assert.equal(passwordChangedMessage(0, 0), "Your password is changed.");
   assert.match(passwordChangedMessage(2, 0), /signed out within 15 minutes\.$/);
   assert.match(passwordChangedMessage(0, 1), /changed\. Claude is disconnected/);
+});
+
+test("@devforge/web: Account — the request to fill a project names it", () => {
+  assert.match(fillRequest("Agent Race"), /this repository.*project "Agent Race"/);
 });
 
 test("@devforge/web: Account — the command quotes the key and names this site", () => {

@@ -265,6 +265,7 @@ test("activity: ideas are named as such", () => {
   const created = (metadataJson: string | null) => updated(metadataJson, { action: "CREATED" });
   assert.equal(created(details({ field: "idea", to: true })), "wrote this down as an idea");
   assert.equal(created(null), "created this item");
+  assert.equal(created(details({ field: "state", to: "Done" })), "created this item as Done");
 });
 
 test("activity: what an assistant did is marked", () => {
@@ -325,6 +326,11 @@ test("activity: in a list about many items, an entry is a whole sentence", () =>
   assert.equal(
     describeChangeOf({ ...entry, ...byTool, action: "CREATED" }, 12),
     "Ada created 12 items through an assistant",
+  );
+  const built = { metadataJson: JSON.stringify({ changes: [{ field: "state", to: "Done" }], via: "assistant" }) };
+  assert.equal(
+    describeChangeOf({ ...entry, ...built, action: "CREATED" }, 3),
+    "Ada created 3 items as Done through an assistant",
   );
   const byCommit = { metadataJson: JSON.stringify({ via: "commit", commit: { sha: "1a2b3c4d5e", by: "Lee" } }) };
   assert.equal(

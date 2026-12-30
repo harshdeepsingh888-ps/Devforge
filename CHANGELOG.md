@@ -48,6 +48,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Start from code that exists.** An empty project has a sentence to give Claude Code in the
+  repository's folder. What is built already is added as done and what is half built as in
+  progress, instead of moving each item there one by one.
+  ([#104](https://github.com/harshdeepsingh888-ps/Devforge/pull/104))
 - **Blocked by.** Say which items one has to wait for. The board, the list, My work and Status
   show what it still waits for, until that is done. Claude can record it, and tells you what
   a blocked item waits for.

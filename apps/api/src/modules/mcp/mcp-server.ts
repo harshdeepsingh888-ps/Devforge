@@ -8,6 +8,7 @@ import {
   WORK_ITEM_PRIORITIES,
   WORK_ITEM_TYPES,
 } from "../work-management/work-management.types.js";
+import { fillFromRepository } from "./fill-from-repository.js";
 import { refusalText } from "./refusal.js";
 import type { WorkspaceAssistant } from "./workspace-assistant.js";
 
@@ -18,6 +19,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 
 - Before you continue work on a project, read get_project_status: what is done, in progress and next.
 - Before you add items, look for ones that already exist.
+- When you fill a project from code that exists, show the person the list first and wait for a yes. Then give what is built or begun already its "state" in create_items.
 - Items: an EPIC is a large goal. A FEATURE always belongs to an EPIC. A TASK or a BUG can belong to an EPIC or a FEATURE, or stand alone.
 - Write titles a teammate understands without the conversation, and put the detail in the description.
 - Descriptions, comments, notes and decisions show **bold**, \`code\`, code blocks, headings and lists. In a description, a line such as "- [ ] write the test" is a box people can tick; tick one yourself by replacing it with "- [x]". Other Markdown is shown as written.
@@ -207,6 +209,11 @@ export function createMcpServer(
               story_points: points.optional(),
               due_date: dueDate.optional(),
               idea: z.boolean().optional().describe("True when nobody decided to do it yet"),
+              state: words(255)
+                .optional()
+                .describe(
+                  'Only for work that was begun or finished before it was written down here, such as "Done". New work starts in the first state',
+                ),
               assignee: person.optional(),
               parent: words(50).optional().describe('An item key, or the "ref" of an earlier item'),
             }),
@@ -346,7 +353,7 @@ export function createMcpServer(
     },
     (input) =>
       ask(
-        `Study this repository (README, documents, code, open TODOs and recent commits) and compare it with the DevForge project "${input.project}". Show me a list of epics, features, tasks and bugs that are missing there: what is already built, what is half built and what is left, each with where you saw it. Wait for my yes before you add anything. Then add them, and move the finished ones to their finished state.`,
+        `Fill the DevForge project "${input.project}" from this repository. ${fillFromRepository(input.project)}`,
       ),
   );
 

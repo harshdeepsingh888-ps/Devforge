@@ -46,6 +46,16 @@ export class WorkItemCannotBeIdeaError extends Error {
   }
 }
 
+/** New work cannot be written down in this state. The message says what is possible. */
+export class WorkItemStartStateInvalidError extends Error {
+  readonly code = "WORK_ITEM_START_STATE_INVALID";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkItemStartStateInvalidError";
+  }
+}
+
 /** The two items cannot wait for each other like this. */
 export class WorkItemBlockerInvalidError extends Error {
   readonly code = "WORK_ITEM_BLOCKER_INVALID";

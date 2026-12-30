@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 
 import { api } from "../api/api";
+import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { FormattedText } from "../components/ui/FormattedText";
@@ -92,6 +93,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
                 next.
               </p>
               <div className="mt-6">{noteForm}</div>
+              {noteForm && <FillFromRepository projectName={project.name} />}
             </div>
           ) : (
             <Answer

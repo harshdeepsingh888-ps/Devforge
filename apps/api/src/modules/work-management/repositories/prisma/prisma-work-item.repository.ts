@@ -76,6 +76,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         storyPoints: input.storyPoints ?? null,
         dueDate: input.dueDate ? fromDay(input.dueDate) : null,
         ideaSince: input.ideaSince ?? null,
+        completedAt: input.completedAt ?? null,
       },
       include: WITH_KEY_AND_BLOCKERS,
     });

@@ -139,6 +139,7 @@ export interface CreateWorkItemInput {
   workflowId: string;
   workflowStateId?: string | undefined;
   ideaSince?: string | null | undefined;
+  completedAt?: string | null | undefined;
   assigneeUserId?: string | null | undefined;
   teamId?: string | null | undefined;
   reporterUserId: string;

@@ -127,6 +127,41 @@ test("an item nobody started goes through every step the workflow asks for", asy
   assert.equal(await moves(), 2);
 });
 
+test("commits leave work alone that was written down as finished, and finish what was begun", async (t) => {
+  const { workspaceId, projectId, user, push, commit, stateOf } = await setup(t);
+  const service = new WorkItemService(
+    new PrismaWorkItemRepository(),
+    new PrismaWorkflowRepository(),
+    new PrismaWorkspaceRepository(),
+    new PrismaProjectRepository(),
+    undefined,
+    undefined,
+    new PrismaWorkItemHistoryRepository(),
+  );
+  const create = (stateName: string) =>
+    service.createWorkItem({
+      workspaceId,
+      projectId,
+      actorUserId: user.id,
+      type: "TASK",
+      title: `Already ${stateName}`,
+      stateName,
+      via: "assistant",
+    });
+  const [done, begun] = [await create("Done"), await create("In Progress")];
+
+  await push([commit(`tidy ${done.key} and ${begun.key}`)]);
+  assert.deepEqual([await stateOf(done.id), await stateOf(begun.id)], ["Done", "In Progress"]);
+  await push([commit(`closes ${done.key}, closes ${begun.key}`)]);
+  assert.deepEqual([await stateOf(done.id), await stateOf(begun.id)], ["Done", "Done"]);
+  const moves = await prisma.workItemHistory.groupBy({
+    by: ["workItemId"],
+    where: { workspaceId, action: "TRANSITIONED" },
+    _count: true,
+  });
+  assert.deepEqual(moves.map(({ workItemId, _count }) => [workItemId, _count]), [[begun.id, 1]]);
+});
+
 test("a commit makes an idea real work, unless it is older than the idea", async (t) => {
   const { item, save, read, push, commit, stateOf } = await setup(t);
   const park = async () => assert.equal((await save({ isIdea: true })).status, 200);

@@ -11,7 +11,9 @@ import type {
   WorkItem,
   WorkItemPriority,
   WorkItemType,
+  WorkflowState,
 } from "../work-management.types.js";
+import { hasMinimumRole, type WorkspaceRole } from "../../workspaces/workspace.types.js";
 import {
   changedFields,
   describeChanges,
@@ -26,6 +28,7 @@ import {
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
   WorkItemCannotBeIdeaError,
+  WorkItemStartStateInvalidError,
   WorkItemTenantMismatchError,
   WorkItemTextChangedError,
   InvalidStateTransitionError,
@@ -38,6 +41,9 @@ import {
   WorkspaceNotFoundError,
   WorkspacePermissionDeniedError,
 } from "../../workspaces/workspace.errors.js";
+
+const isOver = ({ category }: WorkflowState): boolean =>
+  category === "COMPLETED" || category === "CANCELED";
 
 export interface CreateWorkItemParams {
   workspaceId: string;
@@ -56,6 +62,8 @@ export interface CreateWorkItemParams {
   dueDate?: string | null | undefined;
   /** Written down, but not decided on. */
   isIdea?: boolean | undefined;
+  /** The name of the state it is in already. The workflow's first one when left out. */
+  stateName?: string | undefined;
   via?: ChangedVia | undefined;
 }
 
@@ -201,6 +209,12 @@ export class WorkItemService {
     if (!initialState) {
       throw new WorkflowStateNotFoundError();
     }
+    const state = params.stateName
+      ? await this.findStartState(initialState, params.stateName, actorMembership.role)
+      : initialState;
+    if (params.isIdea && state.id !== initialState.id) {
+      throw new WorkItemCannotBeIdeaError(`it is in ${state.name} already.`);
+    }
 
     // Validate parent relationship & hierarchy invariants
     if (params.parentId) {
@@ -257,7 +271,7 @@ export class WorkItemService {
       description: params.description,
       parentId: params.parentId,
       workflowId,
-      workflowStateId: initialState.id,
+      workflowStateId: state.id,
       assigneeUserId: params.assigneeUserId,
       teamId: params.teamId,
       reporterUserId: params.actorUserId,
@@ -265,6 +279,7 @@ export class WorkItemService {
       storyPoints: params.storyPoints,
       dueDate: params.dueDate,
       ideaSince: params.isIdea ? new Date().toISOString() : null,
+      completedAt: isOver(state) ? new Date().toISOString() : null,
     });
 
     if (this.historyRepo) {
@@ -273,16 +288,53 @@ export class WorkItemService {
         workItemId: workItem.id,
         actorUserId: params.actorUserId,
         action: "CREATED",
-        toStateId: initialState.id,
+        toStateId: state.id,
         toAssigneeUserId: workItem.assigneeUserId,
-        metadataJson: historyDetails(
-          params.via,
-          workItem.ideaSince ? [{ field: "idea", to: true }] : [],
-        ),
+        metadataJson: historyDetails(params.via, [
+          ...(workItem.ideaSince ? [{ field: "idea" as const, to: true }] : []),
+          ...(state.id === initialState.id ? [] : [{ field: "state" as const, to: state.name }]),
+        ]),
       });
     }
 
     return workItem;
+  }
+
+  /**
+   * Work that was begun or finished before anyone wrote it down starts where it is. Only
+   * where this person could have moved it from the first state, step by step.
+   */
+  private async findStartState(
+    initial: WorkflowState,
+    name: string,
+    role: WorkspaceRole,
+  ): Promise<WorkflowState> {
+    const [states, transitions] = await Promise.all([
+      this.workflowRepo.findStatesByWorkflow(initial.workflowId),
+      this.workflowRepo.findTransitionsByWorkflow(initial.workflowId),
+    ]);
+    const wanted = name.trim().toLowerCase();
+    const target = states.find((state) => state.name.trim().toLowerCase() === wanted);
+    if (!target) {
+      throw new WorkItemStartStateInvalidError(
+        `There is no state "${name}". The states are ${states.map((state) => state.name).join(", ")}.`,
+      );
+    }
+
+    const reachable = new Set([initial.id]);
+    for (const from of reachable) {
+      for (const { fromStateId, toStateId, requiredRole } of transitions) {
+        if (fromStateId === from && (!requiredRole || hasMinimumRole(role, requiredRole))) {
+          reachable.add(toStateId);
+        }
+      }
+    }
+    if (!reachable.has(target.id)) {
+      throw new WorkItemStartStateInvalidError(
+        `You cannot bring work from ${initial.name} to ${target.name} here, so it cannot start there either.`,
+      );
+    }
+    return target;
   }
 
   private async assertCanBeIdea(item: WorkItem): Promise<void> {
@@ -438,10 +490,7 @@ export class WorkItemService {
       throw new WorkflowStateNotFoundError();
     }
 
-    const completedAt =
-      targetState.category === "COMPLETED" || targetState.category === "CANCELED"
-        ? new Date().toISOString()
-        : null;
+    const completedAt = isOver(targetState) ? new Date().toISOString() : null;
 
     const updated = await this.workItemRepo.update(
       params.workspaceId,

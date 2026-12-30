@@ -9,6 +9,7 @@ import type { Comment, WorkspaceRole } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { Dialog } from "../ui/Dialog";
 import { GrowingText } from "../ui/GrowingText";
+import { TooLong } from "../ui/TooLong";
 import { Menu, MenuItem } from "../ui/Menu";
 import { ALERT, BUTTON_DANGER, BUTTON_ICON, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
 
@@ -42,6 +43,7 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
     userId: comment.authorUserId,
     currentUserId,
   });
+  const isTooLong = (draft?.trim().length ?? 0) > COMMENT_MAX_LENGTH;
   const isUnchanged = draft === null || draft.trim() === comment.content;
 
   const stopEditing = (): void => {
@@ -50,7 +52,7 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
   };
 
   const save = async (): Promise<void> => {
-    if (!draft?.trim() || isBusy) return;
+    if (!draft?.trim() || isTooLong || isBusy) return;
     if (isUnchanged) {
       stopEditing();
       return;
@@ -114,7 +116,6 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
             <GrowingText
               aria-label="Edit your comment"
               autoFocus
-              maxLength={COMMENT_MAX_LENGTH}
               value={draft}
               disabled={isBusy}
               onFocus={({ target }) => target.setSelectionRange(target.value.length, target.value.length)}
@@ -132,13 +133,14 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
               }}
               className="field min-h-10"
             />
+            <TooLong text={draft.trim()} limit={COMMENT_MAX_LENGTH} />
             <div className="mt-2 flex justify-end gap-2">
               <button type="button" onClick={stopEditing} disabled={isBusy} className={BUTTON_QUIET}>
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={isBusy || !draft.trim()}
+                disabled={isBusy || !draft.trim() || isTooLong}
                 className={`${BUTTON_SECONDARY} md:h-8`}
               >
                 {isBusy ? "Saving…" : "Save"}

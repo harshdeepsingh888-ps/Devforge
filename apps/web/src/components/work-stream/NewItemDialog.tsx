@@ -3,8 +3,10 @@ import React, { useState } from "react";
 import { api } from "../../api/api";
 import { isIdea, parentTypesFor } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
+import { TITLE_MAX_LENGTH } from "../../services/text-limits";
 import type { WorkItem, WorkItemPriority, WorkItemType } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
+import { TooLong } from "../ui/TooLong";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL } from "../ui/controls";
 
 const TYPES: WorkItemType[] = ["TASK", "BUG", "FEATURE", "EPIC"];
@@ -52,9 +54,10 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
     }
   };
 
+  const isTooLong = title.trim().length > TITLE_MAX_LENGTH;
   const handleSubmit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!title.trim() || isCreating) return;
+    if (!title.trim() || isTooLong || isCreating) return;
 
     setIsCreating(true);
     setError(null);
@@ -87,12 +90,12 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
             type="text"
             required
             data-first-field
-            maxLength={255}
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             disabled={isCreating}
             className="field"
           />
+          <TooLong text={title.trim()} limit={TITLE_MAX_LENGTH} />
         </div>
 
         <Choice
@@ -154,7 +157,7 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
           </button>
           <button
             type="submit"
-            disabled={isCreating || !title.trim() || (needsParent && !parentId)}
+            disabled={isCreating || !title.trim() || isTooLong || (needsParent && !parentId)}
             className={BUTTON_PRIMARY}
           >
             {isCreating ? "Creating…" : "Create item"}

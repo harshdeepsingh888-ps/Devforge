@@ -3,7 +3,9 @@ import React, { useState } from "react";
 import { api } from "../../api/api";
 import { byNewestIdea } from "../../services/board";
 import { daysAgo } from "../../services/standing";
+import { TITLE_MAX_LENGTH } from "../../services/text-limits";
 import type { WorkItem, WorkflowState } from "../../types/api.types";
+import { TooLong } from "../ui/TooLong";
 import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY } from "../ui/controls";
 import type { ItemActions } from "./Board";
@@ -48,9 +50,10 @@ export const IdeaList: React.FC<IdeaListProps> = ({
   const [message, setMessage] = useState("");
   const titles = new Map(allItems.map(({ id, title: text }) => [id, text]));
 
+  const isTooLong = title.trim().length > TITLE_MAX_LENGTH;
   const handleAdd = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!title.trim() || isAdding) return;
+    if (!title.trim() || isTooLong || isAdding) return;
 
     setIsAdding(true);
     setError(null);
@@ -85,22 +88,28 @@ export const IdeaList: React.FC<IdeaListProps> = ({
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 pt-2 md:px-6">
       <div className="max-w-[760px]">
         {canEdit && (
-          <form onSubmit={(event) => void handleAdd(event)} className="flex gap-2">
-            <label className="min-w-0 flex-1">
-              <span className="sr-only">New idea</span>
-              <input
-                type="text"
-                value={title}
-                maxLength={255}
-                // Not disabled while it saves: that would take the focus away
-                // from someone who writes down one idea after the other.
-                readOnly={isAdding}
-                onChange={(event) => setTitle(event.target.value)}
-                placeholder="What could be worth doing?"
-                className="field h-10 py-0 md:h-9"
-              />
-            </label>
-            <button type="submit" disabled={isAdding || !title.trim()} className={BUTTON_PRIMARY}>
+          <form onSubmit={(event) => void handleAdd(event)} className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <label>
+                <span className="sr-only">New idea</span>
+                <input
+                  type="text"
+                  value={title}
+                  // Not disabled while it saves: that would take the focus away
+                  // from someone who writes down one idea after the other.
+                  readOnly={isAdding}
+                  onChange={(event) => setTitle(event.target.value)}
+                  placeholder="What could be worth doing?"
+                  className="field h-10 py-0 md:h-9"
+                />
+              </label>
+              <TooLong text={title.trim()} limit={TITLE_MAX_LENGTH} />
+            </div>
+            <button
+              type="submit"
+              disabled={isAdding || !title.trim() || isTooLong}
+              className={BUTTON_PRIMARY}
+            >
               Add idea
             </button>
           </form>

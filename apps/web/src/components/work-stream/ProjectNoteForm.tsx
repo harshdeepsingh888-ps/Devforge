@@ -5,6 +5,7 @@ import { loadDraft, storeDraft } from "../../services/draft-storage";
 import { PROJECT_NOTE_MAX_LENGTH, projectNoteDraftKey } from "../../services/standing";
 import type { Project, ProjectStanding, Workspace } from "../../types/api.types";
 import { GrowingText } from "../ui/GrowingText";
+import { TooLong } from "../ui/TooLong";
 import { ALERT, BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
 
 /** Where someone writes down where they stopped. Closed until it is needed. */
@@ -30,13 +31,14 @@ export const ProjectNoteForm: React.FC<{
     setIsOpen(false);
   };
 
+  const isTooLong = text.trim().length > PROJECT_NOTE_MAX_LENGTH;
   const save = async (): Promise<void> => {
-    if (!text.trim() || isSaving) return;
+    if (!text.trim() || isTooLong || isSaving) return;
 
     setIsSaving(true);
     setError(null);
     try {
-      const standing = await api.leaveProjectNote(workspace.id, project.id, text);
+      const standing = await api.leaveProjectNote(workspace.id, project.id, text.trim());
       close();
       onLeft(standing);
     } catch (err) {
@@ -73,7 +75,6 @@ export const ProjectNoteForm: React.FC<{
         aria-describedby="project-note-hint"
         autoFocus
         value={text}
-        maxLength={PROJECT_NOTE_MAX_LENGTH}
         disabled={isSaving}
         onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {
@@ -84,13 +85,14 @@ export const ProjectNoteForm: React.FC<{
         }}
         className="field min-h-24"
       />
+      <TooLong text={text.trim()} limit={PROJECT_NOTE_MAX_LENGTH} />
       {error && (
         <p role="alert" className={`${ALERT} mt-3`}>
           {error}
         </p>
       )}
       <div className="mt-3 flex items-center gap-2">
-        <button type="submit" disabled={!text.trim() || isSaving} className={BUTTON_PRIMARY}>
+        <button type="submit" disabled={!text.trim() || isTooLong || isSaving} className={BUTTON_PRIMARY}>
           {isSaving ? "Saving…" : "Save note"}
         </button>
         <button type="button" onClick={close} disabled={isSaving} className={BUTTON_QUIET}>

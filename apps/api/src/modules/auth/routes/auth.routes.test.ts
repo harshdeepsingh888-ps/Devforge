@@ -256,7 +256,7 @@ test("POST /api/auth/register rejects an invalid request body", async (t) => {
 
   assert.equal(
     body.message,
-    "Request validation failed.",
+    "Email is not valid.",
   );
 
   assert.ok(body.requestId);
@@ -436,7 +436,7 @@ test("POST /api/auth/login rejects an invalid request body", async (t) => {
 
   assert.equal(
     body.message,
-    "Request validation failed.",
+    "Email is not valid.",
   );
 
   assert.ok(body.requestId);
@@ -651,7 +651,7 @@ test("POST /api/auth/refresh rejects an invalid request body", async (t) => {
 
   assert.equal(
     body.message,
-    "Request validation failed.",
+    "Refresh token must not be empty.",
   );
 
   assert.ok(body.requestId);

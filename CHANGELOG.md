@@ -22,6 +22,15 @@ date. Smaller changes are in the
 - **The board shows every item.** Projects with more than 20 items showed only the newest
   20, on the board, in the list and in the count.
   ([#89](https://github.com/harshdeepsingh888-ps/Devforge/pull/89))
+- **A reload keeps the view, the search and the filters.** They are in the address, so a link
+  shows someone else the same.
+  ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))
+- **A text that is too long is no longer cut.** It stays whole in the field, which says how
+  much is too much.
+  ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))
+- A refusal says which field is wrong and what the limit is, and the keyboard is back where
+  it was after a dialog closes.
+  ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))
 - Story points stop at 1,000, where a huge number used to end in an error. A stray "e" or
   "-" no longer erases them.
   ([#85](https://github.com/harshdeepsingh888-ps/Devforge/pull/85))

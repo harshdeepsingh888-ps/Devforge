@@ -7,8 +7,10 @@ import {
   readDraft,
   type DecisionText,
 } from "../../services/decisions";
+import { DECISION_PROSE_MAX_LENGTH, TITLE_MAX_LENGTH } from "../../services/text-limits";
 import type { Project } from "../../types/api.types";
 import { GrowingText } from "../ui/GrowingText";
+import { TooLong } from "../ui/TooLong";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL } from "../ui/controls";
 
 /** The three questions a decision answers, worded the same to write and to read. */
@@ -67,9 +69,13 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
     if (isTouched) storeDraft(draftKey, JSON.stringify(text));
   }, [draftKey, isTouched, text]);
 
+  const isTooLong =
+    text.title.length > TITLE_MAX_LENGTH ||
+    QUESTIONS.some(({ key }) => text[key].length > DECISION_PROSE_MAX_LENGTH);
+
   const handleSubmit = async (event: React.FormEvent): Promise<void> => {
     event.preventDefault();
-    if (!isComplete(text) || isSaving) return;
+    if (!isComplete(text) || isTooLong || isSaving) return;
 
     const { title, context, decision, consequences } = text;
     setIsSaving(true);
@@ -106,13 +112,13 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
           type="text"
           required
           autoFocus
-          maxLength={255}
           autoComplete="off"
           value={text.title}
           onChange={(event) => change({ title: event.target.value })}
           disabled={isSaving}
           className="field"
         />
+        <TooLong text={text.title} limit={TITLE_MAX_LENGTH} />
       </div>
 
       {projects && (
@@ -149,12 +155,12 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
             id={`${id}-${key}`}
             aria-describedby={`${id}-${key}-hint`}
             required
-            maxLength={8000}
             value={text[key]}
             onChange={(event) => change({ [key]: event.target.value })}
             disabled={isSaving}
             className="field min-h-24"
           />
+          <TooLong text={text[key]} limit={DECISION_PROSE_MAX_LENGTH} />
         </div>
       ))}
 
@@ -165,7 +171,7 @@ export const DecisionForm: React.FC<DecisionFormProps> = ({
       )}
 
       <div className="flex gap-2">
-        <button type="submit" disabled={isSaving || !isComplete(text)} className={BUTTON_PRIMARY}>
+        <button type="submit" disabled={isSaving || isTooLong || !isComplete(text)} className={BUTTON_PRIMARY}>
           {isSaving ? "Saving…" : submitLabel}
         </button>
         <button

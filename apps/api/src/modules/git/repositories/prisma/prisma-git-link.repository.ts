@@ -51,6 +51,14 @@ export class PrismaGitLinkRepository implements GitLinkRepository {
       ON CONFLICT ("commitId", "workItemId") DO NOTHING`;
   }
 
+  async claimClose(commitId: string, workItemId: string): Promise<boolean> {
+    const { count } = await this.prisma.commitWorkItemLink.updateMany({
+      where: { commitId, workItemId, closeHandledAt: null },
+      data: { closeHandledAt: new Date() },
+    });
+    return count > 0;
+  }
+
   async linkCommitToAdr(
     commitId: string,
     adrId: string,

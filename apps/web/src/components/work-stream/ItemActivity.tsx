@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
 import {
+  commitLabel,
   describeHistoryAction,
   formatWhen,
   mergeActivity,
@@ -169,11 +170,12 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             const replaced = replacedDescription(change);
             return (
               <li key={change.id} className="pl-9 text-[13px] text-ink-muted [overflow-wrap:anywhere]">
-                {personLabel({
-                  person: change.actor,
-                  userId: change.actorUserId,
-                  currentUserId,
-                })}{" "}
+                {commitLabel(change) ??
+                  personLabel({
+                    person: change.actor,
+                    userId: change.actorUserId,
+                    currentUserId,
+                  })}{" "}
                 {describeHistoryAction(change, { currentUserId, states, members })}
                 {readDetails(change).isByAssistant && " through an assistant"},{" "}
                 {formatWhen(change.createdAt)}

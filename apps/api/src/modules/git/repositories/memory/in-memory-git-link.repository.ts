@@ -5,6 +5,7 @@ import type { GitLinkRepository } from "../git-link.repository.js";
 export class InMemoryGitLinkRepository implements GitLinkRepository {
   private workItemLinks: CommitWorkItemLink[] = [];
   private adrLinks: CommitAdrLink[] = [];
+  private readonly handledCloses = new Set<string>();
 
   async linkCommitToWorkItem(
     commitId: string,
@@ -47,6 +48,13 @@ export class InMemoryGitLinkRepository implements GitLinkRepository {
       }
     }
     return created;
+  }
+
+  async claimClose(commitId: string, workItemId: string): Promise<boolean> {
+    const key = `${commitId} ${workItemId}`;
+    if (this.handledCloses.has(key)) return false;
+    this.handledCloses.add(key);
+    return true;
   }
 
   async linkCommitToAdr(

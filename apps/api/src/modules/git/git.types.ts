@@ -10,12 +10,18 @@ export interface Repository {
   url: string;
   /** When GitHub last reached this repository's webhook; null until it does. */
   lastDeliveryAt: string | null;
+  /** Since when its commits move the items they name; null when they do not. */
+  movesItemsSince: string | null;
+  /** The admin who switched that on, in whose name items move. */
+  movesItemsAsUserId: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface RepositorySummary extends Repository {
   commitCount: number;
+  /** Whether commits move items right now. */
+  movesItems: boolean;
 }
 
 export interface CreateRepositoryInput {

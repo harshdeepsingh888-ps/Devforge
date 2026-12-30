@@ -22,10 +22,12 @@ import type {
   RepositorySummary,
 } from "../git.types.js";
 import type { CommitSource } from "../github/commit-source.js";
+import type { CommitItemMover, Mention } from "./commit-item-mover.js";
 import type { CommitRepository } from "../repositories/commit.repository.js";
 import type { GitLinkRepository } from "../repositories/git-link.repository.js";
 import type { RepositoryRepository } from "../repositories/repository.repository.js";
 import {
+  findClosedItemKeys,
   findGeneratedIds,
   findWorkItemKeys,
 } from "../work-item-references.js";
@@ -48,6 +50,7 @@ export class GitService {
     private readonly workItemRepository?: WorkItemRepository,
     private readonly adrRepository?: ArchitectureDecisionRepository,
     private readonly commitSource?: CommitSource,
+    private readonly itemMover?: CommitItemMover,
   ) {}
 
   async createRepository(input: CreateRepositoryInput): Promise<Repository> {
@@ -60,6 +63,8 @@ export class GitService {
       externalId: input.externalId.trim().toLowerCase(),
       url: input.url,
       lastDeliveryAt: null,
+      movesItemsSince: null,
+      movesItemsAsUserId: null,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -84,10 +89,27 @@ export class GitService {
       this.repositoryRepository.findByWorkspace(workspaceId),
       this.commitRepository.countByRepository(workspaceId),
     ]);
-    return repositories.map((repository) => ({
-      ...repository,
-      commitCount: commitCounts.get(repository.id) ?? 0,
-    }));
+    return Promise.all(
+      repositories.map(async (repository) => ({
+        ...repository,
+        commitCount: commitCounts.get(repository.id) ?? 0,
+        movesItems: (await this.itemMover?.isOn(repository)) ?? false,
+      })),
+    );
+  }
+
+  /** Items move in the name of the person who switches it on. */
+  async setMovesItems(
+    workspaceId: string,
+    id: string,
+    asUserId: string | null,
+  ): Promise<void> {
+    const isSet = await this.repositoryRepository.setMovesItems(
+      workspaceId,
+      id,
+      asUserId ? { since: new Date(), asUserId } : null,
+    );
+    if (!isSet) throw new RepositoryNotFoundError();
   }
 
   /** GitHub reached the webhook, with a push or with the ping it starts with. */
@@ -149,6 +171,7 @@ export class GitService {
 
     const savedCommit = await this.commitRepository.create(commit);
 
+    // Links only: whoever sends it here says nothing about the branch it is on.
     await this.linkByKeys(savedCommit.workspaceId, [savedCommit]);
     await this.linkByIds(savedCommit);
 
@@ -276,8 +299,12 @@ export class GitService {
   async recordPush(
     repository: Repository,
     pushed: PushedCommit[],
+    { isDefaultBranch }: { isDefaultBranch: boolean } = { isDefaultBranch: false },
   ): Promise<{ commits: number; newLinks: number }> {
-    const { commits, newLinks } = await this.store(repository, pushed);
+    const { commits, newLinks } = await this.store(repository, pushed, {
+      isDefaultBranch,
+      isCatchUp: false,
+    });
     return { commits, newLinks };
   }
 
@@ -332,7 +359,10 @@ export class GitService {
         new Date(repository.createdAt),
         page,
       );
-      const stored = await this.store(repository, commits);
+      const stored = await this.store(repository, commits, {
+        isDefaultBranch: true,
+        isCatchUp: true,
+      });
       newCommits += stored.newCommits;
       // A whole page without anything new: older ones were caught up before.
       if (isLastPage || stored.newCommits === 0) break;
@@ -356,6 +386,7 @@ export class GitService {
   private async store(
     repository: Repository,
     pushed: PushedCommit[],
+    from: { isDefaultBranch: boolean; isCatchUp: boolean },
   ): Promise<{ commits: number; newCommits: number; newLinks: number }> {
     if (pushed.length === 0) return { commits: 0, newCommits: 0, newLinks: 0 };
 
@@ -373,42 +404,54 @@ export class GitService {
       candidates,
     );
     // One that was there before kept its own id.
-    const newIds = new Set<string>(candidates.map(({ id }) => id));
+    const candidateIds = new Set<string>(candidates.map(({ id }) => id));
+    const newCommitIds = new Set(
+      commits.map(({ id }) => id).filter((id) => candidateIds.has(id)),
+    );
+    const { newLinks, mentions } = await this.linkByKeys(
+      repository.workspaceId,
+      commits,
+    );
+    await this.itemMover?.apply(repository, mentions, { ...from, newCommitIds });
 
-    return {
-      commits: commits.length,
-      newCommits: commits.filter(({ id }) => newIds.has(id)).length,
-      newLinks: await this.linkByKeys(repository.workspaceId, commits),
-    };
+    return { commits: commits.length, newCommits: newCommitIds.size, newLinks };
   }
 
   /** Links commits to the items whose keys ("CR-42") their messages mention. */
   private async linkByKeys(
     workspaceId: string,
     commits: Commit[],
-  ): Promise<number> {
-    if (!this.workItemRepository) return 0;
+  ): Promise<{ newLinks: number; mentions: Mention[] }> {
+    const none = { newLinks: 0, mentions: [] };
+    if (!this.workItemRepository) return none;
 
-    const mentions = commits.map((commit) => ({
-      commitId: commit.id,
+    const named = commits.map((commit) => ({
+      commit,
       keys: findWorkItemKeys(commit.message),
+      closed: findClosedItemKeys(commit.message),
     }));
-    const keys = [...new Set(mentions.flatMap((mention) => mention.keys))];
-    if (keys.length === 0) return 0;
+    const keys = [...new Set(named.flatMap((mention) => mention.keys))];
+    if (keys.length === 0) return none;
 
     const items = await this.workItemRepository.findByKeys(workspaceId, keys);
-    const idByKey = new Map(items.map((item) => [item.key, item.id]));
+    const itemByKey = new Map(items.map((item) => [item.key, item]));
 
-    const links = mentions.flatMap(({ commitId, keys: mentioned }) =>
-      mentioned.flatMap((key) => {
-        const workItemId = idByKey.get(key);
-        return workItemId ? [{ commitId, workItemId, workspaceId }] : [];
+    const mentions = named.flatMap(({ commit, keys: mentioned, closed }) =>
+      mentioned.flatMap((key): Mention[] => {
+        const item = itemByKey.get(key);
+        return item ? [{ commit, item, closes: closed.includes(key) }] : [];
       }),
     );
+    if (mentions.length === 0) return none;
 
-    return links.length === 0
-      ? 0
-      : this.gitLinkRepository.linkCommitsToWorkItems(links);
+    const newLinks = await this.gitLinkRepository.linkCommitsToWorkItems(
+      mentions.map(({ commit, item }) => ({
+        commitId: commit.id,
+        workItemId: item.id,
+        workspaceId,
+      })),
+    );
+    return { newLinks, mentions };
   }
 
   /** Links one commit to the items and decisions whose ids its message mentions. */

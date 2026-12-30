@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findGeneratedIds, findWorkItemKeys } from "./work-item-references.js";
+import { findClosedItemKeys, findGeneratedIds, findWorkItemKeys } from "./work-item-references.js";
 
 test("work item keys are found wherever they stand on their own", () => {
   const cases: Array<[message: string, keys: string[]]> = [
@@ -19,6 +19,35 @@ test("work item keys are found wherever they stand on their own", () => {
   for (const [message, keys] of cases) {
     assert.deepEqual(findWorkItemKeys(message), keys, message);
   }
+});
+
+test("only a word that says finished, right before a key, finishes an item", () => {
+  const cases: Array<[message: string, keys: string[]]> = [
+    ["closes CR-42", ["CR-42"]],
+    ["feat: keep the coupon\n\nCloses: cr-42", ["CR-42"]],
+    ["Keep the coupon, fixes CR-42.", ["CR-42"]],
+    ["resolved CR-1, CR-2 and CR-3; see CR-4", ["CR-1", "CR-2", "CR-3"]],
+    ["fixed CR-1 and closed CR-9", ["CR-1", "CR-9"]],
+    ["fix the coupon (CR-42)", []],
+    ["fix(cart): CR-42 keep it", []],
+    ["fix: CR-42 on Safari", []],
+    ["fix CR-42 on Safari", []],
+    ["wip: marker turns, wrong on Safari (RA-5)", []],
+    ["closes the door on CR-42", []],
+    ["discloses CR-42 and half-closes CR-43", []],
+    ["closes CR-42-fix-login", []],
+    ['Revert "Keep the coupon, closes CR-42"', []],
+    ["", []],
+  ];
+
+  for (const [message, keys] of cases) {
+    assert.deepEqual(findClosedItemKeys(message), keys, message);
+  }
+  // Written to be slow to read. It must not hold up the server.
+  const startedAt = performance.now();
+  findClosedItemKeys("closes " + "CR-1 and ".repeat(50_000));
+  findClosedItemKeys("closes" + " ".repeat(200_000));
+  assert.ok(performance.now() - startedAt < 2_000);
 });
 
 test("generated ids are told apart from words and commit hashes", () => {

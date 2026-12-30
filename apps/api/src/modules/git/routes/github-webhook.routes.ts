@@ -4,6 +4,7 @@ import type { GitService } from "../services/git.service.js";
 import {
   GithubPayloadError,
   isAboutRepository,
+  isDefaultBranchPush,
   parseGithubPayload,
   readPushedCommits,
 } from "../webhooks/github-payload.js";
@@ -59,7 +60,7 @@ export const githubWebhookRoutes: FastifyPluginAsync<
         tags: ["Git"],
         summary: "Receive a GitHub webhook delivery",
         description:
-          "Called by GitHub, and authenticated by the X-Hub-Signature-256 header. Records the commits of a push and links them to the work items their messages name.",
+          "Called by GitHub, and authenticated by the X-Hub-Signature-256 header. Records the commits of a push and links them to the work items their messages name. Where an admin switched it on, it also moves those items.",
         security: [],
       },
     },
@@ -119,6 +120,7 @@ export const githubWebhookRoutes: FastifyPluginAsync<
         const result = await gitService.recordPush(
           repository,
           readPushedCommits(payload),
+          { isDefaultBranch: isDefaultBranchPush(payload) },
         );
         return reply.code(200).send({ data: { handled: true, ...result } });
       } catch (error) {

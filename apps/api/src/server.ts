@@ -13,7 +13,6 @@ import { PrismaRepositoryRepository } from "./modules/git/repositories/prisma/pr
 import { PrismaCommitRepository } from "./modules/git/repositories/prisma/prisma-commit.repository.js";
 import { PrismaGitLinkRepository } from "./modules/git/repositories/prisma/prisma-git-link.repository.js";
 import { GithubCommitSource } from "./modules/git/github/github-commit-source.js";
-import { GitService } from "./modules/git/services/git.service.js";
 import { PrismaArchitectureDecisionRepository } from "./modules/architecture/repositories/prisma/prisma-architecture.repository.js";
 import { PrismaTechnicalSpecificationRepository } from "./modules/architecture/repositories/prisma/prisma-spec.repository.js";
 import { PrismaArchitectureLinkRepository } from "./modules/architecture/repositories/prisma/prisma-architecture-link.repository.js";
@@ -61,15 +60,6 @@ const pipelineRepository = new PrismaPipelineRepository(prisma);
 const pipelineRunRepository = new PrismaPipelineRunRepository(prisma);
 const buildLogRepository = new PrismaBuildLogRepository(prisma);
 const deploymentRepository = new PrismaDeploymentRepository(prisma);
-
-const gitService = new GitService(
-  repositoryRepository,
-  commitRepository,
-  gitLinkRepository,
-  workItemRepository,
-  adrRepository,
-  new GithubCommitSource(),
-);
 
 // "Try the demo". Built only when DEMO_ENABLED=true, so it can be switched off
 // without a deploy of new code.
@@ -143,7 +133,7 @@ const app = buildApp({
   repositoryRepository,
   commitRepository,
   gitLinkRepository,
-  gitService,
+  commitSource: new GithubCommitSource(),
   adrRepository,
   specRepository,
   architectureLinkRepository,
@@ -179,7 +169,7 @@ async function startServer(): Promise<void> {
  */
 async function fetchMissedCommits(isSecondTry = false): Promise<void> {
   try {
-    await gitService.fetchMissedCommitsEverywhere((repositoryId, result) => {
+    await app.gitService.fetchMissedCommitsEverywhere((repositoryId, result) => {
       if (result instanceof Error) {
         app.log.warn({ repositoryId, err: result }, "Missed commits not fetched");
       } else {

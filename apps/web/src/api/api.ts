@@ -454,6 +454,18 @@ export const api = {
     );
   },
 
+  /** Items then move in the name of whoever switches it on. */
+  async setCommitsMoveItems(
+    workspaceId: string,
+    repositoryId: string,
+    movesItems: boolean,
+  ): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/repositories/${repositoryId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ movesItems }),
+    });
+  },
+
   async removeRepository(workspaceId: string, repositoryId: string): Promise<void> {
     await apiFetch(`/api/workspaces/${workspaceId}/repositories/${repositoryId}`, {
       method: "DELETE",

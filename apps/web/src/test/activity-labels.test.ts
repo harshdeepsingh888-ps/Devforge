@@ -7,6 +7,7 @@ import {
   formatWhen,
   mergeActivity,
   personLabel,
+  commitLabel,
   readDetails,
   replacedDescription,
   type HistoryContext,
@@ -244,6 +245,16 @@ test("activity: the replaced description can be read again", () => {
   assert.equal(replacedDescription(entry("Old text")), "Old text");
   for (const nothing of [null, "", "  ", 5]) assert.equal(replacedDescription(entry(nothing)), null);
   assert.equal(replacedDescription({ metadataJson: null }), null);
+});
+
+test("activity: a move made by a commit names the commit", () => {
+  const by = (commit: unknown, via = "commit") =>
+    commitLabel({ metadataJson: JSON.stringify({ via, commit }) });
+  assert.equal(by({ sha: "1a2b3c4d5e6f", by: "Lee" }), "Commit 1a2b3c4 by Lee");
+  assert.equal(by({ sha: "1a2b3c4d5e6f", by: "" }), "Commit 1a2b3c4");
+  for (const nothing of [null, {}, { sha: 7 }]) assert.equal(by(nothing), null);
+  assert.equal(by({ sha: "1a2b3c4" }, "assistant"), null);
+  assert.equal(commitLabel({ metadataJson: null }), null);
 });
 
 test("activity: what an assistant did is marked", () => {

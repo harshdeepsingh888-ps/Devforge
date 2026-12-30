@@ -99,6 +99,7 @@ import {
   type ProjectNoteRepository,
 } from "./modules/project-standing/project-note.repository.js";
 import type { ProjectActivityRepository } from "./modules/project-standing/project-activity.js";
+import { CommitItemMover } from "./modules/git/services/commit-item-mover.js";
 import { projectStandingRoutes } from "./modules/project-standing/project-standing.routes.js";
 import { ProjectStandingService } from "./modules/project-standing/project-standing.service.js";
 
@@ -187,7 +188,6 @@ export interface BuildAppOptions {
   /** Demos one client address may start per hour. */
   demoMaxPerAddressPerHour?: number | undefined;
   accessTokenService?: AccessTokenService;
-  gitService?: GitService;
   /** Asked for commits whose push never arrived. Left out, nothing is fetched. */
   commitSource?: CommitSource | undefined;
   /**
@@ -230,6 +230,13 @@ export interface BuildAppOptions {
    * personal data.
    */
   logClientAddress?: boolean | undefined;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    /** For the server's own work outside of requests, so that it is built once. */
+    gitService: GitService;
+  }
 }
 
 export function buildApp(
@@ -351,16 +358,24 @@ export function buildApp(
       workItemRepository,
     );
 
-  const gitService =
-    options.gitService ??
-    new GitService(
-      gitRepositoryRepository,
-      commitRepository,
-      gitLinkRepository,
-      workItemRepository,
-      adrRepository,
-      options.commitSource,
-    );
+  const gitService = new GitService(
+    gitRepositoryRepository,
+    commitRepository,
+    gitLinkRepository,
+    workItemRepository,
+    adrRepository,
+    options.commitSource,
+    new CommitItemMover({
+      workItems: workItemService,
+      workflows: workflowRepository,
+      history: workItemHistoryRepository,
+      workspaces: workspaceRepository,
+      links: gitLinkRepository,
+      onError: (err, item) =>
+        app.log.warn({ err, item }, "A commit could not move its item"),
+    }),
+  );
+  app.decorate("gitService", gitService);
 
   const pipelineRepository =
     options.pipelineRepository ?? new InMemoryPipelineRepository();

@@ -36,5 +36,12 @@ export function newWebhookPage(repository: Pick<ConnectedRepository, "externalId
   return parsed && `${parsed.url}/settings/hooks/new`;
 }
 
+export const missedCommitsMessage = (count: number): string =>
+  count === 0
+    ? "Nothing was missed."
+    : count === 1
+      ? "1 missed commit was added."
+      : `${count} missed commits were added.`;
+
 export const commitCountLabel = (count: number): string =>
   count === 0 ? "No commits yet" : count === 1 ? "1 commit" : `${count} commits`;

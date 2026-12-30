@@ -5,7 +5,7 @@ import { api } from "../../api/api";
 import { useLoad } from "../../hooks/useLoad";
 import { formatWhen } from "../../services/activity-labels";
 import { canManageInvitations } from "../../services/invitations";
-import { commitCountLabel } from "../../services/repositories";
+import { commitCountLabel, missedCommitsMessage } from "../../services/repositories";
 import { commitHref } from "../../services/thread-labels";
 import type { ConnectedRepository, Workspace } from "../../types/api.types";
 import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
@@ -25,6 +25,8 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const isAdmin = canManageInvitations(workspace.membership?.role);
   const mayConnect = isAdmin && data?.canConnect === true;
+  const role = workspace.membership?.role;
+  const mayCheck = data?.canConnect === true && role !== undefined && role !== "VIEWER";
   const repositories = data?.repositories ?? [];
   const chosen =
     dialog && "repositoryId" in dialog
@@ -93,6 +95,18 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
                   <RepositoryRow
                     key={repository.id}
                     repository={repository}
+                    onCheck={
+                      mayCheck && repository.lastDeliveryAt
+                        ? async () => {
+                            const { newCommits } = await api.fetchMissedCommits(
+                              workspace.id,
+                              repository.id,
+                            );
+                            if (newCommits > 0) reload();
+                            return missedCommitsMessage(newCommits);
+                          }
+                        : undefined
+                    }
                     onSetUp={
                       mayConnect
                         ? () => setDialog({ kind: "webhook", repositoryId: repository.id })
@@ -149,10 +163,29 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
 
 const RepositoryRow: React.FC<{
   repository: ConnectedRepository;
+  /** Asks GitHub for missed commits, and says what came of it. */
+  onCheck?: (() => Promise<string>) | undefined;
   onSetUp?: (() => void) | undefined;
   onRemove?: (() => void) | undefined;
-}> = ({ repository, onSetUp, onRemove }) => {
+}> = ({ repository, onCheck, onSetUp, onRemove }) => {
   const href = commitHref(repository.url);
+  const [isChecking, setIsChecking] = useState(false);
+  const [outcome, setOutcome] = useState<{ text: string; failed: boolean } | null>(null);
+
+  const handleCheck = async (check: () => Promise<string>): Promise<void> => {
+    setIsChecking(true);
+    setOutcome(null);
+    try {
+      setOutcome({ text: await check(), failed: false });
+    } catch (err) {
+      setOutcome({
+        text: err instanceof Error ? err.message : "GitHub could not be asked.",
+        failed: true,
+      });
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-2 py-3">
@@ -179,8 +212,25 @@ const RepositoryRow: React.FC<{
             <span className="text-warn">Waiting for GitHub: the webhook is not set up yet</span>
           )}
         </p>
+        <p
+          role="status"
+          className={`text-[13px] ${outcome?.failed ? "text-warn" : "text-ink-secondary"}`}
+        >
+          {outcome?.text}
+        </p>
       </div>
-      <div className="-ml-2.5 flex items-center gap-1 sm:ml-0">
+      <div className="-ml-2.5 flex flex-wrap items-center gap-1 sm:ml-0">
+        {onCheck && (
+          <button
+            type="button"
+            onClick={() => void handleCheck(onCheck)}
+            disabled={isChecking}
+            aria-label={`Get missed commits of ${repository.name}`}
+            className={BUTTON_QUIET}
+          >
+            {isChecking ? "Asking GitHub…" : "Get missed commits"}
+          </button>
+        )}
         {onSetUp && (
           <button
             type="button"

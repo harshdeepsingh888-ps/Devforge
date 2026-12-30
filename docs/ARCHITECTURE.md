@@ -173,7 +173,8 @@ work with the code that is already running
   shared between several instances. Signing in has no stricter limit of its own.
 - **Lists are not paginated.** A board loads all of a project's items.
 - **Commits, pipelines and deployments can only be read in the app.** GitHub can send
-  commits through a webhook; nothing sends builds and deployments.
+  commits through a webhook, and DevForge asks for those it missed while asleep (public
+  repositories only); nothing sends builds and deployments.
 - **Only two of the four DORA metrics exist**: deployment frequency and lead time.
   Change failure rate and time to restore need incident data. Lead time covers the
   commit each pipeline run names, not every commit that went out with it.

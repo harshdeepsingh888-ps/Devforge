@@ -91,6 +91,25 @@ export const removeRepositorySchema = {
   response: { 204: { type: "null" } },
 };
 
+export const fetchMissedCommitsSchema = {
+  tags: ["Git"],
+  summary: "Ask GitHub for commits whose push never arrived",
+  description:
+    "Works for public repositories whose webhook GitHub has reached. Reads the default branch, from when the repository was connected.",
+  params: removeRepositorySchema.params,
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: { newCommits: { type: "integer" } },
+        },
+      },
+    },
+  },
+};
+
 export const ingestCommitSchema = {
   params: {
     type: "object",

@@ -59,6 +59,17 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
     return repositories.map((r) => this.mapToDomain(r));
   }
 
+  async findReachedInAnyWorkspace(limit: number): Promise<Repository[]> {
+    const repositories = await this.prisma.repository.findMany({
+      // The demo's made-up repository has no owner in its name.
+      where: { lastDeliveryAt: { not: null }, externalId: { contains: "/" } },
+      orderBy: { lastDeliveryAt: "desc" },
+      take: limit,
+    });
+
+    return repositories.map((r) => this.mapToDomain(r));
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     // updateMany, because it may have been removed in the meantime.
     await this.prisma.repository.updateMany({

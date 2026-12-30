@@ -5,9 +5,13 @@ import {
 } from "../../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../../workspaces/services/workspace.service.js";
 import { handleGitError } from "../git.error-mapper.js";
-import { RepositoryNotFoundError } from "../git.errors.js";
+import {
+  GithubUnavailableError,
+  RepositoryNotFoundError,
+} from "../git.errors.js";
 import {
   createRepositorySchema,
+  fetchMissedCommitsSchema,
   getCommitTraceSchema,
   getRepositoryWebhookSchema,
   ingestCommitSchema,
@@ -105,6 +109,24 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
         await gitService.removeRepository(workspaceId, repoId);
         return reply.code(204).send();
       } catch (error) {
+        return handleGitError(error, reply);
+      }
+    },
+  );
+
+  app.post<{ Params: { workspaceId: string; repoId: string } }>(
+    "/repositories/:repoId/missed-commits",
+    { schema: fetchMissedCommitsSchema, preHandler: [requireDeveloper] },
+    async (request, reply) => {
+      const { workspaceId, repoId } = request.params;
+      try {
+        return reply.code(200).send({
+          data: await gitService.fetchMissedCommits(workspaceId, repoId),
+        });
+      } catch (error) {
+        if (error instanceof GithubUnavailableError) {
+          request.log.warn({ err: error }, "Could not ask GitHub for commits");
+        }
         return handleGitError(error, reply);
       }
     },

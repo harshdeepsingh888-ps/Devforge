@@ -9,6 +9,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Missed commits come back.** GitHub does not send a push again when the free server was
+  asleep. DevForge now asks GitHub for them whenever it starts, and the GitHub screen has a
+  **Get missed commits** button. For public repositories.
+  ([#83](https://github.com/harshdeepsingh888-ps/Devforge/pull/83))
 - **Connect Claude.** Tell Claude Code what you need in a sentence, or ask it to look at
   a repository, and it adds and updates projects, items, comments and proposed decisions.
   It can also tell you where a project stands, so work can continue where it stopped.

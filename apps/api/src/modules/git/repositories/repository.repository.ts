@@ -13,6 +13,11 @@ export interface RepositoryRepository {
   findByIdInAnyWorkspace(id: string): Promise<Repository | null>;
   /** Newest first, up to MAX_LISTED_REPOSITORIES. */
   findByWorkspace(workspaceId: string): Promise<Repository[]>;
+  /**
+   * Those GitHub has reached, in every workspace, the latest first. Only for the
+   * server's own work: it is not limited to what one person may see.
+   */
+  findReachedInAnyWorkspace(limit: number): Promise<Repository[]>;
   recordDelivery(id: string, at: Date): Promise<void>;
   /**
    * Removes a repository that has no commits. False when there was none to

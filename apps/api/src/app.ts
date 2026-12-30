@@ -67,6 +67,7 @@ import { InMemoryGitLinkRepository } from "./modules/git/repositories/memory/in-
 import type { GitLinkRepository } from "./modules/git/repositories/git-link.repository.js";
 import { InMemoryArchitectureDecisionRepository } from "./modules/architecture/repositories/memory/in-memory-architecture.repository.js";
 import type { ArchitectureDecisionRepository } from "./modules/architecture/repositories/architecture.repository.js";
+import type { CommitSource } from "./modules/git/github/commit-source.js";
 import { GitService } from "./modules/git/services/git.service.js";
 import { isDemoEmail } from "./modules/demo/demo.service.js";
 import { gitRoutes } from "./modules/git/routes/git.routes.js";
@@ -179,6 +180,8 @@ export interface BuildAppOptions {
   demoMaxPerAddressPerHour?: number | undefined;
   accessTokenService?: AccessTokenService;
   gitService?: GitService;
+  /** Asked for commits whose push never arrived. Left out, nothing is fetched. */
+  commitSource?: CommitSource | undefined;
   /**
    * Each connected repository's GitHub webhook secret is worked out from this.
    * Left out, the webhook routes do not exist, so nothing accepts deliveries
@@ -346,6 +349,7 @@ export function buildApp(
       gitLinkRepository,
       workItemRepository,
       adrRepository,
+      options.commitSource,
     );
 
   const pipelineRepository =

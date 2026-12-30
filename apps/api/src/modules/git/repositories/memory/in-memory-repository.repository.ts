@@ -42,6 +42,14 @@ export class InMemoryRepositoryRepository implements RepositoryRepository {
       .map((r) => ({ ...r }));
   }
 
+  async findReachedInAnyWorkspace(limit: number): Promise<Repository[]> {
+    return Array.from(this.repositories.values())
+      .filter((r) => r.lastDeliveryAt !== null && r.externalId.includes("/"))
+      .sort((a, b) => b.lastDeliveryAt!.localeCompare(a.lastDeliveryAt!))
+      .slice(0, limit)
+      .map((r) => ({ ...r }));
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     const repo = this.repositories.get(id);
     if (repo) {

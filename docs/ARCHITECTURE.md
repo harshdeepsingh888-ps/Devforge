@@ -141,6 +141,22 @@ about the project as a whole.
   marked as such and never shown as the place where the work stopped.
 - Only commits that name an item are known. Work pushed without a key does not show up.
 
+## Commits that move items
+
+Off until an admin or owner switches it on for a repository. Then the first commit that
+names an item starts it, and "closes CR-42" on the default branch finishes it.
+
+- **Items move in the name of whoever switched it on**, never of the commit's author, whose
+  address anyone can make up. The history names the commit. When that person is no longer an
+  admin, it stops.
+- So **everyone who can push to the repository can move items of the workspace** with that
+  admin's rights, also through steps a workflow keeps for admins.
+- An item takes the steps its workflow allows, one after the other. Without a way there it
+  stays.
+- **A person's decision wins.** Each commit closes an item once, however often GitHub sends
+  it, and a commit made before someone moved the item back does not move it again.
+- A plain "fix CR-42" is a mention: it is often only a part of the work.
+
 ## The history of an item
 
 Each change adds one entry that names the fields that changed, with the old and the new

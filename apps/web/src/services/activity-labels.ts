@@ -60,9 +60,16 @@ interface Change {
 export function readDetails({ metadataJson }: { metadataJson?: string | null }): {
   changes: Change[];
   isByAssistant: boolean;
+  /** The commit that did it, where commits move their items. */
+  commit: { sha: string; by: string } | null;
 } {
   try {
-    const details = JSON.parse(metadataJson ?? "{}") as { changes?: unknown; via?: unknown } | null;
+    const details = JSON.parse(metadataJson ?? "{}") as {
+      changes?: unknown;
+      via?: unknown;
+      commit?: { sha?: unknown; by?: unknown } | null;
+    } | null;
+    const { sha, by } = details?.commit ?? {};
     const changes = Array.isArray(details?.changes) ? (details.changes as unknown[]) : [];
     return {
       changes: changes.filter(
@@ -70,10 +77,23 @@ export function readDetails({ metadataJson }: { metadataJson?: string | null }):
           typeof (change as Change | null)?.field === "string",
       ),
       isByAssistant: details?.via === "assistant",
+      commit:
+        details?.via === "commit" && typeof sha === "string"
+          ? { sha, by: typeof by === "string" ? by : "" }
+          : null,
     };
   } catch {
-    return { changes: [], isByAssistant: false };
+    return { changes: [], isByAssistant: false, commit: null };
   }
+}
+
+/**
+ * What did it, when that was a commit: "Commit 1a2b3c4 by Lee". The entry's person
+ * only allowed commits to do so, and naming them would be misleading.
+ */
+export function commitLabel(entry: { metadataJson?: string | null }): string | null {
+  const { commit } = readDetails(entry);
+  return commit && `Commit ${commit.sha.slice(0, 7)}${commit.by ? ` by ${commit.by}` : ""}`;
 }
 
 /** The description this change replaced, or null when there was none. */

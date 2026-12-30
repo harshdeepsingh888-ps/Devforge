@@ -44,15 +44,16 @@ model User {
   // may be deleted. Null on every real account, which the demo cleanup never touches.
   demoExpiresAt DateTime?
 
-  memberships       WorkspaceMember[]
-  sessions          Session[]
-  teamMemberships   TeamMember[]
-  sentInvitations   WorkspaceInvitation[]
-  assignedWorkItems WorkItem[]            @relation("AssignedWorkItems")
-  reportedWorkItems WorkItem[]            @relation("ReportedWorkItems")
-  comments          Comment[]
-  projectNotes      ProjectNote[]
-  workItemHistory   WorkItemHistory[]
+  memberships             WorkspaceMember[]
+  sessions                Session[]
+  teamMemberships         TeamMember[]
+  sentInvitations         WorkspaceInvitation[]
+  assignedWorkItems       WorkItem[]            @relation("AssignedWorkItems")
+  reportedWorkItems       WorkItem[]            @relation("ReportedWorkItems")
+  comments                Comment[]
+  projectNotes            ProjectNote[]
+  repositoriesMovingItems Repository[]
+  workItemHistory         WorkItemHistory[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -432,6 +433,12 @@ model Repository {
   /// When GitHub last reached the repository's webhook, if it ever has.
   lastDeliveryAt DateTime?
 
+  /// Since when its commits move the items they name, and in whose name. Both
+  /// empty: they do not.
+  movesItemsSince    DateTime?
+  movesItemsAsUserId String?
+  movesItemsAs       User?     @relation(fields: [movesItemsAsUserId], references: [id], onDelete: SetNull)
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -470,6 +477,9 @@ model CommitWorkItemLink {
 
   commit   Commit   @relation(fields: [commitId], references: [id], onDelete: Cascade)
   workItem WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+
+  /// When its "closes CR-42" was acted on, which happens once.
+  closeHandledAt DateTime?
 
   createdAt DateTime @default(now())
 

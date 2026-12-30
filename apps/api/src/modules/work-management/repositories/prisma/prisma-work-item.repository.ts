@@ -158,7 +158,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
-    onlyIf: Partial<Pick<WorkItem, "title" | "description">> = {},
+    onlyIf: Partial<Pick<WorkItem, "title" | "description" | "workflowStateId">> = {},
   ): Promise<WorkItem | null> {
     const existing = await this.findById(workspaceId, workItemId);
     if (!existing) return null;
@@ -182,6 +182,9 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
           ...(onlyIf.title !== undefined && { title: onlyIf.title }),
           ...(onlyIf.description !== undefined && {
             description: onlyIf.description,
+          }),
+          ...(onlyIf.workflowStateId !== undefined && {
+            workflowStateId: onlyIf.workflowStateId,
           }),
         },
         data,

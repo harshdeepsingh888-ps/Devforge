@@ -50,6 +50,21 @@ export class InMemoryRepositoryRepository implements RepositoryRepository {
       .map((r) => ({ ...r }));
   }
 
+  async setMovesItems(
+    workspaceId: string,
+    id: string,
+    on: { since: Date; asUserId: string } | null,
+  ): Promise<boolean> {
+    const repo = await this.findById(workspaceId, id);
+    if (!repo) return false;
+    this.repositories.set(id, {
+      ...repo,
+      movesItemsSince: on?.since.toISOString() ?? null,
+      movesItemsAsUserId: on?.asUserId ?? null,
+    });
+    return true;
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     const repo = this.repositories.get(id);
     if (repo) {

@@ -70,6 +70,21 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
     return repositories.map((r) => this.mapToDomain(r));
   }
 
+  async setMovesItems(
+    workspaceId: string,
+    id: string,
+    on: { since: Date; asUserId: string } | null,
+  ): Promise<boolean> {
+    const { count } = await this.prisma.repository.updateMany({
+      where: { id, workspaceId },
+      data: {
+        movesItemsSince: on?.since ?? null,
+        movesItemsAsUserId: on?.asUserId ?? null,
+      },
+    });
+    return count > 0;
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     // updateMany, because it may have been removed in the meantime.
     await this.prisma.repository.updateMany({
@@ -97,6 +112,8 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
       externalId: raw.externalId,
       url: raw.url,
       lastDeliveryAt: raw.lastDeliveryAt?.toISOString() ?? null,
+      movesItemsSince: raw.movesItemsSince?.toISOString() ?? null,
+      movesItemsAsUserId: raw.movesItemsAsUserId,
       createdAt: raw.createdAt.toISOString(),
       updatedAt: raw.updatedAt.toISOString(),
     };

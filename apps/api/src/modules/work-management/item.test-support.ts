@@ -6,6 +6,9 @@ import { buildApp } from "../../app.js";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { PrismaArchitectureDecisionRepository } from "../architecture/repositories/prisma/prisma-architecture.repository.js";
+import { PrismaCommitRepository } from "../git/repositories/prisma/prisma-commit.repository.js";
+import { PrismaGitLinkRepository } from "../git/repositories/prisma/prisma-git-link.repository.js";
+import { PrismaRepositoryRepository } from "../git/repositories/prisma/prisma-repository.repository.js";
 import { PrismaProjectNoteRepository } from "../project-standing/project-note.repository.js";
 import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
@@ -18,7 +21,10 @@ import type { PersonSummary } from "./work-management.people.js";
 import type { WorkItemHistory } from "./work-management.types.js";
 
 /** One item in the real database, and ways to change it over HTTP. For tests only. */
-export async function setupItem(t: TestContext) {
+export async function setupItem(
+  t: TestContext,
+  options: Partial<Parameters<typeof buildApp>[0]> = {},
+) {
   const authentication = createAuthenticationModule({
     accessToken: {
       secret: "a-signing-secret-only-used-by-this-test-file",
@@ -42,6 +48,10 @@ export async function setupItem(t: TestContext) {
     adrRepository: new PrismaArchitectureDecisionRepository(prisma),
     projectActivityRepository: new PrismaProjectActivityRepository(prisma),
     projectNoteRepository: new PrismaProjectNoteRepository(prisma),
+    repositoryRepository: new PrismaRepositoryRepository(prisma),
+    commitRepository: new PrismaCommitRepository(prisma),
+    gitLinkRepository: new PrismaGitLinkRepository(prisma),
+    ...options,
   });
 
   const { user, accessToken } = (
@@ -63,7 +73,7 @@ export async function setupItem(t: TestContext) {
       headers: { authorization: `Bearer ${accessToken}` },
       ...(payload && { payload }),
     });
-    return { status: response.statusCode, body: response.json() };
+    return { status: response.statusCode, body: response.body ? response.json() : null };
   };
 
   const workspace = (await send("POST", "", { name: "Edits" })).body.data;
@@ -84,6 +94,7 @@ export async function setupItem(t: TestContext) {
   const url = `/${workspace.id}/work-items/${created.body.data.id}`;
 
   return {
+    app,
     user: user as { id: string },
     workspaceId: workspace.id as string,
     projectId: project.id as string,

@@ -63,6 +63,7 @@ export const listRepositoriesSchema = {
                   createdAt: { type: "string" },
                   lastDeliveryAt: { type: "string", nullable: true },
                   commitCount: { type: "integer" },
+                  movesItems: { type: "boolean" },
                 },
               },
             },
@@ -87,6 +88,21 @@ export const removeRepositorySchema = {
       workspaceId: { type: "string" },
       repoId: { type: "string" },
     },
+  },
+  response: { 204: { type: "null" } },
+};
+
+export const updateRepositorySchema = {
+  tags: ["Git"],
+  summary: "Let a repository's commits move the items they name",
+  description:
+    "The first commit that names an item starts it, and \"closes CR-42\" on the default branch finishes it. Items move in the name of the caller, for as long as they are an admin or owner.",
+  params: removeRepositorySchema.params,
+  body: {
+    type: "object",
+    additionalProperties: false,
+    required: ["movesItems"],
+    properties: { movesItems: { type: "boolean" } },
   },
   response: { 204: { type: "null" } },
 };

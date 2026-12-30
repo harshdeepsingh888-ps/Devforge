@@ -8,6 +8,11 @@ export interface GitLinkRepository {
   ): Promise<CommitWorkItemLink>;
   /** Links that exist already are skipped. Returns how many were new. */
   linkCommitsToWorkItems(links: CommitWorkItemLink[]): Promise<number>;
+  /**
+   * True for whoever asks first about this commit and item, and never again, also
+   * when two ask at the same moment.
+   */
+  claimClose(commitId: string, workItemId: string): Promise<boolean>;
   linkCommitToAdr(
     commitId: string,
     adrId: string,

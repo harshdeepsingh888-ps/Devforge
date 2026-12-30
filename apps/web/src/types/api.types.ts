@@ -278,6 +278,8 @@ export interface ConnectedRepository {
   /** When GitHub last reached its webhook; null until it does. */
   lastDeliveryAt: string | null;
   commitCount: number;
+  /** Whether its commits move the items they name. */
+  movesItems: boolean;
 }
 
 export interface ConnectedRepositories {

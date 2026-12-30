@@ -56,6 +56,12 @@ export function isAboutRepository(
   );
 }
 
+/** Whether the push went to the branch finished work ends up on. */
+export function isDefaultBranchPush({ ref, repository }: JsonObject): boolean {
+  const branch = isObject(repository) ? text(repository.default_branch) : "";
+  return branch !== "" && ref === `refs/heads/${branch}`;
+}
+
 /** The commits of a push. A deleted branch or a tag pushes none. */
 export function readPushedCommits(payload: JsonObject): PushedCommit[] {
   const { commits } = payload;

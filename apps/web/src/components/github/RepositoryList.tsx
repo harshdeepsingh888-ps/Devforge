@@ -107,6 +107,14 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
                           }
                         : undefined
                     }
+                    onSetMoves={
+                      mayConnect
+                        ? async (movesItems) => {
+                            await api.setCommitsMoveItems(workspace.id, repository.id, movesItems);
+                            reload();
+                          }
+                        : undefined
+                    }
                     onSetUp={
                       mayConnect
                         ? () => setDialog({ kind: "webhook", repositoryId: repository.id })
@@ -165,9 +173,10 @@ const RepositoryRow: React.FC<{
   repository: ConnectedRepository;
   /** Asks GitHub for missed commits, and says what came of it. */
   onCheck?: (() => Promise<string>) | undefined;
+  onSetMoves?: ((movesItems: boolean) => Promise<void>) | undefined;
   onSetUp?: (() => void) | undefined;
   onRemove?: (() => void) | undefined;
-}> = ({ repository, onCheck, onSetUp, onRemove }) => {
+}> = ({ repository, onCheck, onSetMoves, onSetUp, onRemove }) => {
   const href = commitHref(repository.url);
   const [isChecking, setIsChecking] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string; failed: boolean } | null>(null);
@@ -184,6 +193,25 @@ const RepositoryRow: React.FC<{
       });
     } finally {
       setIsChecking(false);
+    }
+  };
+
+  const [isSwitching, setIsSwitching] = useState(false);
+  const handleSwitch = async (
+    change: (movesItems: boolean) => Promise<void>,
+    movesItems: boolean,
+  ): Promise<void> => {
+    setIsSwitching(true);
+    setOutcome(null);
+    try {
+      await change(movesItems);
+    } catch (err) {
+      setOutcome({
+        text: err instanceof Error ? err.message : "This could not be changed.",
+        failed: true,
+      });
+    } finally {
+      setIsSwitching(false);
     }
   };
 
@@ -252,6 +280,33 @@ const RepositoryRow: React.FC<{
           </button>
         )}
       </div>
+      {onSetMoves ? (
+        <label className="flex basis-full items-start gap-2.5 py-1.5">
+          <input
+            type="checkbox"
+            checked={repository.movesItems}
+            disabled={isSwitching}
+            aria-describedby={`moves-${repository.id}`}
+            onChange={(event) => void handleSwitch(onSetMoves, event.target.checked)}
+            className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
+          />
+          <span>
+            Commits move their items
+            <span id={`moves-${repository.id}`} className="block max-w-[60ch] text-[13px] text-ink-muted">
+              The first commit that names an item starts it. “closes CR-42” on the default
+              branch finishes it. Everyone who can push there can then move items this way, in
+              the name of whoever ticks this.
+            </span>
+          </span>
+        </label>
+      ) : (
+        repository.movesItems && (
+          <p className="basis-full text-[13px] text-ink-muted">
+            Commits move their items: the first one starts an item, “closes CR-42” on the default
+            branch finishes it.
+          </p>
+        )
+      )}
     </li>
   );
 };

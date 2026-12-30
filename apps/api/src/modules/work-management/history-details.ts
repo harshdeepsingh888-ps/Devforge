@@ -1,7 +1,7 @@
 import type { WorkItem, WorkItemPriority } from "./work-management.types.js";
 
-/** Who did it, when it was not the person themself at the screen. */
-export type ChangedVia = "assistant";
+/** What did it, when it was not the person themself at the screen. */
+export type ChangedVia = "assistant" | { commit: { sha: string; by: string } };
 
 /**
  * One field that changed, in the words of that day: a parent or a team may be
@@ -27,9 +27,11 @@ export function historyDetails(
   via: ChangedVia | undefined,
   changes: readonly FieldChange[] = [],
 ): string | null {
-  return via || changes.length > 0
-    ? JSON.stringify({ ...(changes.length > 0 && { changes }), ...(via && { via }) })
-    : null;
+  if (!via && changes.length === 0) return null;
+  return JSON.stringify({
+    ...(changes.length > 0 && { changes }),
+    ...(typeof via === "object" ? { via: "commit", ...via } : via && { via }),
+  });
 }
 
 /** The fields that really differ, out of those someone sent. */

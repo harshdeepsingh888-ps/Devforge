@@ -16,6 +16,22 @@ export function findWorkItemKeys(message: string): string[] {
   return [...keys];
 }
 
+const CLOSING =
+  /(?<![A-Za-z0-9-])(?:closes|closed|fixes|fixed|resolves|resolved):?[ \t]+((?:[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}(?![A-Za-z0-9-])(?:[ \t]*(?:,|and|&)[ \t]*(?=[A-Za-z][A-Za-z0-9]{1,9}-[1-9]))?)+)/gi;
+
+/**
+ * The keys a commit message says are finished: "closes CR-42", "fixes CR-1 and
+ * CR-2". The word has to stand right before the key. A plain "fix" is not enough,
+ * because "fix CR-42 on Safari" is often only a part of it. A revert quotes the
+ * message of what it undoes, so it finishes nothing.
+ */
+export function findClosedItemKeys(message: string): string[] {
+  if (/^\s*revert\b/i.test(message)) return [];
+  return [
+    ...new Set([...message.matchAll(CLOSING)].flatMap(([, keys]) => findWorkItemKeys(keys!))),
+  ];
+}
+
 const GENERATED_ID =
   /\b(?:c[a-z0-9]{24}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\b/g;
 

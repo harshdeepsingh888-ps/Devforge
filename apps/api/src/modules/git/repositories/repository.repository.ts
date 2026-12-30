@@ -18,6 +18,12 @@ export interface RepositoryRepository {
    * server's own work: it is not limited to what one person may see.
    */
   findReachedInAnyWorkspace(limit: number): Promise<Repository[]>;
+  /** Null switches it off. False when there is no such repository. */
+  setMovesItems(
+    workspaceId: string,
+    id: string,
+    on: { since: Date; asUserId: string } | null,
+  ): Promise<boolean>;
   recordDelivery(id: string, at: Date): Promise<void>;
   /**
    * Removes a repository that has no commits. False when there was none to

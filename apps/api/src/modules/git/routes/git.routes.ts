@@ -19,6 +19,7 @@ import {
   linkCommitToWorkItemSchema,
   listRepositoriesSchema,
   removeRepositorySchema,
+  updateRepositorySchema,
 } from "../git.schemas.js";
 import type { GitProvider } from "../git.types.js";
 import type { GitService } from "../services/git.service.js";
@@ -107,6 +108,30 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
       const { workspaceId, repoId } = request.params;
       try {
         await gitService.removeRepository(workspaceId, repoId);
+        return reply.code(204).send();
+      } catch (error) {
+        return handleGitError(error, reply);
+      }
+    },
+  );
+
+  app.patch<{
+    Params: { workspaceId: string; repoId: string };
+    Body: { movesItems: boolean };
+  }>(
+    "/repositories/:repoId",
+    {
+      schema: updateRepositorySchema,
+      preHandler: [requireWorkspaceRole("ADMIN")],
+    },
+    async (request, reply) => {
+      const { workspaceId, repoId } = request.params;
+      try {
+        await gitService.setMovesItems(
+          workspaceId,
+          repoId,
+          request.body.movesItems ? request.auth!.userId : null,
+        );
         return reply.code(204).send();
       } catch (error) {
         return handleGitError(error, reply);

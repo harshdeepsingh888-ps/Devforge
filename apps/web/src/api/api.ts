@@ -33,8 +33,7 @@ import type {
   UpdateWorkItemInput,
   WorkItem,
   WorkItemHistory,
-  WorkItemPriority,
-  WorkItemType,
+  NewWorkItemInput,
   Workflow,
   WorkflowDetails,
   Workspace,
@@ -301,22 +300,11 @@ export const api = {
   async createWorkItem(
     workspaceId: string,
     projectId: string,
-    title: string,
-    priority?: WorkItemPriority,
-    type: WorkItemType = "TASK",
-    parentId?: string | null,
+    item: NewWorkItemInput,
   ): Promise<WorkItem> {
     return apiFetch<WorkItem>(
       `/api/workspaces/${workspaceId}/projects/${projectId}/work-items`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          type,
-          title,
-          ...(priority ? { priority } : {}),
-          ...(parentId ? { parentId } : {}),
-        }),
-      },
+      { method: "POST", body: JSON.stringify(item) },
     );
   },
 

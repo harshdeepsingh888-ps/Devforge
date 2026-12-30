@@ -1,11 +1,15 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import { api } from "../../api/api";
+import { usePeople } from "../../context/PeopleContext";
 import { isIdea, parentTypesFor } from "../../services/board";
+import { loadDraft, storeDraft } from "../../services/draft-storage";
 import { priorityLabel, typeLabel } from "../../services/labels";
+import { newItemDraftKey, readItemDraft, writeItemDraft } from "../../services/new-item-draft";
 import { TITLE_MAX_LENGTH } from "../../services/text-limits";
-import type { WorkItem, WorkItemPriority, WorkItemType } from "../../types/api.types";
+import type { WorkItem, WorkItemPriority, WorkItemType, Workspace } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
+import { GrowingText } from "../ui/GrowingText";
 import { TooLong } from "../ui/TooLong";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL } from "../ui/controls";
 
@@ -13,7 +17,7 @@ const TYPES: WorkItemType[] = ["TASK", "BUG", "FEATURE", "EPIC"];
 const PRIORITIES: WorkItemPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
 interface NewItemDialogProps {
-  workspaceId: string;
+  workspace: Workspace;
   projectId: string;
   items: WorkItem[];
   /** The item the new one goes under, when it was opened from there. */
@@ -23,14 +27,19 @@ interface NewItemDialogProps {
 }
 
 export const NewItemDialog: React.FC<NewItemDialogProps> = ({
-  workspaceId,
+  workspace,
   projectId,
   items,
   parent,
   onClose,
   onCreated,
 }) => {
-  const [title, setTitle] = useState("");
+  const { members } = usePeople();
+  const draftKey = newItemDraftKey(workspace, projectId);
+  const [draft] = useState(() => readItemDraft(loadDraft(draftKey)));
+  const [title, setTitle] = useState(draft?.title ?? "");
+  const [description, setDescription] = useState(draft?.description ?? "");
+  const [assigneeUserId, setAssigneeUserId] = useState("");
   const [type, setType] = useState<WorkItemType>(
     parent?.type === "EPIC" ? "FEATURE" : "TASK",
   );
@@ -38,6 +47,15 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
   const [priority, setPriority] = useState<WorkItemPriority>("MEDIUM");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Escape and a click outside close this too, which must not lose a long text.
+  useEffect(() => {
+    storeDraft(draftKey, writeItemDraft({ title, description }));
+  }, [draftKey, title, description]);
+  const discard = (): void => {
+    storeDraft(draftKey, null);
+    onClose();
+  };
 
   const parentsFor = (candidate: WorkItemType): WorkItem[] =>
     items.filter(
@@ -55,23 +73,23 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
   };
 
   const isTooLong = title.trim().length > TITLE_MAX_LENGTH;
-  const handleSubmit = async (event: React.FormEvent): Promise<void> => {
-    event.preventDefault();
-    if (!title.trim() || isTooLong || isCreating) return;
+  const canCreate = title.trim() !== "" && !isTooLong && (!needsParent || parentId !== "");
+  const create = async (): Promise<void> => {
+    if (!canCreate || isCreating) return;
 
     setIsCreating(true);
     setError(null);
     try {
-      onCreated(
-        await api.createWorkItem(
-          workspaceId,
-          projectId,
-          title.trim(),
-          priority,
-          type,
-          parentId || null,
-        ),
-      );
+      const created = await api.createWorkItem(workspace.id, projectId, {
+        type,
+        title: title.trim(),
+        priority,
+        ...(description.trim() && { description: description.trim() }),
+        ...(assigneeUserId && { assigneeUserId }),
+        ...(parentId && { parentId }),
+      });
+      storeDraft(draftKey, null);
+      onCreated(created);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The item could not be created.");
       setIsCreating(false);
@@ -80,7 +98,18 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
 
   return (
     <Dialog title="New item" onClose={onClose} locked={isCreating}>
-      <form onSubmit={(event) => void handleSubmit(event)} className="space-y-5">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void create();
+        }}
+        className="space-y-5"
+      >
+        {draft && (
+          <p className="text-[13px] text-ink-muted">
+            This is the unfinished item you left here. Cancel throws it away.
+          </p>
+        )}
         <div>
           <label htmlFor="new-item-title" className={FIELD_LABEL}>
             Title
@@ -96,6 +125,26 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
             className="field"
           />
           <TooLong text={title.trim()} limit={TITLE_MAX_LENGTH} />
+        </div>
+
+        <div>
+          <label htmlFor="new-item-description" className={FIELD_LABEL}>
+            Description
+          </label>
+          <GrowingText
+            id="new-item-description"
+            value={description}
+            placeholder="Optional"
+            disabled={isCreating}
+            onChange={(event) => setDescription(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+                event.preventDefault();
+                void create();
+              }
+            }}
+            className="field min-h-20"
+          />
         </div>
 
         <Choice
@@ -145,6 +194,26 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
           onChange={setPriority}
         />
 
+        <div>
+          <label htmlFor="new-item-assignee" className={FIELD_LABEL}>
+            Assignee
+          </label>
+          <select
+            id="new-item-assignee"
+            value={assigneeUserId}
+            disabled={isCreating}
+            onChange={(event) => setAssigneeUserId(event.target.value)}
+            className="field"
+          >
+            <option value="">Nobody</option>
+            {members.map(({ userId, user }) => (
+              <option key={userId} value={userId}>
+                {user.displayName || user.email}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {error && (
           <p role="alert" className={ALERT}>
             {error}
@@ -152,12 +221,12 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
         )}
 
         <div className="flex justify-end gap-2 pt-1">
-          <button type="button" onClick={onClose} disabled={isCreating} className={BUTTON_SECONDARY}>
+          <button type="button" onClick={discard} disabled={isCreating} className={BUTTON_SECONDARY}>
             Cancel
           </button>
           <button
             type="submit"
-            disabled={isCreating || !title.trim() || isTooLong || (needsParent && !parentId)}
+            disabled={isCreating || !canCreate}
             className={BUTTON_PRIMARY}
           >
             {isCreating ? "Creating…" : "Create item"}

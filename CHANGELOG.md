@@ -43,6 +43,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **A new item can have a description and an assignee from the start.** What you began to
+  write is still there after the form was closed by accident or the page was reloaded.
+  ([#92](https://github.com/harshdeepsingh888-ps/Devforge/pull/92))
 - **A place for ideas.** Write down what could be worth doing without filling the board. An
   idea counts nowhere until you make it real work, and work nobody has begun can go back to
   the ideas. The Status page lists them, and Claude can write them down too.

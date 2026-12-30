@@ -6,7 +6,7 @@ import { useEditedText } from "../../hooks/useEditedText";
 import { ApiError } from "../../services/api-client";
 import { heatOf, isIdea, nextStates } from "../../services/board";
 import type { StoredText } from "../../services/edited-text";
-import { TITLE_MAX_LENGTH } from "../../services/text-limits";
+import { TITLE_MAX_LENGTH, tooLongMessage } from "../../services/text-limits";
 import type {
   Project,
   UpdateWorkItemInput,
@@ -134,7 +134,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     clean: (text) => text.replace(/\s+/g, " ").trim() || null,
     save: async (text, { version }) => {
       // Stays in the field, and here until the item is opened again.
-      if (text.length > TITLE_MAX_LENGTH) return null;
+      const reason = tooLongMessage(text, TITLE_MAX_LENGTH);
+      if (reason) {
+        if (!isOpen.current) onTextNotSaved(item, reason);
+        return null;
+      }
       const updated = await save({ title: text, seen: { title: version } });
       return updated && storedTitle(updated);
     },

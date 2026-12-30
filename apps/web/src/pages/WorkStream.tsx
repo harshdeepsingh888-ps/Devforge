@@ -91,12 +91,15 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   // Opening and closing an item changes the address, so it is written there again.
   useEffect(() => {
     const search = writeLook(look);
-    if (window.location.search !== search) {
+    if (window.location.search === search) return;
+    try {
       window.history.replaceState(
         window.history.state,
         "",
         `${window.location.pathname}${search}${window.location.hash}`,
       );
+    } catch {
+      // Browsers refuse too many changes in a row. The next one brings it up to date.
     }
   }, [look, project.id, selectedItemId]);
   /** The new-item dialog: closed, open, or open for a child of an item. */

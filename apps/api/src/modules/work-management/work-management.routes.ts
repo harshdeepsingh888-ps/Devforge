@@ -15,6 +15,7 @@ import { handleWorkManagementError } from "./work-management.error-mapper.js";
 import {
   createWorkItemSchema,
   listWorkItemsSchema,
+  getMyWorkSchema,
   getWorkItemSchema,
   updateWorkItemSchema,
   transitionWorkItemSchema,
@@ -33,11 +34,14 @@ import type {
   WorkItemPriority,
   WorkItemType,
 } from "./work-management.types.js";
+import type { ProjectRepository } from "../projects/project.repository.js";
+import { describeMyWork } from "./services/my-work.service.js";
 import { CommentNotFoundError, WorkItemNotFoundError } from "./work-management.errors.js";
 
 export interface WorkManagementRoutesOptions {
   workspaceService: WorkspaceService;
   workItemService: WorkItemService;
+  projectRepository: Pick<ProjectRepository, "findAllByWorkspaceId">;
   workflowRepository: WorkflowRepository;
   workItemRepository: WorkItemRepository;
   commentRepository: CommentRepository;
@@ -52,6 +56,7 @@ export const workManagementRoutes: FastifyPluginAsync<
   const {
     workspaceService,
     workItemService,
+    projectRepository,
     workflowRepository,
     workItemRepository,
     commentRepository,
@@ -213,6 +218,23 @@ export const workManagementRoutes: FastifyPluginAsync<
         return handleWorkManagementError(error, reply);
       }
     },
+  );
+
+  // OWN OPEN WORK, IN ALL PROJECTS
+  app.get<{ Params: { workspaceId: string } }>(
+    "/my-work",
+    { schema: getMyWorkSchema },
+    async (request) => ({
+      data: await describeMyWork(
+        {
+          projects: projectRepository,
+          workItems: workItemRepository,
+          workflows: workflowRepository,
+        },
+        request.params.workspaceId,
+        request.auth!.userId,
+      ),
+    }),
   );
 
   // UPDATE WORK ITEM

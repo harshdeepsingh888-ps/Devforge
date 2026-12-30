@@ -97,6 +97,24 @@ export const listWorkItemsSchema = {
   },
 };
 
+export const getMyWorkSchema = {
+  tags: ["Work Management"],
+  summary: "See your own open work",
+  description:
+    "The unfinished items assigned to whoever asks, from every project of the workspace that is not archived, the most urgent first. Ideas are left out.",
+  params: {
+    type: "object",
+    required: ["workspaceId"],
+    properties: { workspaceId: { type: "string" } },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: { data: { type: "object", additionalProperties: true } },
+    },
+  },
+};
+
 export const getWorkItemSchema = {
   tags: ["Work Management"],
   summary: "Get work item details",

@@ -6,6 +6,7 @@
  *                                          page for visitors who are signed out)
  *   /sign-in, /register                    the account screen, in either mode
  *   /w/<workspaceId>                       a workspace
+ *   /w/<workspaceId>/my-work               what the signed-in person has to do
  *   /w/<workspaceId>/delivery              what the workspace released
  *   /w/<workspaceId>/decisions             what the workspace decided
  *   /w/<workspaceId>/decisions/new         writing a decision
@@ -24,6 +25,7 @@ export type AppRoute =
   | { kind: "sign-in" }
   | { kind: "register" }
   | { kind: "workspace"; workspaceId: string }
+  | { kind: "my-work"; workspaceId: string }
   | { kind: "delivery"; workspaceId: string }
   | { kind: "decisions"; workspaceId: string }
   | { kind: "github"; workspaceId: string }
@@ -99,7 +101,10 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (
     segments.length === 3 &&
-    (section === "delivery" || section === "decisions" || section === "github") &&
+    (section === "my-work" ||
+      section === "delivery" ||
+      section === "decisions" ||
+      section === "github") &&
     isRouteId(workspaceId)
   ) {
     return { kind: section, workspaceId };
@@ -166,6 +171,7 @@ export function buildPath(route: AppRoute): string {
       return "/register";
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
+    case "my-work":
     case "delivery":
     case "decisions":
     case "github":

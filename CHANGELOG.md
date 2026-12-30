@@ -46,6 +46,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **My work.** One page with everything you still have to do, from every project of the
+  workspace, what you have started first.
+  ([#94](https://github.com/harshdeepsingh888-ps/Devforge/pull/94))
 - **An item's type can be changed**, by you and by Claude. A task that turns out to be a bug
   no longer has to be written again; it keeps its key, comments and history.
   ([#93](https://github.com/harshdeepsingh888-ps/Devforge/pull/93))

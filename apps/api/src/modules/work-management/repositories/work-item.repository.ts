@@ -16,6 +16,8 @@ export interface WorkItemRepository {
     projectId?: string | undefined,
   ): Promise<WorkItem[]>;
 
+  findByAssignee(workspaceId: string, userId: string): Promise<WorkItem[]>;
+
   findChildren(
     workspaceId: string,
     parentId: string,

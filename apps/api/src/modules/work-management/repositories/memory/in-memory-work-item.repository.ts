@@ -75,6 +75,12 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     return results;
   }
 
+  async findByAssignee(workspaceId: string, userId: string): Promise<WorkItem[]> {
+    return [...this.workItems.values()].filter(
+      (item) => item.workspaceId === workspaceId && item.assigneeUserId === userId,
+    );
+  }
+
   async findChildren(
     workspaceId: string,
     parentId: string,

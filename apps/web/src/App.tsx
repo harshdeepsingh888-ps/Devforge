@@ -31,6 +31,7 @@ import { Decisions } from "./pages/Decisions";
 import { Delivery } from "./pages/Delivery";
 import { Github } from "./pages/Github";
 import { Landing } from "./pages/Landing";
+import { MyWork } from "./pages/MyWork";
 import { ProjectGate } from "./pages/ProjectGate";
 import { ProjectStanding } from "./pages/ProjectStanding";
 import { RouteNotFound } from "./pages/RouteNotFound";
@@ -853,7 +854,7 @@ export const App: React.FC = () => {
 
   const section = project
     ? null
-    : route.kind === "delivery" || route.kind === "github"
+    : route.kind === "my-work" || route.kind === "delivery" || route.kind === "github"
       ? route.kind
       : "decisions";
 
@@ -909,6 +910,8 @@ export const App: React.FC = () => {
             workspace={workspace}
             projects={projects}
           />
+        ) : route.kind === "my-work" ? (
+          <MyWork key={workspace.id} workspaceId={workspace.id} />
         ) : route.kind === "github" ? (
           <Github key={workspace.id} workspace={workspace} />
         ) : (

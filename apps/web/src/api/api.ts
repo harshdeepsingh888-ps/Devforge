@@ -33,6 +33,7 @@ import type {
   UpdateWorkItemInput,
   WorkItem,
   WorkItemHistory,
+  MyWork,
   NewWorkItemInput,
   Workflow,
   WorkflowDetails,
@@ -559,6 +560,11 @@ export const api = {
     return apiFetch<Release[]>(
       `/api/workspaces/${workspaceId}/releases?days=${days}`,
     );
+  },
+
+  /** The signed-in person's own unfinished items, from all projects. */
+  async getMyWork(workspaceId: string): Promise<MyWork> {
+    return apiFetch<MyWork>(`/api/workspaces/${workspaceId}/my-work`);
   },
 
   async getProjectStanding(

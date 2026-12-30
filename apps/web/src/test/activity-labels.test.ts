@@ -257,6 +257,14 @@ test("activity: a move made by a commit names the commit", () => {
   assert.equal(commitLabel({ metadataJson: null }), null);
 });
 
+test("activity: ideas are named as such", () => {
+  assert.equal(updated(details({ field: "idea", to: true })), "put it with the ideas");
+  assert.equal(updated(details({ field: "idea", to: false })), "made it real work");
+  const created = (metadataJson: string | null) => updated(metadataJson, { action: "CREATED" });
+  assert.equal(created(details({ field: "idea", to: true })), "wrote this down as an idea");
+  assert.equal(created(null), "created this item");
+});
+
 test("activity: what an assistant did is marked", () => {
   assert.equal(readDetails({ metadataJson: '{"via":"assistant"}' }).isByAssistant, true);
   assert.equal(readDetails({ metadataJson: details({ field: "title" }) }).isByAssistant, false);

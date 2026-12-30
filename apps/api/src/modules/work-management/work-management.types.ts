@@ -105,6 +105,8 @@ export interface BaseWorkItem {
   reporterUserId: string;
   priority: WorkItemPriority;
   storyPoints: number | null;
+  /** Since when it is only an idea, which counts nowhere. Null for work. */
+  ideaSince: string | null;
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -132,6 +134,7 @@ export interface CreateWorkItemInput {
   parentId?: string | null | undefined;
   workflowId: string;
   workflowStateId?: string | undefined;
+  ideaSince?: string | null | undefined;
   assigneeUserId?: string | null | undefined;
   teamId?: string | null | undefined;
   reporterUserId: string;

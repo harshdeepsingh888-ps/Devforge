@@ -35,6 +35,10 @@ export const createWorkItemSchema = {
         maximum: STORY_POINTS_MAX,
         nullable: true,
       },
+      isIdea: {
+        type: "boolean",
+        description: "An idea counts nowhere until it is moved or made real work.",
+      },
     },
   },
   response: {
@@ -140,6 +144,10 @@ export const updateWorkItemSchema = {
         minimum: 0,
         maximum: STORY_POINTS_MAX,
         nullable: true,
+      },
+      isIdea: {
+        type: "boolean",
+        description: "An idea counts nowhere until it is moved or made real work.",
       },
       assigneeUserId: { type: "string", nullable: true },
       teamId: { type: "string", nullable: true },

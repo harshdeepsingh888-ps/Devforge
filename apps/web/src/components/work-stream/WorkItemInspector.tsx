@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { Lightbulb, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../../api/api";
 import { useEditedText } from "../../hooks/useEditedText";
 import { ApiError } from "../../services/api-client";
-import { heatOf, nextStates } from "../../services/board";
+import { heatOf, isIdea, nextStates } from "../../services/board";
 import type { StoredText } from "../../services/edited-text";
 import type {
   Project,
@@ -18,7 +18,7 @@ import { GrowingText } from "../ui/GrowingText";
 import { Menu, MenuItem } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
 import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
-import { ALERT, BUTTON_ICON } from "../ui/controls";
+import { ALERT, BUTTON_ICON, BUTTON_SECONDARY } from "../ui/controls";
 import { ItemActivity } from "./ItemActivity";
 import { ItemProperties } from "./ItemProperties";
 import { ItemThreadCard } from "./ItemThreadCard";
@@ -81,10 +81,16 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   const canEdit = role !== "VIEWER";
   const states = workflow?.states ?? [];
   const children = allItems.filter(({ parentId }) => parentId === item.id);
-  const doneCount = children.filter((child) =>
+  const workInside = children.filter((child) => !isIdea(child));
+  const doneCount = workInside.filter((child) =>
     states.some((state) => state.id === child.workflowStateId && heatOf(state) === "cool"),
   ).length;
-  const canHaveChildren = item.type === "EPIC" || item.type === "FEATURE";
+  const canHaveChildren = !isIdea(item) && (item.type === "EPIC" || item.type === "FEATURE");
+  // The server refuses the rest, so this only leaves out what cannot work.
+  const canBecomeIdea =
+    !isIdea(item) &&
+    children.length === 0 &&
+    states.some((state) => state.id === item.workflowStateId && heatOf(state) === "cold");
 
   // The menus, dialogs and fields inside keep Escape to themselves.
   useEffect(() => {
@@ -160,6 +166,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
               className={BUTTON_ICON}
             >
+              {canBecomeIdea && (
+                <MenuItem icon={Lightbulb} onSelect={() => void save({ isIdea: true })}>
+                  Put with the ideas
+                </MenuItem>
+              )}
               <MenuItem icon={Trash2} tone="danger" onSelect={() => onDeleteRequest(item)}>
                 Delete…
               </MenuItem>
@@ -218,12 +229,27 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
           )}
 
           <div className="mb-6 mt-4">
-            <StateTrack
-              states={states}
-              currentId={item.workflowStateId}
-              targets={canEdit ? nextStates(item, workflow) : []}
-              onMove={(target) => void onMove(item, target).then(setError)}
-            />
+            {isIdea(item) ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface px-3 py-2.5">
+                <p className="text-ink-secondary">An idea. It is not on the board and not counted.</p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    onClick={() => void save({ isIdea: false })}
+                    className={BUTTON_SECONDARY}
+                  >
+                    Make it real work
+                  </button>
+                )}
+              </div>
+            ) : (
+              <StateTrack
+                states={states}
+                currentId={item.workflowStateId}
+                targets={canEdit ? nextStates(item, workflow) : []}
+                onMove={(target) => void onMove(item, target).then(setError)}
+              />
+            )}
           </div>
 
           <div className="item-columns">
@@ -262,9 +288,10 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               {(canHaveChildren || children.length > 0) && (
                 <Section
                   title="Items in this"
-                  note={children.length > 0 ? `${doneCount} of ${children.length} done` : ""}
+                  note={workInside.length > 0 ? `${doneCount} of ${workInside.length} done` : ""}
                   action={
-                    canEdit && (
+                    canEdit &&
+                    canHaveChildren && (
                       <button
                         type="button"
                         onClick={() => onAddChild(item)}
@@ -290,10 +317,12 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                               onClick={() => onSelectItem(child)}
                               className="flex min-h-10 w-full items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-hover md:min-h-9"
                             >
-                              {state && <StateMark state={state} states={states} />}
+                              {state && !isIdea(child) && (
+                                <StateMark state={state} states={states} />
+                              )}
                               <span className="min-w-0 flex-1 break-words">{child.title}</span>
                               <span className="shrink-0 text-[13px] text-ink-muted">
-                                {state?.name}
+                                {isIdea(child) ? "Idea" : state?.name}
                               </span>
                             </button>
                           </li>

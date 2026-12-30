@@ -450,3 +450,32 @@ test("the note one assistant leaves is the first thing the next one reads", asyn
   const missing = await call("leave_note", { project: "Nope", text: "Hello" });
   assert.equal(missing.isError, true);
 });
+
+test("an assistant writes ideas down apart from work, and makes them work when told", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [
+      { type: "TASK", title: "Store the attempt" },
+      { type: "TASK", title: "Dark mode", description: "Like the editor", idea: true },
+    ],
+  });
+  const [work, idea] = [`${project}-1`, `${project}-2`];
+  const status = async () => (await call("get_project_status", { project })).text;
+
+  assert.match(await status(), /0 of 1 items done, 0 in progress, 1 not started/);
+  assert.match(await status(), new RegExp(`Ideas[^\\n]*\\n- ${idea} "Dark mode": Like the editor`));
+  assert.match((await call("find_items", { state: "idea" })).text, new RegExp(`^- ${idea} .* Idea`));
+  assert.doesNotMatch((await call("find_items", { state: "Backlog" })).text, /Dark mode/);
+  assert.match((await call("get_item", { item: idea })).text, /Can move to: Backlog, In Progress/);
+
+  // Backlog is where an idea waits, so this is a decision and not "already there".
+  assert.match((await call("move_item", { item: idea, state: "Backlog" })).text, /^Moved .* Backlog/);
+  assert.match(await status(), /0 of 2 items done/);
+
+  assert.match((await call("move_item", { item: work, state: "Idea" })).text, /^Put with the ideas: .* Idea/);
+  await call("move_item", { item: idea, state: "In Progress" });
+  const refused = await call("move_item", { item: idea, state: "Idea" });
+  assert.equal(refused.isError, true);
+  assert.match(refused.text, /In Progress already/);
+});

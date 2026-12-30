@@ -31,6 +31,7 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       reporterUserId: input.reporterUserId,
       priority: input.priority ?? "MEDIUM",
       storyPoints: input.storyPoints ?? null,
+      ideaSince: input.ideaSince ?? null,
       completedAt: null,
       createdAt: timestamp,
       updatedAt: timestamp,

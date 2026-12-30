@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { api } from "../api/api";
 import { Board } from "../components/work-stream/Board";
 import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
+import { IdeaList } from "../components/work-stream/IdeaList";
 import { ItemList } from "../components/work-stream/ItemList";
 import { NewItemDialog } from "../components/work-stream/NewItemDialog";
 import { ProjectHeader } from "../components/work-stream/ProjectHeader";
@@ -14,7 +15,7 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
-import { NO_FILTERS, filterItems, type ItemFilters } from "../services/board";
+import { NO_FILTERS, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { buildPath } from "../services/routes";
 import { resolveSelectedItem } from "../services/work-item-selection";
 import type {
@@ -141,7 +142,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     item: WorkItem,
     target: WorkflowState,
   ): Promise<string | null> => {
-    replaceItem({ ...item, workflowStateId: target.id });
+    replaceItem({ ...item, workflowStateId: target.id, ideaSince: null });
     try {
       replaceItem(await api.transitionWorkItem(workspace.id, item.id, target.id));
       return null;
@@ -158,6 +159,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const handleCreated = async (created: WorkItem): Promise<void> => {
     setItems((current) => [created, ...current]);
     setCreating(null);
+    // It is work, which the ideas do not show.
+    if (!isIdea(created)) setView((current) => (current === "IDEAS" ? "BOARD" : current));
 
     if (!workflow && created.workflowId) {
       try {
@@ -197,7 +200,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     }
   }, [itemIsMissing, onItemNotFound]);
 
-  const shown = useMemo(() => filterItems(items, filters), [items, filters]);
+  const found = useMemo(() => filterItems(items, filters), [items, filters]);
+  const isInView = (item: WorkItem): boolean => isIdea(item) === (view === "IDEAS");
+  const inView = items.filter(isInView);
+  const shown = found.filter(isInView);
+  const elsewhere = found.length - shown.length;
   const openNewItem = useCallback(() => setCreating({ parent: null }), []);
 
   const itemProps = {
@@ -232,7 +239,23 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     if (isLoading) {
       return <BoardSkeleton />;
     }
-    if (items.length === 0) {
+    if (view === "IDEAS") {
+      return (
+        <IdeaList
+          {...itemProps}
+          key={project.id}
+          workspaceId={workspace.id}
+          projectId={project.id}
+          ideas={shown}
+          canEdit={canEdit}
+          isFilteredOut={inView.length > 0}
+          firstState={workflow?.states.find(({ isInitial }) => isInitial)?.name ?? "the first state"}
+          onAdded={(idea) => void handleCreated(idea)}
+          onDecided={replaceItem}
+        />
+      );
+    }
+    if (inView.length === 0) {
       return (
         <Notice title="Nothing in the forge yet">
           <p>
@@ -259,6 +282,15 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           >
             Clear search and filters
           </button>
+          {elsewhere > 0 && (
+            <button
+              type="button"
+              onClick={() => setView("IDEAS")}
+              className={`${BUTTON_SECONDARY} ml-2 mt-2`}
+            >
+              {elsewhere === 1 ? "See the 1 idea that matches" : `See the ${elsewhere} ideas that match`}
+            </button>
+          )}
         </Notice>
       );
     }
@@ -291,6 +323,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           name={project.name}
           items={items}
           shownCount={shown.length}
+          totalCount={inView.length}
           states={workflow?.states ?? []}
           view={view}
           onView={setView}

@@ -71,6 +71,13 @@ export function nextStates(
   return workflow.states.filter((state) => targets.has(state.id));
 }
 
+/** An idea is written down, but nobody decided to do it: it is not on the board. */
+export const isIdea = ({ ideaSince }: Pick<WorkItem, "ideaSince">): boolean =>
+  Boolean(ideaSince);
+
+export const byNewestIdea = (ideas: readonly WorkItem[]): WorkItem[] =>
+  [...ideas].sort((a, b) => (b.ideaSince ?? "").localeCompare(a.ideaSince ?? ""));
+
 /** Stands for "nobody" in a list of people to filter by. */
 export const UNASSIGNED = "unassigned";
 
@@ -146,7 +153,8 @@ export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
 
 /**
  * How many items are finished. Canceled ones count on neither side. An item with
- * others below it only groups them, so it is not counted itself; the server's
+ * others below it only groups them, so it is not counted itself, and neither is an
+ * idea; the server's
  * answer about where a project stands counts the same way.
  */
 export function progressOf(
@@ -156,9 +164,10 @@ export function progressOf(
   const heats = new Map(states.map((state) => [state.id, heatOf(state)]));
   const counts = { cold: 0, hot: 0, cool: 0, dropped: 0 };
 
-  const groups = new Set(items.map(({ parentId }) => parentId));
+  const work = items.filter((item) => !isIdea(item));
+  const groups = new Set(work.map(({ parentId }) => parentId));
 
-  for (const item of items) {
+  for (const item of work) {
     if (groups.has(item.id)) continue;
     counts[heats.get(item.workflowStateId ?? "") ?? "cold"] += 1;
   }

@@ -31,6 +31,7 @@ function toWorkItemDomain(raw: any): WorkItem {
     reporterUserId: raw.reporterUserId,
     priority: raw.priority,
     storyPoints: raw.storyPoints ?? null,
+    ideaSince: raw.ideaSince ? raw.ideaSince.toISOString() : null,
     completedAt: raw.completedAt ? (raw.completedAt instanceof Date ? raw.completedAt.toISOString() : raw.completedAt) : null,
     createdAt: raw.createdAt instanceof Date ? raw.createdAt.toISOString() : raw.createdAt,
     updatedAt: raw.updatedAt instanceof Date ? raw.updatedAt.toISOString() : raw.updatedAt,
@@ -59,6 +60,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         reporterUserId: input.reporterUserId,
         priority: input.priority ?? "MEDIUM",
         storyPoints: input.storyPoints ?? null,
+        ideaSince: input.ideaSince ?? null,
       },
       include: WITH_PROJECT_KEY,
     });
@@ -172,6 +174,8 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     if (updates.teamId !== undefined) data.teamId = updates.teamId;
     if (updates.parentId !== undefined) data.parentId = updates.parentId;
     if (updates.workflowStateId !== undefined) data.workflowStateId = updates.workflowStateId;
+    if (updates.ideaSince !== undefined)
+      data.ideaSince = updates.ideaSince ? new Date(updates.ideaSince) : null;
     if (updates.completedAt !== undefined)
       data.completedAt = updates.completedAt ? new Date(updates.completedAt) : null;
 

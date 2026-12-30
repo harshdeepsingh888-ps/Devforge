@@ -174,6 +174,9 @@ function describeChange(
       return before ? `removed ${before} as the assignee` : "changed the assignee";
     }
 
+    case "idea":
+      return to ? "put it with the ideas" : "made it real work";
+
     case "team":
       if (isWord(to)) return `gave it to the team ${to}`;
       return isWord(from) ? `took it off the team ${from}` : "changed the team";
@@ -199,7 +202,9 @@ export function describeHistoryAction(
 ): string {
   switch (entry.action) {
     case "CREATED":
-      return "created this item";
+      return readDetails(entry).changes.some(({ field }) => field === "idea")
+        ? "wrote this down as an idea"
+        : "created this item";
 
     case "TRANSITIONED": {
       const from = stateName(entry.fromStateId, context.states);

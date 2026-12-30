@@ -320,6 +320,14 @@ export const api = {
     );
   },
 
+  /** Something to think about, which is not work yet. */
+  async createIdea(workspaceId: string, projectId: string, title: string): Promise<WorkItem> {
+    return apiFetch<WorkItem>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/work-items`,
+      { method: "POST", body: JSON.stringify({ type: "TASK", title, isIdea: true }) },
+    );
+  },
+
   async deleteWorkItem(
     workspaceId: string,
     projectId: string,

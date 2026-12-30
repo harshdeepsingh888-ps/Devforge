@@ -36,6 +36,16 @@ export class WorkItemHierarchyCycleError extends Error {
   }
 }
 
+/** Only what nobody has begun can go back to being an idea. */
+export class WorkItemCannotBeIdeaError extends Error {
+  readonly code = "WORK_ITEM_CANNOT_BE_IDEA";
+
+  constructor(reason: string) {
+    super(`This cannot be put with the ideas: ${reason}`);
+    this.name = "WorkItemCannotBeIdeaError";
+  }
+}
+
 /** Saving would have replaced a text its writer never saw. */
 export class WorkItemTextChangedError extends Error {
   readonly code = "TEXT_CHANGED";

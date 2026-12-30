@@ -113,7 +113,7 @@ export interface ProjectStanding {
   decisions: StandingDecision[];
 }
 
-export const STANDING_LIMITS = { doing: 25, next: 10, recent: 10, groups: 20, decisions: 20 };
+export const STANDING_LIMITS = { doing: 25, next: 10, recent: 10, groups: 20, decisions: 20, projectNotes: 3 };
 const TEXT_LIMIT = 1_000;
 export const PROJECT_NOTE_LIMIT = 5_000;
 
@@ -179,7 +179,7 @@ export class ProjectStandingService {
     const [items, allDecisions, projectNotes] = await Promise.all([
       workItems.findByWorkspace(workspaceId, projectId),
       adrs.findByWorkspace(workspaceId, undefined, DECISION_LIST_LIMIT),
-      this.deps.notes.findRecent(workspaceId, projectId, STANDING_LIMITS.recent),
+      this.deps.notes.findRecent(workspaceId, projectId, STANDING_LIMITS.projectNotes),
     ]);
     const decisions = allDecisions.filter(
       (decision) => decision.projectId === null || decision.projectId === projectId,
@@ -283,7 +283,8 @@ export class ProjectStandingService {
         items: refsTo([note.workItemId]),
         note: toNote(note),
       })),
-      // The newest one is given on its own.
+      // The newest one is given on its own. Of the older ones only a few: each names a
+      // next step that has probably been taken.
       ...projectNotes.slice(1).map((note) => ({
         kind: "project-note" as const,
         at: note.createdAt,

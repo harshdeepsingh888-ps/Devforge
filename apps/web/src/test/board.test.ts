@@ -11,6 +11,7 @@ import {
   nextStates,
   progressOf,
   sortByUrgency,
+  stateBeforeReview,
   toggled,
   typesFor,
 } from "../services/board.ts";
@@ -53,6 +54,12 @@ test("board: later states in progress are further along", () => {
   assert.equal(levels[0], 0);
   assert.ok(levels[1]! > 0 && levels[1]! < levels[2]! && levels[2]! < 1);
   assert.equal(levels[3], 1);
+});
+
+test("board: a review column can be added after the only state in progress", () => {
+  assert.equal(stateBeforeReview(states), null);
+  assert.equal(stateBeforeReview(states.filter(({ id }) => id !== "review"))?.id, "doing");
+  assert.equal(stateBeforeReview([]), null);
 });
 
 test("board: only the workflow's own transitions are offered", () => {

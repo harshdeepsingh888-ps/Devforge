@@ -1,13 +1,20 @@
 import React, { useState } from "react";
-import { ArrowRight, MoreHorizontal, Trash2 } from "lucide-react";
+import { ArrowRight, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 
 import { usePeople } from "../../context/PeopleContext";
-import { heatOf, nextStates, sortByUrgency, type Heat } from "../../services/board";
+import {
+  heatOf,
+  nextStates,
+  sortByUrgency,
+  stateBeforeReview,
+  type Heat,
+} from "../../services/board";
 import type { WorkItem, WorkflowDetails, WorkflowState } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
 import { ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { BUTTON_ICON } from "../ui/controls";
 import { ItemLink } from "./ItemLink";
 
 /** What the board and the list can do with an item. */
@@ -26,6 +33,8 @@ interface BoardProps extends ItemActions {
   workflow: WorkflowDetails;
   selectedItemId: string | null;
   canEdit: boolean;
+  /** Only for those who may add the column. */
+  onAddReview?: (() => void) | undefined;
 }
 
 const LANE_EDGE: Record<Heat, string> = {
@@ -41,11 +50,13 @@ export const Board: React.FC<BoardProps> = ({
   workflow,
   selectedItemId,
   canEdit,
+  onAddReview,
   ...actions
 }) => {
   const [dragged, setDragged] = useState<WorkItem | null>(null);
   const [overStateId, setOverStateId] = useState<string | null>(null);
   const { states } = workflow;
+  const beforeReview = onAddReview ? stateBeforeReview(states) : null;
   const targets = dragged ? nextStates(dragged, workflow) : [];
   const titles = new Map(allItems.map(({ id, title }) => [id, title]));
   const sorted = sortByUrgency(items);
@@ -83,7 +94,7 @@ export const Board: React.FC<BoardProps> = ({
               if (dragged && isTarget) actions.onMove(dragged, state);
               endDrag();
             }}
-            className={`flex w-[min(82vw,320px)] shrink-0 snap-start flex-col rounded-md border-t-2 bg-surface transition-opacity md:w-auto md:min-w-[264px] md:flex-1 ${LANE_EDGE[heatOf(state)]} ${
+            className={`relative flex w-[min(82vw,320px)] shrink-0 snap-start flex-col rounded-md border-t-2 bg-surface transition-opacity md:w-auto md:min-w-[264px] md:flex-1 ${LANE_EDGE[heatOf(state)]} ${
               dragged && !isTarget && !isHome ? "opacity-40" : ""
             } ${overStateId === state.id ? "outline outline-2 -outline-offset-2 outline-accent" : ""}`}
           >
@@ -94,6 +105,18 @@ export const Board: React.FC<BoardProps> = ({
                 {laneItems.length}
               </span>
             </h2>
+            {state.id === beforeReview?.id && (
+              <Menu
+                label={`More about ${state.name}`}
+                align="end"
+                trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
+                className={`${BUTTON_ICON} absolute right-1 top-0.5`}
+              >
+                <MenuItem icon={Plus} onSelect={() => onAddReview?.()}>
+                  Add an In Review column…
+                </MenuItem>
+              </Menu>
+            )}
 
             <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-2">
               {laneItems.map((item) => (

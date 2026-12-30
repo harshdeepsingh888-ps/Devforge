@@ -3,6 +3,7 @@ import { prisma } from "../../../../infrastructure/database/prisma.js";
 import {
   WorkflowMultipleInitialStatesError,
   WorkflowStateDuplicatePositionError,
+  WorkflowStateNotFoundError,
   DuplicateStateTransitionError,
 } from "../../work-management.errors.js";
 import type {
@@ -13,11 +14,11 @@ import type {
   Workflow,
   WorkflowState,
 } from "../../work-management.types.js";
-import type { WorkflowRepository } from "../workflow.repository.js";
+import { REVIEW_STATE, type WorkflowRepository } from "../workflow.repository.js";
 
 type WorkflowDatabaseClient = Pick<
   PrismaClient,
-  "workflow" | "workflowState" | "stateTransition"
+  "workflow" | "workflowState" | "stateTransition" | "$transaction"
 >;
 
 function toWorkflowDomain(raw: any): Workflow {
@@ -287,6 +288,40 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
       where: { workflowId, isInitial: true },
     });
     return state ? toStateDomain(state) : null;
+  }
+
+  async addReviewState(workflowId: string): Promise<void> {
+    await this.database.$transaction(async (transaction) => {
+      // Holds the workflow until the end, so that two people at once add one state.
+      await transaction.workflow.update({
+        where: { id: workflowId },
+        data: { updatedAt: new Date() },
+      });
+      const states = await transaction.workflowState.findMany({
+        where: { workflowId },
+        orderBy: { position: "asc" },
+      });
+      const [started, second] = states.filter(({ category }) => category === "STARTED");
+      if (second) return;
+      const done = states.find(({ category }) => category === "COMPLETED");
+      if (!started || !done) throw new WorkflowStateNotFoundError();
+
+      const position = started.position + 1;
+      await transaction.workflowState.updateMany({
+        where: { workflowId, position: { gte: position } },
+        data: { position: { increment: 1 } },
+      });
+      const review = await transaction.workflowState.create({
+        data: { workflowId, name: REVIEW_STATE, category: "STARTED", position },
+      });
+      await transaction.stateTransition.createMany({
+        data: [
+          { workflowId, fromStateId: started.id, toStateId: review.id },
+          { workflowId, fromStateId: review.id, toStateId: started.id },
+          { workflowId, fromStateId: review.id, toStateId: done.id },
+        ],
+      });
+    });
   }
 
   async createTransition(

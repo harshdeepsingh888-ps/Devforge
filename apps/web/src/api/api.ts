@@ -341,6 +341,14 @@ export const api = {
     return apiFetch<Workflow[]>(`/api/workspaces/${workspaceId}/workflows`);
   },
 
+  /** Adds "In Review" for every project of the workspace. Answers with the whole workflow. */
+  async addReviewState(workspaceId: string, workflowId: string): Promise<WorkflowDetails> {
+    return apiFetch<WorkflowDetails>(
+      `/api/workspaces/${workspaceId}/workflows/${workflowId}/review-state`,
+      { method: "POST" },
+    );
+  },
+
   async getWorkflowDetails(
     workspaceId: string,
     workflowId: string,

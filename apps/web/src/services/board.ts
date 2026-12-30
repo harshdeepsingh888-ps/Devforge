@@ -36,6 +36,15 @@ export function heatOf(
   }
 }
 
+/**
+ * The state after which "In Review" can be added: the only one in which work is going on.
+ * Null where there is a second one already.
+ */
+export function stateBeforeReview(states: readonly WorkflowState[]): WorkflowState | null {
+  const hot = states.filter((state) => heatOf(state) === "hot");
+  return hot.length === 1 ? hot[0]! : null;
+}
+
 /** How full a hot state's mark is: later states are further along. Between 0 and 1. */
 export function heatLevel(
   state: WorkflowState,

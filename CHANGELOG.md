@@ -48,6 +48,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- An optional In Review column, for work that is written but not checked yet. An owner or
+  admin adds it from the menu of In Progress on the board.
+  ([#101](https://github.com/harshdeepsingh888-ps/Devforge/pull/101))
 - Descriptions show formatting too, and the boxes of a checklist can be ticked.
   ([#100](https://github.com/harshdeepsingh888-ps/Devforge/pull/100))
 - Comments, notes on projects and decisions show bold, code, headings, lists and

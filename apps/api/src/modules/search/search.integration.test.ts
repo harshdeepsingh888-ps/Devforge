@@ -89,7 +89,9 @@ test("a word is found wherever it was written", async (t) => {
 test("nobody can pass a comment written in the app off as an assistant's", async (t) => {
   const { send, workspaceId, item, search } = await setup(t);
   const address = `/${workspaceId}/work-items/${item.id}/comments`;
-  assert.equal((await send("POST", address, { content: "Mine", byAssistant: true })).status, 400);
+  for (const forged of [{ byAssistant: true }, { assistantName: "Claude Code" }]) {
+    assert.equal((await send("POST", address, { content: "Mine", ...forged })).status, 400);
+  }
   assert.equal((await send("POST", address, { content: "Mine" })).status, 201);
   const { body } = await send("GET", address);
   assert.equal(body.data[0].byAssistant, false);

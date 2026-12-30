@@ -5,6 +5,7 @@ export interface ActivityNote {
   authorUserId: string;
   content: string;
   byAssistant: boolean;
+  assistantName: string | null;
   createdAt: string;
 }
 

@@ -8,6 +8,7 @@ export interface NewProjectNote {
   authorUserId: string;
   content: string;
   byAssistant: boolean;
+  assistantName: string | null;
 }
 
 export interface ProjectNote extends NewProjectNote {

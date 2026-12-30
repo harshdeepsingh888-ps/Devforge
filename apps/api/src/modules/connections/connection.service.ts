@@ -7,6 +7,7 @@ import {
   isRegistered,
   mayReceiveCodes,
   receiverOf,
+  shortName,
   type AssistantClient,
 } from "./clients.js";
 import type { Connection, ConnectionRepository } from "./connection.repository.js";
@@ -67,6 +68,8 @@ export interface IssuedTokens {
 export interface ConnectionHolder {
   userId: string;
   workspaceId: string;
+  /** What others read beside the person's name, such as "Claude Code". */
+  assistantName: string | null;
 }
 
 export interface ConnectionServiceDependencies {
@@ -122,12 +125,20 @@ export class ConnectionService {
   async describe(
     userId: string,
     request: AuthorizationRequest,
-  ): Promise<{ clientName: string; receiver: string; declineTo: string; isDemo: boolean }> {
+  ): Promise<{
+    clientName: string;
+    /** What the others in the workspace will read. */
+    shownAs: string;
+    receiver: string;
+    declineTo: string;
+    isDemo: boolean;
+  }> {
     const client = this.checkRequest(request);
     const user = await this.dependencies.users.findById(userId);
     if (!user) throw signedOut();
     return {
       clientName: client.name,
+      shownAs: shortName(client.name) ?? "an assistant",
       receiver: receiverOf(request.redirect_uri),
       declineTo: this.answer(request, { error: "access_denied" }),
       isDemo: this.dependencies.isDemoEmail(user.email),
@@ -268,7 +279,7 @@ export class ConnectionService {
     const connection = await this.dependencies.connections.find(claims.connectionId);
     if (!connection) return null;
 
-    const { id, userId, workspaceId, seenGeneration, lastUsedAt } = connection;
+    const { id, userId, workspaceId, clientName, seenGeneration, lastUsedAt } = connection;
     if (
       claims.generation > seenGeneration ||
       !lastUsedAt ||
@@ -276,7 +287,7 @@ export class ConnectionService {
     ) {
       await this.dependencies.connections.noteUse(id, claims.generation, new Date(now));
     }
-    return { userId, workspaceId };
+    return { userId, workspaceId, assistantName: shortName(clientName) };
   }
 
   list(userId: string): Promise<Connection[]> {

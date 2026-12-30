@@ -22,12 +22,21 @@ import { PrismaAccountRepository } from "../account/prisma-account.repository.js
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { Argon2PasswordService } from "../auth/services/password.service.js";
 import { isDemoEmail } from "../demo/demo.service.js";
+import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
+import { PrismaProjectNoteRepository } from "../project-standing/project-note.repository.js";
+import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
+import { PrismaSearchRepository } from "../search/search.repository.js";
+import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
+import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
+import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
+import { PrismaWorkflowRepository } from "../work-management/repositories/prisma/prisma-workflow.repository.js";
 import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
 import {
   ACCESS_LASTS_SECONDS,
   ConnectionService,
   MAX_CONNECTIONS_PER_PERSON,
 } from "./connection.service.js";
+import { cleanName, shortName } from "./clients.js";
 import { PrismaConnectionRepository } from "./prisma-connection.repository.js";
 
 const MINUTE = 60_000;
@@ -78,6 +87,14 @@ async function setup(t: TestContext) {
       now: () => Date.now() + clock.ahead,
     }),
     workspaceRepository: new PrismaWorkspaceRepository(),
+    projectRepository: new PrismaProjectRepository(),
+    workItemRepository: new PrismaWorkItemRepository(),
+    workflowRepository: new PrismaWorkflowRepository(),
+    commentRepository: new PrismaCommentRepository(),
+    workItemHistoryRepository: new PrismaWorkItemHistoryRepository(),
+    projectNoteRepository: new PrismaProjectNoteRepository(prisma),
+    projectActivityRepository: new PrismaProjectActivityRepository(prisma),
+    searchRepository: new PrismaSearchRepository(prisma),
   });
   await app.listen({ port, host: "127.0.0.1" });
 
@@ -123,7 +140,7 @@ async function setup(t: TestContext) {
   async function ask(redirectUri = HERE) {
     const client = await registerClient(authorizationServerUrl, {
       metadata,
-      clientMetadata: { client_name: "Claude Code", redirect_uris: [redirectUri] },
+      clientMetadata: { client_name: "Claude Code (devforge)", redirect_uris: [redirectUri] },
     });
     const { authorizationUrl, codeVerifier } = await startAuthorization(authorizationServerUrl, {
       metadata,
@@ -215,7 +232,12 @@ test("Connections — an assistant finds its way in, and acts for one person in 
 
   const shown = await call(ada.accessToken, "POST", "/api/oauth/request", asked.request);
   const { declineTo, ...rest } = shown.json().data;
-  assert.deepEqual(rest, { clientName: "Claude Code", receiver: "this computer", isDemo: false });
+  assert.deepEqual(rest, {
+    clientName: "Claude Code (devforge)",
+    shownAs: "Claude Code",
+    receiver: "this computer",
+    isDemo: false,
+  });
   assert.match(declineTo, /^http:\/\/localhost:3118\/callback\?error=access_denied&state=a-state&iss=/);
 
   const back = await allow(ada, asked);
@@ -236,7 +258,7 @@ test("Connections — an assistant finds its way in, and acts for one person in 
   await client.close();
 
   const [connection] = await connections(ada);
-  assert.equal(connection.clientName, "Claude Code");
+  assert.equal(connection.clientName, "Claude Code (devforge)");
   assert.equal(connection.workspaceName, "Forge");
   assert.ok(connection.lastUsedAt);
 
@@ -247,6 +269,56 @@ test("Connections — an assistant finds its way in, and acts for one person in 
   for (const token of [tokens.refresh_token!, back.searchParams.get("code")!, ada.accessToken]) {
     assert.equal(await works(token), false);
   }
+});
+
+test("Connections — everyone reads whose assistant did it, and which one", async (t) => {
+  const { origin, person, connect, call } = await setup(t);
+  const ada = await person();
+  const { tokens } = await connect(ada);
+  const client = new Client({ name: "test", version: "1" });
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
+      requestInit: { headers: { authorization: `Bearer ${tokens.access_token}` } },
+    }),
+  );
+  const use = async (name: string, input: Record<string, unknown>) => {
+    const { content, isError } = await client.callTool({ name, arguments: input });
+    const text = (content as { text: string }[]).map((part) => part.text).join("\n");
+    assert.ok(!isError, text);
+    return text;
+  };
+  await use("create_project", { name: "Shop" });
+  await use("create_items", { project: "Shop", items: [{ type: "TASK", title: "Checkout" }] });
+  const { id, key } = await prisma.workItem
+    .findFirstOrThrow({ where: { workspaceId: ada.workspaceId }, include: { project: true } })
+    .then((item) => ({ id: item.id, key: `${item.project.key}-${item.number}` }));
+  await use("move_item", { item: key, state: "In Progress" });
+  await use("add_comment", { item: key, text: "The coupon is half done" });
+  await use("leave_note", { project: "Shop", text: "Next: the refund" });
+
+  assert.match(await use("get_item", { item: key }), /Ada through Claude Code, .*half done/);
+  const status = await use("get_project_status", { project: "Shop" });
+  assert.match(status, /written by Ada through Claude Code on \S+:\nNext: the refund/);
+  assert.match(await use("search", { text: "coupon" }), /Ada through Claude Code/);
+  await client.close();
+
+  const read = async (part: string) =>
+    (await call(ada.accessToken, "GET", `/api/workspaces/${ada.workspaceId}/work-items/${id}/${part}`))
+      .json().data;
+  assert.equal((await read("comments"))[0].assistantName, "Claude Code");
+  for (const { action, metadataJson } of await read("history")) {
+    if (action !== "COMMENTED") {
+      assert.deepEqual(JSON.parse(metadataJson), { via: "assistant", assistant: "Claude Code" });
+    }
+  }
+});
+
+test("Connections — a name others read is one short line, or none", () => {
+  const shown = (name: unknown) => shortName(cleanName(name));
+  assert.equal(shown("Claude Code (devforge)"), "Claude Code");
+  assert.equal(shown("Claude\n\u202e  Code"), "Claude Code");
+  assert.equal(shown("x".repeat(500))?.length, 60);
+  for (const nothing of [undefined, 7, "", " \n\u200b "]) assert.equal(shown(nothing), null);
 });
 
 test("Connections — /mcp says where to sign in, and nothing else pretends to know", async (t) => {

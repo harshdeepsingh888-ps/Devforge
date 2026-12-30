@@ -28,6 +28,10 @@ test("standing: a note says when a tool wrote it", () => {
   const note = { text: "x", at: "2026-12-30T00:00:00Z", by: "Ada", byAssistant: false };
   assert.equal(signature(note), "Ada");
   assert.equal(signature({ ...note, byAssistant: true }), "Ada through an assistant");
+  assert.equal(
+    signature({ ...note, byAssistant: true, assistantName: "Claude Code" }),
+    "Ada through Claude Code",
+  );
   assert.equal(signature({ ...note, by: null }), "Someone");
 });
 

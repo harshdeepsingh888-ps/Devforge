@@ -36,11 +36,12 @@ export class InMemoryProjectActivityRepository implements ProjectActivityReposit
       (await Promise.all(items.map(({ id }) => read(id)))).flat();
 
     const notes = (await ofAll((id) => comments.findByWorkItem(workspaceId, id)))
-      .map(({ workItemId, authorUserId, content, byAssistant, createdAt }) => ({
+      .map(({ workItemId, authorUserId, content, byAssistant, assistantName, createdAt }) => ({
         workItemId,
         authorUserId,
         content,
         byAssistant,
+        assistantName,
         createdAt,
       }))
       .sort((a, b) => newestFirst(a.createdAt, b.createdAt));

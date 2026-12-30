@@ -60,6 +60,8 @@ export interface StandingNote {
   by: string | null;
   /** Written by an assistant in that person's name. */
   byAssistant: boolean;
+  /** What that assistant calls itself, when it said so. */
+  assistantName: string | null;
   at: string;
 }
 
@@ -187,8 +189,9 @@ export class ProjectStandingService {
     actorUserId: string;
     content: string;
     byAssistant?: boolean;
+    assistantName?: string | null;
   }): Promise<boolean> {
-    const { workspaceId, projectId, actorUserId, content, byAssistant = false } = note;
+    const { workspaceId, projectId, actorUserId, content } = note;
     const membership = await this.deps.workspaces.findMembership(workspaceId, actorUserId);
     if (!membership) throw new WorkspaceNotFoundError();
     if (membership.role === "VIEWER") {
@@ -201,7 +204,8 @@ export class ProjectStandingService {
       projectId,
       authorUserId: actorUserId,
       content: content.trim(),
-      byAssistant,
+      byAssistant: note.byAssistant ?? false,
+      assistantName: note.assistantName ?? null,
     });
     return true;
   }
@@ -278,6 +282,7 @@ export class ProjectStandingService {
       text: shorten(note.content),
       by: people.get(note.authorUserId)?.displayName ?? null,
       byAssistant: note.byAssistant,
+      assistantName: note.assistantName,
       at: note.createdAt,
     });
     const toProjectNote = (note: ProjectNote): StandingNote => ({
@@ -285,6 +290,7 @@ export class ProjectStandingService {
       text: note.content,
       by: people.get(note.authorUserId)?.displayName ?? null,
       byAssistant: note.byAssistant,
+      assistantName: note.assistantName,
       at: note.createdAt,
     });
 
@@ -431,11 +437,13 @@ export class ProjectStandingService {
       content,
       authorUserId,
       byAssistant,
+      assistantName,
       createdAt,
     }: Omit<ActivityNote, "workItemId">): StandingNote => ({
       text: shorten(content),
       by: nameOf(authorUserId),
       byAssistant,
+      assistantName,
       at: createdAt,
     });
 
@@ -549,6 +557,7 @@ function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null
   const fields = changes.map(({ field }) => field);
   if (
     before!.isByAssistant !== after!.isByAssistant ||
+    before!.assistantName !== after!.assistantName ||
     before!.changes.length === 0 ||
     after!.changes.length === 0 ||
     new Set(fields).size !== fields.length
@@ -564,7 +573,14 @@ function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null
       fromAssignee: assigned.fromAssignee,
       toAssigneeUserId: assigned.toAssigneeUserId,
       toAssignee: assigned.toAssignee,
-      metadataJson: historyDetails(after!.isByAssistant ? "assistant" : undefined, changes),
+      metadataJson: historyDetails(
+        after!.assistantName
+          ? { assistant: after!.assistantName }
+          : after!.isByAssistant
+            ? "assistant"
+            : undefined,
+        changes,
+      ),
     },
   };
 }

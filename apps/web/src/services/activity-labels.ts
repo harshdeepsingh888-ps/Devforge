@@ -39,6 +39,14 @@ export function personLabel(input: {
   return name ? name : UNKNOWN_PERSON;
 }
 
+/** " through Claude Code", or nothing when the person did it at the screen. */
+export const throughAssistant = (mark: {
+  byAssistant?: boolean;
+  isByAssistant?: boolean;
+  assistantName?: string | null;
+}): string =>
+  mark.byAssistant || mark.isByAssistant ? ` through ${mark.assistantName || "an assistant"}` : "";
+
 export interface HistoryEntryLike {
   action: string;
   actorUserId: string;
@@ -65,6 +73,7 @@ interface Change {
 export function readDetails({ metadataJson }: { metadataJson?: string | null }): {
   changes: Change[];
   isByAssistant: boolean;
+  assistantName: string | null;
   /** The commit that did it, where commits move their items. */
   commit: { sha: string; by: string } | null;
 } {
@@ -72,6 +81,7 @@ export function readDetails({ metadataJson }: { metadataJson?: string | null }):
     const details = JSON.parse(metadataJson ?? "{}") as {
       changes?: unknown;
       via?: unknown;
+      assistant?: unknown;
       commit?: { sha?: unknown; by?: unknown } | null;
     } | null;
     const { sha, by } = details?.commit ?? {};
@@ -82,13 +92,14 @@ export function readDetails({ metadataJson }: { metadataJson?: string | null }):
           typeof (change as Change | null)?.field === "string",
       ),
       isByAssistant: details?.via === "assistant",
+      assistantName: typeof details?.assistant === "string" ? details.assistant : null,
       commit:
         details?.via === "commit" && typeof sha === "string"
           ? { sha, by: typeof by === "string" ? by : "" }
           : null,
     };
   } catch {
-    return { changes: [], isByAssistant: false, commit: null };
+    return { changes: [], isByAssistant: false, assistantName: null, commit: null };
   }
 }
 
@@ -297,7 +308,7 @@ export function describeChangeOf(
         ? `wrote down ${itemCount} ideas`
         : `created ${itemCount} items${asState(entry)}`
       : describeHistoryAction(entry, { currentUserId: null, states: [], members: [] });
-  return `${who} ${what}${readDetails(entry).isByAssistant ? " through an assistant" : ""}`;
+  return `${who} ${what}${throughAssistant(readDetails(entry))}`;
 }
 
 /** A short local date and time, or "" when the timestamp is not a date. */
@@ -378,7 +389,8 @@ export function mergeActivity<
         ((isBareEdit(entry.change) && isBareEdit(newer.change)) ||
           (entry.isTicking &&
             newer.isTicking &&
-            readDetails(entry.change).isByAssistant === readDetails(newer.change).isByAssistant))
+            throughAssistant(readDetails(entry.change)) ===
+              throughAssistant(readDetails(newer.change))))
       );
     });
 }

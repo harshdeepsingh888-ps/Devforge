@@ -48,6 +48,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Changes to items, comments and notes say whose assistant made them and which one**,
+  such as "Ada through Claude Code", when it signed in through the browser.
+  ([#108](https://github.com/harshdeepsingh888-ps/Devforge/pull/108))
 - **Claude can sign in through the browser.** Give Claude only the address of DevForge: it
   opens a page where you choose a workspace and press Allow. No key to copy. It ends when
   you remove it, change your password or leave the workspace.

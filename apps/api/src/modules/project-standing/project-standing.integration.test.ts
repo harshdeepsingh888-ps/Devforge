@@ -265,7 +265,14 @@ test("a note says where the project was left, and later work marks it as outdate
   const { note } = first.body.data as ProjectStanding;
   assert.deepEqual(
     { ...note, at: "" },
-    { text: "Login works.\nNext: logout.", by: "Ada", at: "", byAssistant: false, isOutdated: false },
+    {
+      text: "Login works.\nNext: logout.",
+      by: "Ada",
+      at: "",
+      byAssistant: false,
+      assistantName: null,
+      isOutdated: false,
+    },
   );
   assert.equal((await standing()).lastActivityAt, note!.at);
 

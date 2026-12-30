@@ -33,6 +33,7 @@ test("comments: authors change their own, admins may remove any, blank text is r
         authorUserId,
         content: "First",
         byAssistant: false,
+        assistantName: null,
       })
     ).id;
   const become = (role: WorkspaceRole) =>

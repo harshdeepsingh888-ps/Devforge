@@ -156,6 +156,8 @@ export interface Comment {
   content: string;
   /** Written by an assistant in the author's name. */
   byAssistant: boolean;
+  /** What that assistant calls itself, when it said so. */
+  assistantName: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -166,6 +168,8 @@ export interface CreateCommentInput {
   authorUserId: string;
   content: string;
   byAssistant: boolean;
+  /** What that assistant calls itself, when it said so. */
+  assistantName: string | null;
 }
 
 export interface WorkItemHistory {

@@ -139,6 +139,7 @@ export interface Comment {
   content: string;
   /** Written by an assistant in the author's name. Absent from an older API. */
   byAssistant?: boolean;
+  assistantName?: string | null;
   createdAt: string;
   updatedAt?: string;
 }
@@ -183,6 +184,7 @@ export interface StandingNote {
   by: string | null;
   /** Written by an assistant in that person's name. Absent from an older API. */
   byAssistant?: boolean;
+  assistantName?: string | null;
   at: string;
 }
 
@@ -312,6 +314,8 @@ export interface AssistantConnection {
 export interface AssistantAsking {
   /** What it calls itself. Nobody checked it. */
   clientName: string;
+  /** What the others in the workspace will read. */
+  shownAs: string;
   receiver: "claude.ai" | "this computer";
   declineTo: string;
   isDemo: boolean;
@@ -422,6 +426,7 @@ export interface SearchResult {
     excerpt: string;
     by: string;
     byAssistant?: boolean;
+    assistantName?: string | null;
     at: string;
     item: SearchItemRef;
   }[];
@@ -430,6 +435,7 @@ export interface SearchResult {
     excerpt: string;
     by: string;
     byAssistant?: boolean;
+    assistantName?: string | null;
     at: string;
     project: { id: string; name: string };
   }[];

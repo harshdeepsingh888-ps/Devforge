@@ -46,6 +46,16 @@ export class WorkItemCannotBeIdeaError extends Error {
   }
 }
 
+/** The two items cannot wait for each other like this. */
+export class WorkItemBlockerInvalidError extends Error {
+  readonly code = "WORK_ITEM_BLOCKER_INVALID";
+
+  constructor(message: string) {
+    super(message);
+    this.name = "WorkItemBlockerInvalidError";
+  }
+}
+
 /** Saving would have replaced a text its writer never saw. */
 export class WorkItemTextChangedError extends Error {
   readonly code = "TEXT_CHANGED";

@@ -3,6 +3,7 @@ import { ArrowRight, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 
 import { usePeople } from "../../context/PeopleContext";
 import {
+  blockedBy,
   heatOf,
   nextStates,
   sortByUrgency,
@@ -13,7 +14,7 @@ import type { WorkItem, WorkflowDetails, WorkflowState } from "../../types/api.t
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
-import { DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import { BUTTON_ICON } from "../ui/controls";
 import { ItemLink } from "./ItemLink";
 
@@ -125,6 +126,7 @@ export const Board: React.FC<BoardProps> = ({
                 <Card
                   key={item.id}
                   item={item}
+                  waitsFor={blockedBy(item, allItems, states)}
                   parentTitle={item.parentId ? titles.get(item.parentId) : undefined}
                   targets={canEdit ? nextStates(item, workflow) : []}
                   states={states}
@@ -150,6 +152,8 @@ export const Board: React.FC<BoardProps> = ({
 
 interface CardProps extends ItemActions {
   item: WorkItem;
+  /** The keys of what it still waits for. */
+  waitsFor: string[];
   parentTitle: string | undefined;
   targets: WorkflowState[];
   states: readonly WorkflowState[];
@@ -163,6 +167,7 @@ interface CardProps extends ItemActions {
 
 const Card: React.FC<CardProps> = ({
   item,
+  waitsFor,
   parentTitle,
   targets,
   states,
@@ -214,6 +219,7 @@ const Card: React.FC<CardProps> = ({
             <PriorityMark priority={item.priority} />
           )}
           {!isDone && <DueMark dueDate={item.dueDate} />}
+          <BlockedMark by={waitsFor} />
           {item.storyPoints != null && (
             <span className="text-xs tabular-nums text-ink-muted">
               {item.storyPoints} {item.storyPoints === 1 ? "pt" : "pts"}

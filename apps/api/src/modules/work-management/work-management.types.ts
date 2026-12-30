@@ -98,6 +98,8 @@ export interface BaseWorkItem {
   /** Changes whenever the description does; see versionOfDescription. */
   descriptionVersion: string;
   parentId: string | null;
+  /** The items of its project this one waits for, the first one named first. */
+  blockerIds: string[];
   workflowId: string;
   workflowStateId: string;
   assigneeUserId: string | null;

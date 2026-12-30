@@ -23,6 +23,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 - Descriptions, comments, notes and decisions show **bold**, \`code\`, code blocks, headings and lists. In a description, a line such as "- [ ] write the test" is a box people can tick; tick one yourself by replacing it with "- [x]". Other Markdown is shown as written.
 - When you start on an item, move it; when it is finished, move it and comment on what was done.
 - Where get_workspace lists a state In Review, work that is written but not yet tried out or approved goes there, not to Done.
+- "blocked by CR-3" means that an item waits for CR-3. Say so, and offer to work on what it waits for instead of starting it. Record what blocks an item with set_blocker, only when the person said so or you ran into it.
 - When you stop before an item is finished, comment on it: what works, what does not, and the next step.
 - When a working session ends, use leave_note once for the project as a whole. The next reader, a person or another assistant, starts from it. No passwords or keys in it.
 - An item in progress with no note and no commit may never have been begun. Say so and ask; do not guess.
@@ -257,6 +258,23 @@ export function createMcpServer(
       annotations: { ...CHANGES, destructiveHint: false },
     },
     ({ item, state }) => change(() => assistant.moveItem(item, state)),
+  );
+
+  server.registerTool(
+    "set_blocker",
+    {
+      title: "Say what a work item waits for",
+      description:
+        "One pair of items of the same project. The mark goes by itself when the blocking item is done, so use blocked: false only when it was wrong or no longer holds. It does not stop anyone from moving the item.",
+      inputSchema: z.strictObject({
+        item: itemKey.describe("The item that has to wait, such as CR-42"),
+        blocked_by: itemKey.describe("The item it waits for, such as CR-3"),
+        blocked: z.boolean().default(true).describe("false takes the pair away"),
+      }),
+      annotations: { ...CHANGES, destructiveHint: false },
+    },
+    ({ item, blocked_by, blocked }) =>
+      change(() => assistant.changeBlocker(item, blocked_by, blocked)),
   );
 
   server.registerTool(

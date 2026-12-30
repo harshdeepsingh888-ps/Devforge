@@ -134,6 +134,15 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     [workspace.id, project.id, item, onItemUpdated, onTextNotSaved],
   );
 
+  const changeBlocker = async (blockerId: string, isBlocked: boolean): Promise<void> => {
+    setError(null);
+    try {
+      onItemUpdated(await api.changeBlocker(workspace.id, item.id, blockerId, isBlocked));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The change was not saved.");
+    }
+  };
+
   const title = useEditedText({
     stored: storedTitle(item),
     draftKey: `devforge_item_title:${item.id}`,
@@ -272,10 +281,12 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 workspaceId={workspace.id}
                 item={item}
                 allItems={allItems}
+                states={states}
                 canEdit={canEdit}
                 canCreateTeam={role === "OWNER" || role === "ADMIN"}
                 isOpen={isUnfinished}
                 onSave={async (updates) => (await save(updates)) !== null}
+                onChangeBlocker={changeBlocker}
                 onOpenItem={onSelectItem}
               />
             </div>

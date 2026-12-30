@@ -177,6 +177,10 @@ function describeChange(
       if (!isWord(to)) return isWord(from) ? `removed the points (${from})` : "changed the points";
       return isWord(from) ? `changed the points from ${from} to ${to}` : `set the points to ${to}`;
 
+    case "blockedBy":
+      if (isWord(to)) return `marked it as blocked by ${to}`;
+      return isWord(from) ? `took ${from} off as a blocker` : "changed what blocks it";
+
     case "dueDate": {
       const [before, after] = [from, to].map((day) => (typeof day === "string" ? formatDay(day) : ""));
       if (!after) return `removed the due date${before && ` (${before})`}`;

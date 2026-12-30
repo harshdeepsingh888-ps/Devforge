@@ -1,16 +1,24 @@
-import type { PrismaClient } from "../../../../generated/prisma/client.js";
+import type { Prisma, PrismaClient } from "../../../../generated/prisma/client.js";
 import { prisma } from "../../../../infrastructure/database/prisma.js";
 import type {
   CreateWorkItemInput,
   WorkItem,
 } from "../../work-management.types.js";
 import { versionOfDescription } from "../../description-version.js";
+import { isNewBlocker, type BlockerPair } from "../../blockers.js";
+import { WorkItemNotFoundError } from "../../work-management.errors.js";
 import type { WorkItemRepository } from "../work-item.repository.js";
 
-type WorkItemDatabaseClient = Pick<PrismaClient, "workItem">;
+type WorkItemDatabaseClient = Pick<
+  PrismaClient,
+  "workItem" | "workItemBlocker" | "$transaction"
+>;
 
 /** The item key starts with the project's key, so every read brings it along. */
-const WITH_PROJECT_KEY = { project: { select: { key: true } } } as const;
+const WITH_KEY_AND_BLOCKERS = {
+  project: { select: { key: true } },
+  blockers: { select: { blockerId: true }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
+} as const satisfies Prisma.WorkItemInclude;
 
 /** The driver hands a day over as midnight UTC, and takes it back the same way. */
 const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
@@ -28,6 +36,7 @@ function toWorkItemDomain(raw: any): WorkItem {
     description: raw.description ?? null,
     descriptionVersion: versionOfDescription(raw.description ?? null),
     parentId: raw.parentId ?? null,
+    blockerIds: raw.blockers.map(({ blockerId }: { blockerId: string }) => blockerId),
     workflowId: raw.workflowId,
     workflowStateId: raw.workflowStateId,
     assigneeUserId: raw.assigneeUserId ?? null,
@@ -68,7 +77,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         dueDate: input.dueDate ? fromDay(input.dueDate) : null,
         ideaSince: input.ideaSince ?? null,
       },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
 
     return toWorkItemDomain(item);
@@ -80,9 +89,75 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
   ): Promise<WorkItem | null> {
     const item = await this.database.workItem.findFirst({
       where: { id: workItemId, workspaceId },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
     return item ? toWorkItemDomain(item) : null;
+  }
+
+  async findByIds(workspaceId: string, workItemIds: readonly string[]): Promise<WorkItem[]> {
+    if (workItemIds.length === 0) return [];
+    const items = await this.database.workItem.findMany({
+      where: { workspaceId, id: { in: [...workItemIds] } },
+      include: WITH_KEY_AND_BLOCKERS,
+    });
+    return items.map(toWorkItemDomain);
+  }
+
+  async findBlockedBy(workspaceId: string, blockerId: string): Promise<WorkItem[]> {
+    const items = await this.database.workItem.findMany({
+      where: { workspaceId, blockers: { some: { blockerId } } },
+      include: WITH_KEY_AND_BLOCKERS,
+      orderBy: { number: "asc" },
+    });
+    return items.map(toWorkItemDomain);
+  }
+
+  async addBlocker({
+    workspaceId,
+    projectId,
+    workItemId,
+    blockerId,
+  }: BlockerPair & { workspaceId: string; projectId: string }): Promise<boolean> {
+    try {
+      return await this.database.$transaction(async (transaction) => {
+        // One at a time in a project: each pair is fine alone, and two could be a circle.
+        await transaction.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${projectId} FOR UPDATE`;
+        const pairs = await transaction.workItemBlocker.findMany({
+          where: { workspaceId, workItem: { projectId } },
+          select: { workItemId: true, blockerId: true },
+        });
+        if (!isNewBlocker(pairs, { workItemId, blockerId })) return false;
+        await transaction.workItemBlocker.create({ data: { workspaceId, workItemId, blockerId } });
+        // The item says something new, and readers go by when it last changed.
+        await transaction.workItem.updateMany({
+          where: { id: workItemId, workspaceId },
+          data: { updatedAt: new Date() },
+        });
+        return true;
+      });
+    } catch (error) {
+      // One of the two was deleted since it was read.
+      if ((error as { code?: string }).code === "P2003") throw new WorkItemNotFoundError();
+      throw error;
+    }
+  }
+
+  async removeBlocker({
+    workspaceId,
+    workItemId,
+    blockerId,
+  }: BlockerPair & { workspaceId: string }): Promise<boolean> {
+    return this.database.$transaction(async (transaction) => {
+      const { count } = await transaction.workItemBlocker.deleteMany({
+        where: { workspaceId, workItemId, blockerId },
+      });
+      if (count === 0) return false;
+      await transaction.workItem.updateMany({
+        where: { id: workItemId, workspaceId },
+        data: { updatedAt: new Date() },
+      });
+      return true;
+    });
   }
 
   async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
@@ -104,7 +179,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
           key: { in: [...new Set(parts.map((part) => part.projectKey))] },
         },
       },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
 
     return items
@@ -121,7 +196,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         workspaceId,
         ...(projectId && { projectId }),
       },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
     return items.map(toWorkItemDomain);
   }
@@ -129,7 +204,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
   async findByAssignee(workspaceId: string, userId: string): Promise<WorkItem[]> {
     const items = await this.database.workItem.findMany({
       where: { workspaceId, assigneeUserId: userId },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
     return items.map(toWorkItemDomain);
   }
@@ -140,7 +215,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
   ): Promise<WorkItem[]> {
     const items = await this.database.workItem.findMany({
       where: { workspaceId, parentId },
-      include: WITH_PROJECT_KEY,
+      include: WITH_KEY_AND_BLOCKERS,
     });
     return items.map(toWorkItemDomain);
   }
@@ -213,7 +288,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
           ...(onlyIf.parentId !== undefined && { parentId: onlyIf.parentId }),
         },
         data,
-        include: WITH_PROJECT_KEY,
+        include: WITH_KEY_AND_BLOCKERS,
       });
 
       return toWorkItemDomain(updated);

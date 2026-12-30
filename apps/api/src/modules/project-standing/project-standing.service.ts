@@ -6,6 +6,7 @@ import {
 import type { ArchitectureDecisionRepository } from "../architecture/repositories/architecture.repository.js";
 import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
+import { openBlockers } from "../work-management/blockers.js";
 import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
 import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
 import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
@@ -38,6 +39,8 @@ export interface StandingItem {
   priority: WorkItemPriority;
   /** A day such as 2027-01-31. */
   dueDate: string | null;
+  /** The keys of what it still waits for. */
+  blockedBy: string[];
   /** The name of the state it is in, such as "In Progress". */
   state: string;
   assignee: string | null;
@@ -263,6 +266,7 @@ export class ProjectStandingService {
         title: item.title,
         priority: item.priority,
         dueDate: item.dueDate,
+        blockedBy: openBlockers(item, byId, states).map(({ key }) => key),
         state: states.get(item.workflowStateId)?.name ?? "",
         assignee: item.assigneeUserId
           ? (people.get(item.assigneeUserId)?.displayName ?? null)

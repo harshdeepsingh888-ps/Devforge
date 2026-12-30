@@ -392,6 +392,19 @@ export const api = {
     });
   },
 
+  /** Says that an item waits for another one of its project, or no longer does. */
+  async changeBlocker(
+    workspaceId: string,
+    workItemId: string,
+    blockerId: string,
+    isBlocked: boolean,
+  ): Promise<WorkItem> {
+    const url = `/api/workspaces/${workspaceId}/work-items/${workItemId}/blockers`;
+    return isBlocked
+      ? apiFetch<WorkItem>(url, { method: "POST", body: JSON.stringify({ blockerId }) })
+      : apiFetch<WorkItem>(`${url}/${blockerId}`, { method: "DELETE" });
+  },
+
   async getComments(
     workspaceId: string,
     workItemId: string,

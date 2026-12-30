@@ -1,3 +1,4 @@
+import { openBlockers } from "../blockers.js";
 import type { ProjectRepository } from "../../projects/project.repository.js";
 import type { WorkItemRepository } from "../repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../repositories/workflow.repository.js";
@@ -10,6 +11,8 @@ export interface MyWorkItem {
   title: string;
   priority: WorkItemPriority;
   dueDate: string | null;
+  /** The keys of what it still waits for. */
+  blockedBy: string[];
   state: string;
   project: { id: string; name: string };
 }
@@ -28,7 +31,7 @@ const MOST_URGENT_FIRST: Record<WorkItemPriority, number> = { URGENT: 0, HIGH: 1
 export async function describeMyWork(
   deps: {
     projects: Pick<ProjectRepository, "findAllByWorkspaceId">;
-    workItems: Pick<WorkItemRepository, "findByAssignee">;
+    workItems: Pick<WorkItemRepository, "findByAssignee" | "findByIds">;
     workflows: Pick<WorkflowRepository, "findStatesByWorkflow">;
   },
   workspaceId: string,
@@ -41,7 +44,11 @@ export async function describeMyWork(
   const inUse = new Map(
     projects.filter(({ status }) => status !== "ARCHIVED").map((project) => [project.id, project]),
   );
-  const workflowIds = [...new Set(items.map(({ workflowId }) => workflowId))];
+  const blockers = await deps.workItems.findByIds(workspaceId, [
+    ...new Set(items.flatMap(({ blockerIds }) => blockerIds)),
+  ]);
+  const byId = new Map(blockers.map((blocker) => [blocker.id, blocker]));
+  const workflowIds = [...new Set([...items, ...blockers].map(({ workflowId }) => workflowId))];
   const states = new Map(
     (await Promise.all(workflowIds.map((id) => deps.workflows.findStatesByWorkflow(id))))
       .flat()
@@ -68,6 +75,7 @@ export async function describeMyWork(
       title,
       priority,
       dueDate,
+      blockedBy: openBlockers(item, byId, states).map((blocker) => blocker.key),
       state: state?.name ?? "",
       project: { id: project.id, name: project.name },
     });

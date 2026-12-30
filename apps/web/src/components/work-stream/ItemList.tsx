@@ -1,11 +1,11 @@
 import React from "react";
 
 import { usePeople } from "../../context/PeopleContext";
-import { heatOf, sortByUrgency } from "../../services/board";
+import { blockedBy, heatOf, sortByUrgency } from "../../services/board";
 import type { WorkItem, WorkflowState } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { StateMark } from "../ui/StateMark";
-import { DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import type { ItemActions } from "./Board";
 import { ItemLink } from "./ItemLink";
 
@@ -72,6 +72,7 @@ export const ItemList: React.FC<ItemListProps> = ({
               </tr>
               {group.map((item) => {
                 const assignee = membersById.get(item.assigneeUserId ?? "");
+                const waitsFor = blockedBy(item, allItems, states);
                 const parent = item.parentId ? titles.get(item.parentId) : undefined;
 
                 return (
@@ -82,29 +83,33 @@ export const ItemList: React.FC<ItemListProps> = ({
                     }`}
                   >
                     <td className="py-2 pr-3">
-                      <span className="list-line flex min-w-0 flex-col gap-x-3 gap-y-0.5">
-                        <ItemKey itemKey={item.key} className="list-inline" />
-                        <ItemLink
-                          item={item}
-                          href={hrefOf(item)}
-                          onOpen={onOpen}
-                          className="font-medium"
-                        />
-                        {parent && (
-                          <span className="list-inline min-w-0 shrink-[2] truncate text-[13px] text-ink-muted">
-                            {parent}
+                      <span className="list-title flex min-w-0 flex-col gap-x-3 gap-y-0.5">
+                        <span className="list-line flex min-w-0 flex-col gap-x-3 gap-y-0.5">
+                          <ItemKey itemKey={item.key} className="list-inline" />
+                          <ItemLink
+                            item={item}
+                            href={hrefOf(item)}
+                            onOpen={onOpen}
+                            className="font-medium"
+                          />
+                          {parent && (
+                            <span className="list-inline min-w-0 shrink-[99] truncate text-[13px] text-ink-muted">
+                              {parent}
+                            </span>
+                          )}
+                          <span className="list-marks flex flex-wrap gap-x-3">
+                            <TypeMark type={item.type} />
+                            <PriorityMark priority={item.priority} />
+                            {isOpen && <DueMark dueDate={item.dueDate} />}
+                            <BlockedMark by={waitsFor} />
                           </span>
-                        )}
-                        {isOpen && item.dueDate && (
-                          <span className="list-inline shrink-0">
-                            <DueMark dueDate={item.dueDate} />
-                          </span>
-                        )}
-                        <span className="list-marks flex flex-wrap gap-x-3">
-                          <TypeMark type={item.type} />
-                          <PriorityMark priority={item.priority} />
-                          {isOpen && <DueMark dueDate={item.dueDate} />}
                         </span>
+                        {((isOpen && item.dueDate) || waitsFor.length > 0) && (
+                          <span className="list-flags shrink-0 flex-wrap gap-x-3">
+                            {isOpen && <DueMark dueDate={item.dueDate} />}
+                            <BlockedMark by={waitsFor} />
+                          </span>
+                        )}
                       </span>
                     </td>
                     <td className={COLUMN}><TypeMark type={item.type} /></td>

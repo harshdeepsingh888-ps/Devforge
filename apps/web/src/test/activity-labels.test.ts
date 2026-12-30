@@ -343,3 +343,13 @@ test("activity: a due date is named as a day, whatever the time zone", () => {
   assert.match(said("2027-01-31", "2027-02-01"), /^changed the due date from .*31.* to .*1.*2027/);
   assert.match(said("2027-01-31", null), /^removed the due date \(.*31.*\)$/);
 });
+
+test("activity: what blocks an item is named", () => {
+  const said = (from: unknown, to: unknown) =>
+    describeHistoryAction(
+      { action: "UPDATED", actorUserId: "a", metadataJson: details({ field: "blockedBy", from, to }) },
+      { currentUserId: "a", states: [], members: [] },
+    );
+  assert.equal(said(null, "CR-3 Endpoint"), "marked it as blocked by CR-3 Endpoint");
+  assert.equal(said("CR-3 Endpoint", null), "took CR-3 Endpoint off as a blocker");
+});

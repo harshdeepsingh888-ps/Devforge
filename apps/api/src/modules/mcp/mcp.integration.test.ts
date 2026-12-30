@@ -159,6 +159,7 @@ for (const era of ["auto", "legacy"] as const) {
         "move_item",
         "propose_decision",
         "search",
+        "set_blocker",
         "update_item",
       ],
     );
@@ -538,4 +539,39 @@ test("an assistant sets, reads and removes a due date", async (t) => {
   );
 
   assert.doesNotMatch((await call("update_item", { item, due_date: null })).text, /due /);
+});
+
+test("an assistant records what an item waits for, and is told while it still holds", async (t) => {
+  const { call, project } = await atWork(t);
+  const [page, endpoint] = [`${project}-1`, `${project}-2`];
+  await call("create_items", {
+    project,
+    items: [
+      { type: "TASK", title: "Print the invoice" },
+      { type: "TASK", title: "Write the endpoint" },
+    ],
+  });
+
+  const set = await call("set_blocker", { item: page, blocked_by: endpoint });
+  assert.match(set.text, new RegExp(`^Changed ${page} .*blocked by ${endpoint}`));
+  assert.match((await call("set_blocker", { item: page, blocked_by: endpoint })).text, /^Nothing to change/);
+  const circle = await call("set_blocker", { item: endpoint, blocked_by: page });
+  assert.equal(circle.isError, true);
+  assert.match(circle.text, /wait for ever/);
+  assert.equal((await call("set_blocker", { item: page, blocked_by: `${project}-99` })).isError, true);
+
+  assert.match((await call("get_item", { item: page })).text, new RegExp(`Blocked by, until each is done:\\n- ${endpoint} `));
+  assert.match((await call("get_item", { item: endpoint })).text, new RegExp(`These wait for it:\\n- ${page} `));
+  const status = async () => (await call("get_project_status", { project })).text;
+  assert.match(await status(), new RegExp(`- ${page} .*blocked by ${endpoint}`));
+  assert.match(await status(), new RegExp(`"Print the invoice", blocked by ${endpoint} Write the endpoint by Ada`));
+
+  await call("move_item", { item: endpoint, state: "In Progress" });
+  await call("move_item", { item: endpoint, state: "Done" });
+  assert.doesNotMatch((await call("find_items", { text: "invoice" })).text, /blocked by/);
+  assert.match((await call("get_item", { item: page })).text, new RegExp(`Blocked by.*\\n- ${endpoint} .*Done`));
+
+  await call("set_blocker", { item: page, blocked_by: endpoint, blocked: false });
+  assert.doesNotMatch((await call("get_item", { item: page })).text, /Blocked by/);
+  assert.match(await status(), new RegExp(`no longer blocked by ${endpoint}`));
 });

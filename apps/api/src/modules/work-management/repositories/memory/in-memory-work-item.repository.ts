@@ -5,6 +5,7 @@ import type {
   WorkItem,
 } from "../../work-management.types.js";
 import { versionOfDescription } from "../../description-version.js";
+import { isNewBlocker, type BlockerPair } from "../../blockers.js";
 import type { WorkItemRepository } from "../work-item.repository.js";
 
 export class InMemoryWorkItemRepository implements WorkItemRepository {
@@ -24,6 +25,7 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       description: input.description ?? null,
       descriptionVersion: versionOfDescription(input.description ?? null),
       parentId: input.parentId ?? null,
+      blockerIds: [],
       workflowId: input.workflowId,
       workflowStateId: input.workflowStateId ?? "",
       assigneeUserId: input.assigneeUserId ?? null,
@@ -80,6 +82,42 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     return [...this.workItems.values()].filter(
       (item) => item.workspaceId === workspaceId && item.assigneeUserId === userId,
     );
+  }
+
+  async findByIds(workspaceId: string, workItemIds: readonly string[]): Promise<WorkItem[]> {
+    return (await this.findByWorkspace(workspaceId)).filter(({ id }) => workItemIds.includes(id));
+  }
+
+  async findBlockedBy(workspaceId: string, blockerId: string): Promise<WorkItem[]> {
+    return (await this.findByWorkspace(workspaceId)).filter(({ blockerIds }) =>
+      blockerIds.includes(blockerId),
+    );
+  }
+
+  async addBlocker({
+    workItemId,
+    blockerId,
+  }: BlockerPair & { workspaceId: string; projectId: string }): Promise<boolean> {
+    const pairs = [...this.workItems.values()].flatMap(({ id, blockerIds }) =>
+      blockerIds.map((blocker) => ({ workItemId: id, blockerId: blocker })),
+    );
+    if (!isNewBlocker(pairs, { workItemId, blockerId })) return false;
+    const item = this.workItems.get(workItemId);
+    if (!item) return false;
+    item.blockerIds.push(blockerId);
+    item.updatedAt = new Date().toISOString();
+    return true;
+  }
+
+  async removeBlocker({
+    workItemId,
+    blockerId,
+  }: BlockerPair & { workspaceId: string }): Promise<boolean> {
+    const item = this.workItems.get(workItemId);
+    if (!item?.blockerIds.includes(blockerId)) return false;
+    item.blockerIds = item.blockerIds.filter((id) => id !== blockerId);
+    item.updatedAt = new Date().toISOString();
+    return true;
   }
 
   async findChildren(
@@ -175,6 +213,7 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       if (item.workspaceId === workspaceId && item.parentId === workItemId) {
         item.parentId = null;
       }
+      item.blockerIds = item.blockerIds.filter((id) => id !== workItemId);
     }
     return this.workItems.delete(workItemId);
   }

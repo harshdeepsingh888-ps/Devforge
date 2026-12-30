@@ -238,6 +238,7 @@ dialog::backdrop {
   container-type: inline-size;
 }
 .list-column,
+.list-flags,
 .list-inline {
   display: none;
 }
@@ -279,6 +280,16 @@ dialog::backdrop {
   }
   .list-marks {
     display: none;
+  }
+  .list-flags {
+    display: flex;
+  }
+}
+/* Beside the title only where that leaves room for the title itself. */
+@container (min-width: 1040px) {
+  .list-title {
+    flex-direction: row;
+    align-items: baseline;
   }
 }
 

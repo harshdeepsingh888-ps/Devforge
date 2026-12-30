@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronDown, CornerLeftUp } from "lucide-react";
+import { CornerLeftUp } from "lucide-react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
@@ -10,11 +10,14 @@ import type {
   WorkItem,
   WorkItemPriority,
   WorkItemType,
+  WorkflowState,
 } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { TypeIcon } from "../ui/WorkItemMarks";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
 import { openOnArrow } from "../ui/open-on-arrow";
+import { BlockerFields } from "./BlockerFields";
+import { Choice } from "./Choice";
 import { DueDateField } from "./DueDateField";
 
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -24,12 +27,14 @@ interface ItemPropertiesProps {
   workspaceId: string;
   item: WorkItem;
   allItems: WorkItem[];
+  states: readonly WorkflowState[];
   canEdit: boolean;
   canCreateTeam: boolean;
   /** Neither finished nor an idea. */
   isOpen: boolean;
   /** Saves the change. Answers whether it was saved. */
   onSave: (updates: UpdateWorkItemInput) => Promise<boolean>;
+  onChangeBlocker: (blockerId: string, isBlocked: boolean) => Promise<void>;
   onOpenItem: (item: WorkItem) => void;
 }
 
@@ -37,10 +42,12 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   workspaceId,
   item,
   allItems,
+  states,
   canEdit,
   canCreateTeam,
   isOpen,
   onSave,
+  onChangeBlocker,
   onOpenItem,
 }) => {
   const { members, membersById, teams } = usePeople();
@@ -310,38 +317,18 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
           </dd>
         </>
       )}
+
+      <BlockerFields
+        item={item}
+        allItems={allItems}
+        states={states}
+        canEdit={canEdit}
+        onChange={onChangeBlocker}
+        onOpenItem={onOpenItem}
+      />
     </dl>
   );
 };
-
-/** The browser's own select, dressed as text until it is pointed at. */
-const Choice: React.FC<{
-  label: string;
-  value: string;
-  disabled: boolean;
-  className?: string;
-  onChange: (value: string) => void;
-  children: React.ReactNode;
-}> = ({ label, value, disabled, className = "", onChange, children }) => (
-  <span className={`group/choice relative block min-w-0 flex-1 ${className}`}>
-    <select
-      aria-label={label}
-      value={value}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.value)}
-      onKeyDown={openOnArrow}
-      className="field-quiet h-10 w-full appearance-none truncate pl-2 pr-7 md:h-8 [&>option]:bg-card [&>option]:text-ink"
-    >
-      {children}
-    </select>
-    {!disabled && (
-      <ChevronDown
-        className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
-        aria-hidden="true"
-      />
-    )}
-  </span>
-);
 
 const NewTeamForm: React.FC<{
   workspaceId: string;

@@ -150,6 +150,29 @@ const PRIORITY_ORDER: Record<WorkItemPriority, number> = {
   LOW: 3,
 };
 
+/**
+ * The keys of what an item still waits for. Nothing once it is finished itself, and a blocker that
+ * is done or canceled holds nobody up. The server's answers say the same.
+ */
+export function blockedBy(
+  item: Pick<WorkItem, "blockerIds" | "workflowStateId">,
+  allItems: readonly WorkItem[],
+  states: readonly WorkflowState[],
+): string[] {
+  if (!item.blockerIds?.length) return [];
+  const over = new Set(
+    states.filter((state) => ["cool", "dropped"].includes(heatOf(state))).map(({ id }) => id),
+  );
+  const isOver = ({ workflowStateId }: Pick<WorkItem, "workflowStateId">): boolean =>
+    over.has(workflowStateId ?? "");
+  if (isOver(item)) return [];
+  return item.blockerIds
+    .map((id) => allItems.find((candidate) => candidate.id === id))
+    .filter((blocker) => blocker !== undefined)
+    .filter((blocker) => !isOver(blocker))
+    .map(({ key, title }) => key ?? title);
+}
+
 /** Most urgent first, then newest first. */
 export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
   return [...items].sort(

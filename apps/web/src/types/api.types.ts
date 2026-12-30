@@ -147,6 +147,9 @@ export interface WorkItemHistory {
   toStateId?: string | null;
   fromAssigneeUserId?: string | null;
   toAssigneeUserId?: string | null;
+  fromAssignee?: PersonRef | null;
+  toAssignee?: PersonRef | null;
+  /** What changed, on newer entries. Read it with readDetails. */
   metadataJson?: string | null;
   createdAt: string;
 }

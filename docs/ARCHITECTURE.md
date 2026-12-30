@@ -127,12 +127,21 @@ If that text changed since, the API answers `409` with the item as it is now and
 nothing. The check is part of the database update itself, so of two saves at the same
 moment exactly one goes through. The web app then keeps both texts on screen and asks.
 
+## The history of an item
+
+Each change adds one entry that names the fields that changed, with the old and the new
+value in the words of that day, so it still reads right after a team or a parent is
+renamed. A save that changes nothing adds none. Of a description only the replaced text is
+kept, because the newer one is in the item or in the next entry. So **removing something
+from a description does not remove it from the history**; deleting the item does.
+
 ## Assistants such as Claude
 
 `/mcp` speaks the Model Context Protocol, so an assistant can read and update the work.
 
 - An access key decides whom a request acts for and in which workspace. Changes go through
-  the same services as the web app, as that person, so the same rules apply.
+  the same services as the web app, as that person, so the same rules apply. The history
+  marks them as done through an assistant.
 - The tools take the names people use, such as `CR-42` or "In Progress". A refusal says
   what to do instead, so the assistant can correct itself.
 - **There is no tool that deletes, invites, changes roles or accepts decisions.** An

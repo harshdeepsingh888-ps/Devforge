@@ -7,6 +7,8 @@
  * ever shows a raw user id: when no name is known, the label says so.
  */
 
+import { priorityLabel } from "./labels.ts";
+
 export interface PersonRef {
   id: string;
   displayName: string;
@@ -40,7 +42,44 @@ export interface HistoryEntryLike {
   actorUserId: string;
   fromStateId?: string | null;
   toStateId?: string | null;
+  fromAssigneeUserId?: string | null;
   toAssigneeUserId?: string | null;
+  fromAssignee?: PersonRef | null;
+  toAssignee?: PersonRef | null;
+  metadataJson?: string | null;
+}
+
+interface Change {
+  field: string;
+  from?: unknown;
+  to?: unknown;
+  isEmptyNow?: unknown;
+}
+
+/** What an entry says about its change. Older entries say nothing. */
+export function readDetails({ metadataJson }: { metadataJson?: string | null }): {
+  changes: Change[];
+  isByAssistant: boolean;
+} {
+  try {
+    const details = JSON.parse(metadataJson ?? "{}") as { changes?: unknown; via?: unknown } | null;
+    const changes = Array.isArray(details?.changes) ? (details.changes as unknown[]) : [];
+    return {
+      changes: changes.filter(
+        (change): change is Change =>
+          typeof (change as Change | null)?.field === "string",
+      ),
+      isByAssistant: details?.via === "assistant",
+    };
+  } catch {
+    return { changes: [], isByAssistant: false };
+  }
+}
+
+/** The description this change replaced, or null when there was none. */
+export function replacedDescription(entry: { metadataJson?: string | null }): string | null {
+  const from = readDetails(entry).changes.find(({ field }) => field === "description")?.from;
+  return typeof from === "string" && from.trim() ? from : null;
 }
 
 export interface HistoryContext {
@@ -64,6 +103,74 @@ function stateName(
 
   return states.find((state) => state.id === stateId)?.name ?? null;
 }
+
+const isWord = (value: unknown): value is string | number =>
+  typeof value === "number" || (typeof value === "string" && value !== "");
+
+/** Someone's name after a verb, where the one who acts is "yourself". */
+function nameOf(
+  person: PersonRef | null | undefined,
+  id: string | null | undefined,
+  actorUserId: string,
+  { currentUserId, members }: HistoryContext,
+): string | null {
+  if (!id) return null;
+  if (id === currentUserId) return id === actorUserId ? "yourself" : "you";
+  if (id === actorUserId) return "themselves";
+  return (
+    person?.displayName?.trim() ||
+    members.find(({ userId }) => userId === id)?.user?.displayName?.trim() ||
+    "someone"
+  );
+}
+
+/** One changed field in words, or null for one this version does not know. */
+function describeChange(
+  { field, from, to, isEmptyNow }: Change,
+  entry: HistoryEntryLike,
+  context: HistoryContext,
+): string | null {
+  switch (field) {
+    case "title":
+      return isWord(from) && isWord(to) ? `renamed it from “${from}” to “${to}”` : "renamed it";
+
+    case "description":
+      if (isEmptyNow) return "removed the description";
+      return isWord(from) ? "changed the description" : "wrote the description";
+
+    case "priority":
+      return isWord(from) && isWord(to)
+        ? `changed the priority from ${priorityLabel(String(from))} to ${priorityLabel(String(to))}`
+        : "changed the priority";
+
+    case "storyPoints":
+      if (!isWord(to)) return isWord(from) ? `removed the points (${from})` : "changed the points";
+      return isWord(from) ? `changed the points from ${from} to ${to}` : `set the points to ${to}`;
+
+    case "assignee": {
+      const before = nameOf(entry.fromAssignee, entry.fromAssigneeUserId, entry.actorUserId, context);
+      const after = nameOf(entry.toAssignee, entry.toAssigneeUserId, entry.actorUserId, context);
+      if (after) return `assigned it to ${after}${before ? `, not ${before} any more` : ""}`;
+      return before ? `removed ${before} as the assignee` : "changed the assignee";
+    }
+
+    case "team":
+      if (isWord(to)) return `gave it to the team ${to}`;
+      return isWord(from) ? `took it off the team ${from}` : "changed the team";
+
+    case "parent":
+      if (isWord(to)) return `moved it under ${to}`;
+      return isWord(from) ? `took it out of ${from}` : "changed what it belongs to";
+
+    default:
+      return null;
+  }
+}
+
+const listed = (phrases: readonly string[]): string =>
+  phrases.length > 1
+    ? `${phrases.slice(0, -1).join(", ")} and ${phrases.at(-1)}`
+    : (phrases[0] ?? "");
 
 /** What happened, as a phrase that follows the person's name. */
 export function describeHistoryAction(
@@ -106,8 +213,12 @@ export function describeHistoryAction(
     case "COMMENTED":
       return "commented";
 
-    case "UPDATED":
-      return "updated the details";
+    case "UPDATED": {
+      const known = readDetails(entry)
+        .changes.map((change) => describeChange(change, entry, context))
+        .filter((phrase) => phrase !== null);
+      return listed(known) || "updated the details";
+    }
 
     case "ARCHIVED":
       return "archived it";
@@ -141,18 +252,25 @@ export function formatWhen(iso: string | null | undefined): string {
 
 /**
  * Comments and changes as one list, newest first. A "commented" entry is left
- * out: the comment itself is in the list. Edits by one person in a row become
- * one line, the newest: the server does not record what each of them changed.
+ * out: the comment itself is in the list. Older edits do not say what they
+ * changed, so those by one person in a row become one line, the newest.
  */
 export function mergeActivity<
   C extends { createdAt: string },
-  H extends { createdAt: string; action: string; actorUserId: string },
+  H extends {
+    createdAt: string;
+    action: string;
+    actorUserId: string;
+    metadataJson?: string | null;
+  },
 >(
   comments: readonly C[],
   history: readonly H[],
 ): ({ kind: "comment"; comment: C } | { kind: "change"; change: H })[] {
   const timeOf = (entry: { createdAt: string }): number =>
     Date.parse(entry.createdAt) || 0;
+  const isBareEdit = (change: H): boolean =>
+    change.action === "UPDATED" && readDetails(change).changes.length === 0;
 
   return [
     ...comments.map((comment) => ({
@@ -172,9 +290,9 @@ export function mergeActivity<
       const newer = all[index - 1];
       return !(
         entry.kind === "change" &&
-        entry.change.action === "UPDATED" &&
+        isBareEdit(entry.change) &&
         newer?.kind === "change" &&
-        newer.change.action === "UPDATED" &&
+        isBareEdit(newer.change) &&
         newer.change.actorUserId === entry.change.actorUserId
       );
     });

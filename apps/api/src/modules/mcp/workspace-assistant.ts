@@ -346,6 +346,7 @@ export class WorkspaceAssistant {
           storyPoints: wanted.story_points,
           parentId: parent?.id,
           assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
+          via: "assistant",
         });
         known.set(title.toLowerCase(), item);
         if (wanted.ref) byRef.set(wanted.ref, item);
@@ -392,6 +393,7 @@ export class WorkspaceAssistant {
       assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
       parentId: parent ? (await this.findItem(parent)).id : parent,
       seen: { descriptionVersion: item.descriptionVersion },
+      via: "assistant",
     });
     return `Changed ${await this.line(updated)}${
       changes.description === undefined
@@ -423,6 +425,7 @@ export class WorkspaceAssistant {
       workItemId: item.id,
       actorUserId: this.userId,
       targetStateId: target.id,
+      via: "assistant",
     });
     return `Moved ${await this.line(moved)}`;
   }

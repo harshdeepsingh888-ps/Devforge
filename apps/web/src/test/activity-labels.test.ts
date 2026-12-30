@@ -7,6 +7,8 @@ import {
   formatWhen,
   mergeActivity,
   personLabel,
+  readDetails,
+  replacedDescription,
   type HistoryContext,
 } from "../services/activity-labels.ts";
 
@@ -174,5 +176,95 @@ test("activity: one person's edits in a row are one line, another person's are n
   assert.deepEqual(
     merged.map((entry) => (entry.kind === "comment" ? entry.comment.id : entry.change.id)),
     ["b1", "a4", "c1", "a2"],
+  );
+});
+
+const details = (...changes: object[]) => JSON.stringify({ changes });
+const updated = (metadataJson: string | null, more: object = {}) =>
+  describeHistoryAction({ action: "UPDATED", actorUserId: "dana", metadataJson, ...more }, CONTEXT);
+
+test("activity: an edit says what changed, from what, to what", () => {
+  const cases: [object, string][] = [
+    [{ field: "title", from: "A", to: "B" }, "renamed it from “A” to “B”"],
+    [{ field: "priority", from: "MEDIUM", to: "URGENT" }, "changed the priority from Medium to Urgent"],
+    [{ field: "storyPoints", from: null, to: 5 }, "set the points to 5"],
+    [{ field: "storyPoints", from: 5, to: 0 }, "changed the points from 5 to 0"],
+    [{ field: "storyPoints", from: 0, to: null }, "removed the points (0)"],
+    [{ field: "team", from: null, to: "Web" }, "gave it to the team Web"],
+    [{ field: "team", from: "Web", to: null }, "took it off the team Web"],
+    [{ field: "parent", from: null, to: "SHO-1 Payments" }, "moved it under SHO-1 Payments"],
+    [{ field: "parent", from: "SHO-1 Payments", to: null }, "took it out of SHO-1 Payments"],
+    [{ field: "description", from: null, isEmptyNow: false }, "wrote the description"],
+    [{ field: "description", from: "Old", isEmptyNow: false }, "changed the description"],
+    [{ field: "description", from: "Old", isEmptyNow: true }, "removed the description"],
+  ];
+  for (const [change, phrase] of cases) assert.equal(updated(details(change)), phrase);
+
+  assert.equal(
+    updated(details(cases[0]![0], cases[2]![0], cases[10]![0])),
+    "renamed it from “A” to “B”, set the points to 5 and changed the description",
+  );
+});
+
+test("activity: an assignment names both people, and never shows an id", () => {
+  const assigned = (more: object) => updated(details({ field: "assignee" }), more);
+
+  assert.equal(assigned({ toAssigneeUserId: "me" }), "assigned it to you");
+  assert.equal(
+    assigned({
+      fromAssigneeUserId: "left",
+      fromAssignee: { id: "left", displayName: "Lee" },
+      toAssigneeUserId: "dana",
+    }),
+    "assigned it to themselves, not Lee any more",
+  );
+  assert.equal(assigned({ fromAssigneeUserId: "dana", actorUserId: "x" }), "removed Dana as the assignee");
+  assert.equal(assigned({ fromAssigneeUserId: "me", actorUserId: "me" }), "removed yourself as the assignee");
+  assert.equal(assigned({ toAssigneeUserId: "secret-id" }), "assigned it to someone");
+});
+
+test("activity: details that cannot be read fall back to the plain phrase", () => {
+  for (const broken of [
+    null,
+    "",
+    "{",
+    "null",
+    "[]",
+    '"text"',
+    '{"changes":5}',
+    '{"changes":[null,3,{}]}',
+    details({ field: "from-a-newer-version", from: 1, to: 2 }),
+  ]) {
+    assert.equal(updated(broken), "updated the details", String(broken));
+  }
+});
+
+test("activity: the replaced description can be read again", () => {
+  const entry = (from: unknown) => ({ metadataJson: details({ field: "description", from }) });
+  assert.equal(replacedDescription(entry("Old text")), "Old text");
+  for (const nothing of [null, "", "  ", 5]) assert.equal(replacedDescription(entry(nothing)), null);
+  assert.equal(replacedDescription({ metadataJson: null }), null);
+});
+
+test("activity: what an assistant did is marked", () => {
+  assert.equal(readDetails({ metadataJson: '{"via":"assistant"}' }).isByAssistant, true);
+  assert.equal(readDetails({ metadataJson: details({ field: "title" }) }).isByAssistant, false);
+});
+
+test("activity: edits that say what changed are never folded together", () => {
+  const edit = (id: string, day: number, metadataJson: string | null = null) => ({
+    id,
+    action: "UPDATED",
+    actorUserId: "a",
+    metadataJson,
+    createdAt: `2026-01-0${day}T00:00:00Z`,
+  });
+  const title = details({ field: "title", from: "A", to: "B" });
+
+  assert.deepEqual(
+    mergeActivity([], [edit("old1", 1), edit("old2", 2), edit("new1", 3, title), edit("new2", 4, title)]).map(
+      (entry) => entry.kind === "change" && entry.change.id,
+    ),
+    ["new2", "new1", "old2"],
   );
 });

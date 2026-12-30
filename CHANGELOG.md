@@ -7,7 +7,18 @@ date. Smaller changes are in the
 
 ## 30 December 2026
 
+### Changed
+
+- **An item's history says what changed**, such as "changed the priority from Medium to
+  Urgent" instead of "updated the details". A replaced description can be read again. What
+  was done through Claude is marked. Changes made before today keep their short line.
+  ([#85](https://github.com/harshdeepsingh888-ps/Devforge/pull/85))
+
 ### Fixed
+
+- Story points stop at 1,000, where a huge number used to end in an error. A stray "e" or
+  "-" no longer erases them.
+  ([#85](https://github.com/harshdeepsingh888-ps/Devforge/pull/85))
 
 - **Nobody's text is overwritten unseen.** When two people edit the same title or
   description, the later save no longer wipes the earlier one. You see the newer text, yours

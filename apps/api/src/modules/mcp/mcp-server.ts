@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { STORY_POINTS_MAX } from "../work-management/work-management.schemas.js";
 import {
   WORK_ITEM_PRIORITIES,
   WORK_ITEM_TYPES,
@@ -29,7 +30,7 @@ const description = z.string().max(8_000);
 const prose = words(8_000);
 const priority = z.enum(WORK_ITEM_PRIORITIES);
 const type = z.enum(WORK_ITEM_TYPES);
-const points = z.number().int().min(0).max(1_000);
+const points = z.number().int().min(0).max(STORY_POINTS_MAX);
 const itemKey = z
   .string()
   .max(30)

@@ -12,6 +12,7 @@ import { accessKeyRoutes } from "./modules/access-keys/access-key.routes.js";
 import type { AccessKeyService } from "./modules/access-keys/access-key.service.js";
 import { accountRoutes } from "./modules/account/account.routes.js";
 import type { AccountService } from "./modules/account/account.service.js";
+import { mcpRoutes } from "./modules/mcp/mcp.routes.js";
 import {
   authRoutes,
   type AuthenticationServiceContract,
@@ -167,7 +168,7 @@ export interface BuildAppOptions {
     AuthenticationServiceContract;
   /** People's own account settings. Left out, the routes do not exist. */
   accountService?: AccountService | undefined;
-  /** Keys for tools such as Claude. Left out, the routes do not exist. */
+  /** Keys for tools such as Claude, and /mcp, which takes them. Left out, neither exists. */
   accessKeyService?: AccessKeyService | undefined;
   /**
    * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
@@ -640,6 +641,16 @@ export function buildApp(
         await application.register(accessKeyRoutes, {
           prefix: "/api/account/keys",
           accessKeyService: options.accessKeyService,
+        });
+        await application.register(mcpRoutes, {
+          accessKeyService: options.accessKeyService,
+          workspaceService,
+          workItemService,
+          architectureService,
+          projects: projectRepository,
+          workItems: workItemRepository,
+          workflows: workflowRepository,
+          comments: commentRepository,
         });
       }
 

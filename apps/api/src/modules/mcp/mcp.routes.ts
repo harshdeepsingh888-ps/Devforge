@@ -1,0 +1,85 @@
+import { createMcpHandler } from "@modelcontextprotocol/server";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
+
+import type { AccessKeyService } from "../access-keys/access-key.service.js";
+import { createMcpServer } from "./mcp-server.js";
+import { WorkspaceAssistant, type AssistantDependencies } from "./workspace-assistant.js";
+
+/** Room for a full list of new items with descriptions; the rest of the API takes 16 KiB. */
+export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
+
+export interface McpRoutesOptions extends AssistantDependencies {
+  accessKeyService: Pick<AccessKeyService, "findHolder">;
+}
+
+function bearerToken(request: FastifyRequest): string {
+  const [scheme, token] = (request.headers.authorization ?? "").split(" ");
+  return scheme?.toLowerCase() === "bearer" ? (token ?? "") : "";
+}
+
+/**
+ * The address assistants such as Claude connect to (Model Context Protocol). An
+ * access key decides whom a request acts for and in which workspace. A sign-in does
+ * not work here, just as a key does not work in the rest of the API.
+ */
+export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
+  app,
+  { accessKeyService, ...dependencies },
+) => {
+  app.route({
+    // The protocol answers GET and DELETE itself, with 405.
+    method: ["GET", "POST", "DELETE"],
+    url: "/mcp",
+    bodyLimit: MCP_BODY_LIMIT_BYTES,
+    schema: { hide: true },
+    handler: async (request, reply) => {
+      // Assistants are programs, not web pages. The protocol asks servers to refuse
+      // foreign pages; no page of ours calls this either.
+      if (request.headers.origin !== undefined) {
+        return reply.code(403).send({
+          error: "FORBIDDEN",
+          message: "This address is not for web pages.",
+          requestId: request.id,
+        });
+      }
+
+      const holder = await accessKeyService.findHolder(bearerToken(request));
+      if (!holder) {
+        return reply.code(401).header("www-authenticate", "Bearer").send({
+          error: "UNAUTHORIZED",
+          message: "This needs a DevForge access key that has not been deleted.",
+          requestId: request.id,
+        });
+      }
+
+      const onFault = (error: unknown) =>
+        request.log.error({ err: error, requestId: request.id }, "MCP request error");
+      const handler = createMcpHandler(
+        async () =>
+          createMcpServer(await WorkspaceAssistant.open(dependencies, holder), onFault),
+        {
+          onerror: onFault,
+          responseMode: "json",
+          // Nothing here ever announces a change, so nobody needs to hold a
+          // connection open to wait for one.
+          maxSubscriptions: 0,
+        },
+      );
+
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(request.headers)) {
+        // The key has done its work and goes no further.
+        if (typeof value === "string" && name !== "authorization") headers.set(name, value);
+      }
+      const response = await handler.fetch(
+        new Request("http://devforge.invalid/mcp", {
+          method: request.method,
+          headers,
+          ...(request.method === "POST" && { body: JSON.stringify(request.body) }),
+        }),
+        { parsedBody: request.body },
+      );
+      return reply.header("cache-control", "no-store").send(response);
+    },
+  });
+};

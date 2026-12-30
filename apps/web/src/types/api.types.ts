@@ -192,6 +192,16 @@ export interface Account {
   isDemo: boolean;
 }
 
+/** Lets a tool such as Claude act for this person in one workspace. */
+export interface AccessKey {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  name: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
 export interface ConnectedRepository {
   id: string;
   name: string;

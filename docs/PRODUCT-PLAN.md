@@ -160,7 +160,7 @@ find it in the web app but did not check exhaustively.
 | Email verification | Polish | Verified absent |
 | Profile and settings page | Polish | Done (2026-12-30): name and password. Changing the email waits for email verification |
 | Two-factor, Google and GitHub sign-in | Later | Verified absent |
-| API keys or access tokens | Later | Verified absent |
+| API keys or access tokens | Later | Done (2026-12-30) for assistants: one person, one workspace, only at `/mcp` |
 | SSO | Later | Verified absent |
 | Workspace audit log | Polish | Verified absent (item history exists) |
 

@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { passwordChangedMessage, passwordProblem } from "../services/account.ts";
+import {
+  claudeCodeCommand,
+  passwordChangedMessage,
+  passwordProblem,
+} from "../services/account.ts";
 
 const FORM = { current: "old-password", next: "new-password", repeated: "new-password" };
 
@@ -17,7 +21,15 @@ test("@devforge/web: Account — each mistake is named", () => {
   assert.match(passwordProblem({ ...FORM, current: "new-password" })!, /same as the current/);
 });
 
-test("@devforge/web: Account — other devices are only mentioned when there were any", () => {
-  assert.doesNotMatch(passwordChangedMessage(0), /signed out/);
-  assert.match(passwordChangedMessage(2), /signed out within 15 minutes/);
+test("@devforge/web: Account — other devices and keys are only mentioned when there were any", () => {
+  assert.equal(passwordChangedMessage(0, 0), "Your password is changed.");
+  assert.match(passwordChangedMessage(2, 0), /signed out within 15 minutes\.$/);
+  assert.match(passwordChangedMessage(0, 1), /changed\. Claude is disconnected/);
+});
+
+test("@devforge/web: Account — the command quotes the key and names this site", () => {
+  assert.equal(
+    claudeCodeCommand("https://devforge.test", "devforge_abc"),
+    'claude mcp add --scope user --transport http devforge https://devforge.test/mcp --header "Authorization: Bearer devforge_abc"',
+  );
 });

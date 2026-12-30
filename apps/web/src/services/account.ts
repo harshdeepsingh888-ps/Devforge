@@ -23,7 +23,19 @@ export function passwordProblem({ current, next, repeated }: PasswordForm): stri
 }
 
 /** Said after the change. An ended session can still read for a few minutes. */
-export const passwordChangedMessage = (endedSessions: number): string =>
-  endedSessions === 0
-    ? "Your password is changed."
-    : "Your password is changed. Everywhere else you were signed in is signed out within 15 minutes.";
+export const passwordChangedMessage = (endedSessions: number, deletedKeys: number): string =>
+  [
+    "Your password is changed.",
+    endedSessions > 0 &&
+      "Everywhere else you were signed in is signed out within 15 minutes.",
+    deletedKeys > 0 && "Claude is disconnected; connect it again with a new key.",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+/**
+ * What to run once in a terminal. For every folder on the computer ("user"),
+ * because one workspace holds the projects of several repositories.
+ */
+export const claudeCodeCommand = (origin: string, key: string): string =>
+  `claude mcp add --scope user --transport http devforge ${origin}/mcp --header "Authorization: Bearer ${key}"`;

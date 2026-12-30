@@ -10,6 +10,7 @@ import type { DecisionText } from "../services/decisions";
 import type { GithubRepository } from "../services/repositories";
 import type {
   AcceptedInvitation,
+  AccessKey,
   Account,
   ItemThread,
   Comment,
@@ -156,11 +157,30 @@ export const api = {
     });
   },
 
-  /** This session stays signed in; every other one ends. */
+  async listAccessKeys(): Promise<AccessKey[]> {
+    return apiFetch<AccessKey[]>("/api/account/keys");
+  },
+
+  /** The only answer that ever holds the key itself. */
+  async createAccessKey(
+    workspaceId: string,
+    name: string,
+  ): Promise<AccessKey & { key: string }> {
+    return apiFetch("/api/account/keys", {
+      method: "POST",
+      body: JSON.stringify({ workspaceId, name }),
+    });
+  },
+
+  async deleteAccessKey(keyId: string): Promise<void> {
+    await apiFetch(`/api/account/keys/${keyId}`, { method: "DELETE" });
+  },
+
+  /** This session stays signed in; every other one ends, and access keys are deleted. */
   async changePassword(
     currentPassword: string,
     newPassword: string,
-  ): Promise<{ endedSessions: number }> {
+  ): Promise<{ endedSessions: number; deletedKeys: number }> {
     return apiFetch("/api/account/password", {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),

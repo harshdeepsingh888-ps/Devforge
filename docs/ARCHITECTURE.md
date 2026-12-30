@@ -117,6 +117,19 @@ tabs share one sign-in, so a browser lock lets one tab refresh while the others 
 and use its new tokens. Only a refused refresh token returns people to the sign-in
 page. If the server cannot be reached, they stay signed in and see the error.
 
+## Assistants such as Claude
+
+`/mcp` speaks the Model Context Protocol, so an assistant can read and update the work.
+
+- An access key decides whom a request acts for and in which workspace. Changes go through
+  the same services as the web app, as that person, so the same rules apply.
+- The tools take the names people use, such as `CR-42` or "In Progress". A refusal says
+  what to do instead, so the assistant can correct itself.
+- **There is no tool that deletes, invites, changes roles or accepts decisions.** An
+  assistant reads text that other members wrote, and such text could try to steer it.
+- Every request stands alone. Nothing is kept between two of them, and no connection stays
+  open.
+
 ## How it is tested
 
 - **Fast tests** run the real routes and services on in-memory repositories.

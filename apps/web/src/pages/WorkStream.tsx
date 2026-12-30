@@ -8,7 +8,6 @@ import { IdeaList } from "../components/work-stream/IdeaList";
 import { ItemList } from "../components/work-stream/ItemList";
 import { NewItemDialog } from "../components/work-stream/NewItemDialog";
 import { ProjectHeader } from "../components/work-stream/ProjectHeader";
-import type { ProjectView } from "../components/work-stream/ProjectTabs";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
 import {
   ALERT,
@@ -16,6 +15,7 @@ import {
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
 import { NO_FILTERS, filterItems, isIdea, type ItemFilters } from "../services/board";
+import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
 import { resolveSelectedItem } from "../services/work-item-selection";
 import type {
@@ -76,8 +76,29 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [moveError, setMoveError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
 
-  const [view, setView] = useState<ProjectView>("BOARD");
-  const [filters, setFilters] = useState<ItemFilters>(NO_FILTERS);
+  const [look, setLook] = useState<ProjectLook>(() => readLook(window.location.search));
+  const [lookIsOf, setLookIsOf] = useState(project.id);
+  if (lookIsOf !== project.id) {
+    setLookIsOf(project.id);
+    // An address without a query, as in the sidebar, keeps the view and drops the filters.
+    setLook(window.location.search ? readLook(window.location.search) : { ...look, filters: NO_FILTERS });
+  }
+  const { view, filters } = look;
+  const setView = (next: ProjectLook["view"]): void =>
+    setLook((current) => ({ ...current, view: next }));
+  const setFilters = (next: ItemFilters): void =>
+    setLook((current) => ({ ...current, filters: next }));
+  // Opening and closing an item changes the address, so it is written there again.
+  useEffect(() => {
+    const search = writeLook(look);
+    if (window.location.search !== search) {
+      window.history.replaceState(
+        window.history.state,
+        "",
+        `${window.location.pathname}${search}${window.location.hash}`,
+      );
+    }
+  }, [look, project.id, selectedItemId]);
   /** The new-item dialog: closed, open, or open for a child of an item. */
   const [creating, setCreating] = useState<{ parent: WorkItem | null } | null>(null);
   const [isItemWide, setIsItemWide] = useState(false);
@@ -93,7 +114,6 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     setItemsLoadedFor(null);
     setLoadError(null);
     setMoveError(null);
-    setFilters(NO_FILTERS);
 
     const load = async (): Promise<void> => {
       const [loadedItems, workflows] = await Promise.all([
@@ -160,7 +180,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     setItems((current) => [created, ...current]);
     setCreating(null);
     // It is work, which the ideas do not show.
-    if (!isIdea(created)) setView((current) => (current === "IDEAS" ? "BOARD" : current));
+    if (!isIdea(created) && view === "IDEAS") setView("BOARD");
 
     if (!workflow && created.workflowId) {
       try {

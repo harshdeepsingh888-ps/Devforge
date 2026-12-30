@@ -68,6 +68,7 @@ import type { GitLinkRepository } from "./modules/git/repositories/git-link.repo
 import { InMemoryArchitectureDecisionRepository } from "./modules/architecture/repositories/memory/in-memory-architecture.repository.js";
 import type { ArchitectureDecisionRepository } from "./modules/architecture/repositories/architecture.repository.js";
 import type { CommitSource } from "./modules/git/github/commit-source.js";
+import { validationMessage } from "./infrastructure/validation-message.js";
 import { GitService } from "./modules/git/services/git.service.js";
 import { isDemoEmail } from "./modules/demo/demo.service.js";
 import { gitRoutes } from "./modules/git/routes/git.routes.js";
@@ -568,8 +569,7 @@ export function buildApp(
       if (isValidationError(error)) {
         return reply.code(400).send({
           error: "VALIDATION_ERROR",
-          message:
-            "Request validation failed.",
+          message: validationMessage(error.validation),
           requestId: request.id,
         });
       }
@@ -580,8 +580,9 @@ export function buildApp(
       ) {
         return reply.code(413).send({
           error: "PAYLOAD_TOO_LARGE",
-          message:
-            "Request payload exceeds the allowed size.",
+          message: `This is too large. At most ${Math.floor(
+            (request.routeOptions.bodyLimit ?? API_BODY_LIMIT_BYTES) / 1024,
+          )} KB fit.`,
           requestId: request.id,
         });
       }

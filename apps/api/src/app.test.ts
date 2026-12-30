@@ -72,7 +72,7 @@ test("rejects request bodies exceeding the maximum payload limit", async (t) => 
   assert.equal(body.error, "PAYLOAD_TOO_LARGE");
   assert.equal(
     body.message,
-    "Request payload exceeds the allowed size.",
+    "This is too large. At most 16 KB fit.",
   );
   assert.ok(body.requestId);
 });
@@ -109,7 +109,7 @@ test("formats schema validation errors into a predictable response structure", a
   assert.equal(body.error, "VALIDATION_ERROR");
   assert.equal(
     body.message,
-    "Request validation failed.",
+    "Name is missing.",
   );
   assert.ok(body.requestId);
 });
@@ -400,7 +400,7 @@ test("oversized request bodies return a safe 413 response", async (t) => {
   assert.equal(body.error, "PAYLOAD_TOO_LARGE");
   assert.equal(
     body.message,
-    "Request payload exceeds the allowed size.",
+    "This is too large. At most 16 KB fit.",
   );
   assert.ok(body.requestId);
 

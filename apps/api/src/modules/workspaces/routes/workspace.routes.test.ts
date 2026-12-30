@@ -487,7 +487,7 @@ test("workspaces and teams accept names in other scripts and answer 400 for unus
     // Schema failures keep the usual body, including the request id.
     const tooShort = await post({ name: "" });
     assert.equal(tooShort.statusCode, 400);
-    assert.equal(tooShort.json().message, "Request validation failed.");
+    assert.equal(tooShort.json().message, "Name must not be empty.");
     assert.equal(typeof tooShort.json().requestId, "string");
   }
 });

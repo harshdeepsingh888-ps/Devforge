@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef } from "react";
+import React, { useId, useLayoutEffect, useRef } from "react";
 import { X } from "lucide-react";
 
 import { BUTTON_ICON } from "./controls";
@@ -28,7 +28,9 @@ export const Dialog: React.FC<DialogProps> = ({
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
-  useEffect(() => {
+  // A layout effect, because its end runs while the dialog is still in the page.
+  // Only then can closing it put the keyboard back where it was.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     // Opening focuses the first control, which is the close button. React's

@@ -6,6 +6,7 @@ import { useEditedText } from "../../hooks/useEditedText";
 import { ApiError } from "../../services/api-client";
 import { heatOf, isIdea, nextStates } from "../../services/board";
 import type { StoredText } from "../../services/edited-text";
+import { TITLE_MAX_LENGTH } from "../../services/text-limits";
 import type {
   Project,
   UpdateWorkItemInput,
@@ -17,6 +18,7 @@ import type {
 import { GrowingText } from "../ui/GrowingText";
 import { Menu, MenuItem } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
+import { TooLong } from "../ui/TooLong";
 import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
 import { ALERT, BUTTON_ICON, BUTTON_SECONDARY } from "../ui/controls";
 import { ItemActivity } from "./ItemActivity";
@@ -131,6 +133,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     draftKey: `devforge_item_title:${item.id}`,
     clean: (text) => text.replace(/\s+/g, " ").trim() || null,
     save: async (text, { version }) => {
+      // Stays in the field, and here until the item is opened again.
+      if (text.length > TITLE_MAX_LENGTH) return null;
       const updated = await save({ title: text, seen: { title: version } });
       return updated && storedTitle(updated);
     },
@@ -207,7 +211,6 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
             <GrowingText
               aria-label="Title"
               value={title.text}
-              maxLength={255}
               disabled={!canEdit}
               onChange={(event) => title.change(event.target.value)}
               onBlur={title.saveIfCurrent}
@@ -220,6 +223,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               className="field-quiet -mx-2 px-2 py-1 font-display text-[22px] leading-tight"
             />
           </h2>
+          <TooLong text={title.text.trim()} limit={TITLE_MAX_LENGTH} />
           <UnsavedText field="title" edited={title} />
 
           {error && (

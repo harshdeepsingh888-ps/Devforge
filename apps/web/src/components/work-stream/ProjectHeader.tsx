@@ -11,6 +11,7 @@ import {
   type ItemFilters,
 } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
+import type { ProjectView } from "../../services/project-look";
 import type {
   WorkItem,
   WorkItemPriority,
@@ -20,7 +21,7 @@ import type {
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuCheck } from "../ui/Menu";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
-import { ProjectTabs, type ProjectView } from "./ProjectTabs";
+import { ProjectTabs } from "./ProjectTabs";
 
 const TYPES: WorkItemType[] = ["EPIC", "FEATURE", "TASK", "BUG"];
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];

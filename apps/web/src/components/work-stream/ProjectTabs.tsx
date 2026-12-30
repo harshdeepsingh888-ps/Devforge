@@ -1,8 +1,7 @@
 import React from "react";
 
 import { RouteLink } from "../../context/NavigateContext";
-
-export type ProjectView = "BOARD" | "LIST" | "IDEAS";
+import type { ProjectView } from "../../services/project-look";
 
 const VIEWS: { view: ProjectView; label: string }[] = [
   { view: "BOARD", label: "Board" },

@@ -20,6 +20,7 @@ import type {
   WorkspaceRole,
 } from "../../types/api.types";
 import { GrowingText } from "../ui/GrowingText";
+import { TooLong } from "../ui/TooLong";
 import { ALERT, BUTTON_SECONDARY } from "../ui/controls";
 import { CommentEntry } from "./CommentEntry";
 
@@ -78,9 +79,10 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     };
   }, [workspaceId, item.id, item.updatedAt]);
 
+  const isTooLong = draft.trim().length > COMMENT_MAX_LENGTH;
   const post = async (): Promise<void> => {
     const content = draft.trim();
-    if (!content || isPosting) return;
+    if (!content || isTooLong || isPosting) return;
 
     setIsPosting(true);
     setError(null);
@@ -109,7 +111,6 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             aria-label="Write a comment"
             placeholder="Write a comment"
             value={draft}
-            maxLength={COMMENT_MAX_LENGTH}
             disabled={isPosting}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={(event) => {
@@ -120,12 +121,16 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
             }}
             className="field min-h-10"
           />
+          <TooLong text={draft.trim()} limit={COMMENT_MAX_LENGTH} />
           {draft.trim() && (
             <div className="mt-2 flex items-center justify-end gap-3">
               <span className="hidden text-[13px] text-ink-muted md:inline">
                 Ctrl + Enter
               </span>
-              <button type="submit" disabled={isPosting} className={`${BUTTON_SECONDARY} md:h-8`}>
+              <button
+                type="submit"
+                disabled={isPosting || isTooLong}
+                className={`${BUTTON_SECONDARY} md:h-8`}>
                 {isPosting ? "Posting…" : "Comment"}
               </button>
             </div>

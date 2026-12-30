@@ -9,6 +9,12 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Connect Claude.** Tell Claude Code what you need in a sentence, or ask it to look at
+  a repository, and it adds and updates projects, items, comments and proposed decisions.
+  It can also tell you where a project stands, so work can continue where it stopped.
+  Create a key under Account settings.
+  ([#81](https://github.com/harshdeepsingh888-ps/Devforge/pull/81),
+  [#82](https://github.com/harshdeepsingh888-ps/Devforge/pull/82))
 - **Account settings**, in the menu under your name: change your name or your password.
   A new password signs you out everywhere else.
   ([#80](https://github.com/harshdeepsingh888-ps/Devforge/pull/80))

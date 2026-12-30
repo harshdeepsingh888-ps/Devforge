@@ -99,7 +99,7 @@ const Shell: React.FC<AppShellProps> = ({
 
       {isAccountOpen && (
         <Dialog title="Account settings" shape="sheet" onClose={() => setIsAccountOpen(false)}>
-          <AccountPanel onRenamed={reload} />
+          <AccountPanel workspace={workspace} onRenamed={reload} />
         </Dialog>
       )}
 

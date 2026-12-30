@@ -1,0 +1,356 @@
+import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
+import test, { type TestContext } from "node:test";
+
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
+
+import { buildApp } from "../../app.js";
+import { prisma } from "../../infrastructure/database/prisma.js";
+import { AccessKeyService } from "../access-keys/access-key.service.js";
+import { PrismaAccessKeyRepository } from "../access-keys/prisma-access-key.repository.js";
+import { PrismaArchitectureDecisionRepository } from "../architecture/repositories/prisma/prisma-architecture.repository.js";
+import { PrismaArchitectureLinkRepository } from "../architecture/repositories/prisma/prisma-architecture-link.repository.js";
+import { createAuthenticationModule } from "../auth/auth.module.js";
+import { isDemoEmail } from "../demo/demo.service.js";
+import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
+import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
+import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
+import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
+import { PrismaWorkflowRepository } from "../work-management/repositories/prisma/prisma-workflow.repository.js";
+import type { WorkspaceRole } from "../workspaces/workspace.types.js";
+import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
+
+const random = () => randomBytes(9).toString("base64url");
+
+type Era = "legacy" | "auto";
+type Call = (tool: string, input?: object) => Promise<{ text: string; isError: boolean }>;
+
+/** The real app on a real port and database, reached with the official client. */
+async function setup(t: TestContext) {
+  const authentication = createAuthenticationModule({
+    accessToken: {
+      secret: "a-signing-secret-only-used-by-this-test-file",
+      issuer: "devforge",
+      audience: "devforge-api",
+      expiresInSeconds: 900,
+    },
+    refreshTokenExpiresInSeconds: 3600,
+  });
+  const workspaces = new PrismaWorkspaceRepository();
+  const app = buildApp({
+    serverOptions: { logger: false },
+    authenticationService: authentication.authenticationService,
+    accessTokenService: authentication.accessTokenService,
+    userRepository: authentication.userRepository,
+    accessKeyService: new AccessKeyService({
+      keys: new PrismaAccessKeyRepository(prisma),
+      users: authentication.userRepository,
+      isDemoEmail,
+    }),
+    workspaceRepository: workspaces,
+    projectRepository: new PrismaProjectRepository(),
+    workItemRepository: new PrismaWorkItemRepository(),
+    workflowRepository: new PrismaWorkflowRepository(),
+    commentRepository: new PrismaCommentRepository(),
+    workItemHistoryRepository: new PrismaWorkItemHistoryRepository(),
+    adrRepository: new PrismaArchitectureDecisionRepository(prisma),
+    architectureLinkRepository: new PrismaArchitectureLinkRepository(prisma),
+  });
+  const address = await app.listen({ port: 0, host: "127.0.0.1" });
+
+  const clients: Client[] = [];
+  const users: string[] = [];
+  const spaces: string[] = [];
+  t.after(async () => {
+    await Promise.all(clients.map((client) => client.close()));
+    await app.close();
+    await prisma.workspace.deleteMany({ where: { id: { in: spaces } } });
+    await prisma.user.deleteMany({ where: { id: { in: users } } });
+  });
+
+  const post = async (token: string, url: string, payload: object) =>
+    (
+      await app.inject({
+        method: "POST",
+        url,
+        payload,
+        headers: { authorization: `Bearer ${token}` },
+      })
+    ).json();
+
+  async function person(displayName: string) {
+    const { user, accessToken } = await post("", "/api/auth/register", {
+      email: `mcp-${random()}@example.test`,
+      password: random(),
+      displayName,
+    });
+    users.push(user.id);
+    return { id: user.id as string, email: user.email as string, accessToken: accessToken as string };
+  }
+
+  async function workspaceOf(owner: { accessToken: string }) {
+    const { data } = await post(owner.accessToken, "/api/workspaces", { name: "Checkout team" });
+    spaces.push(data.id);
+    return data.id as string;
+  }
+
+  const join = (workspaceId: string, userId: string, role: WorkspaceRole) =>
+    workspaces.addMember({ workspaceId, userId, role });
+
+  const keyFor = async (who: { accessToken: string }, workspaceId: string) =>
+    (await post(who.accessToken, "/api/account/keys", { workspaceId, name: "Test" })).data
+      .key as string;
+
+  async function connect(key: string, era: Era = "auto") {
+    const client = new Client(
+      { name: "test", version: "1.0.0" },
+      { versionNegotiation: { mode: era } },
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(`${address}/mcp`), {
+        requestInit: { headers: { authorization: `Bearer ${key}` } },
+      }),
+    );
+    clients.push(client);
+
+    const call: Call = async (name, input = {}) => {
+      const result = await client.callTool({ name, arguments: { ...input } });
+      const [content] = result.content as { type: string; text: string }[];
+      return { text: content!.text, isError: result.isError ?? false };
+    };
+    return { client, call };
+  }
+
+  return { app, address, person, workspaceOf, join, keyFor, connect };
+}
+
+/** Ada owns a workspace with the project "Checkout" (CH...) and is connected to it. */
+async function atWork(t: TestContext, era?: Era) {
+  const world = await setup(t);
+  const ada = await world.person("Ada Lovelace");
+  const workspaceId = await world.workspaceOf(ada);
+  const key = await world.keyFor(ada, workspaceId);
+  const connection = await world.connect(key, era);
+  const made = await connection.call("create_project", { name: "Checkout" });
+  const project = /Created project (\w+):/.exec(made.text)![1]!;
+  return { ...world, ...connection, ada, workspaceId, key, project };
+}
+
+for (const era of ["auto", "legacy"] as const) {
+  test(`an assistant fills a project and reads where it stands (${era} protocol)`, async (t) => {
+    const { client, call, project } = await atWork(t, era);
+
+    assert.match(client.getInstructions() ?? "", /get_project_status/);
+    const { tools } = await client.listTools();
+    assert.deepEqual(
+      tools.map(({ name }) => name).sort(),
+      [
+        "add_comment",
+        "create_items",
+        "create_project",
+        "find_items",
+        "get_item",
+        "get_project_status",
+        "get_workspace",
+        "move_item",
+        "propose_decision",
+        "update_item",
+      ],
+    );
+
+    const created = await call("create_items", {
+      project,
+      items: [
+        { ref: "pay", type: "EPIC", title: "Payments", priority: "HIGH" },
+        { ref: "retry", type: "FEATURE", title: "Retry failed payments", parent: "pay" },
+        { type: "TASK", title: "Store the attempt", parent: "retry", story_points: 3, assignee: "me" },
+        { type: "BUG", title: "Coupon applied twice", priority: "URGENT", assignee: "ada" },
+      ],
+    });
+    assert.equal(created.isError, false, created.text);
+    assert.match(created.text, new RegExp(`${project}-3 TASK "Store the attempt" .* 3 points \\| Ada`));
+
+    assert.match((await call("move_item", { item: `${project}-3`, state: "in progress" })).text, /^Moved/);
+    await call("add_comment", { item: `${project}-3`, text: "Half done: the table exists, the retry does not." });
+    await call("propose_decision", {
+      title: "Keep attempts for 30 days",
+      context: "The table grows.",
+      decision: "Delete them after 30 days.",
+      consequences: "Older failures cannot be looked up.",
+      project,
+      items: [`${project}-2`],
+    });
+
+    const status = (await call("get_project_status", { project: "checkout" })).text;
+    assert.match(status, /0 of 4 items done, 1 in progress, 3 not started/);
+    assert.match(status, /Payments: 0 of 2 items below it done/);
+    assert.match(status, /Keep attempts for 30 days \(PROPOSED\)/);
+    // Most urgent first.
+    assert.ok(status.indexOf("Coupon applied twice") < status.indexOf('EPIC "Payments"'));
+
+    const item = (await call("get_item", { item: `${project.toLowerCase()}-3` })).text;
+    assert.match(item, /Ada Lovelace, .*: Half done/);
+    assert.match(item, new RegExp(`Part of: ${project}-2`));
+  });
+}
+
+test("asking for the same items twice does not add them twice", async (t) => {
+  const { call, project } = await atWork(t);
+  const items = [
+    { ref: "e", type: "EPIC", title: "Payments" },
+    { type: "FEATURE", title: "Refunds", parent: "e" },
+  ];
+  await call("create_items", { project, items });
+
+  const again = await call("create_items", {
+    project,
+    items: [items[0], { type: "FEATURE", title: "Receipts", parent: "e" }, { ...items[1], title: " refunds " }],
+  });
+  assert.equal(again.isError, false);
+  assert.match(again.text, new RegExp(`Skipped "Payments": it is already here as ${project}-1`));
+  assert.match(again.text, /Skipped "refunds"/);
+  assert.match((await call("get_item", { item: `${project}-3` })).text, /Receipts[^]*Part of: \w+-1/);
+});
+
+test("a refusal says what to do instead, and nothing changes", async (t) => {
+  const { call, project, person, join, workspaceId } = await atWork(t);
+  for (const name of ["Sam Lee", "Sam Fox"]) {
+    await join(workspaceId, (await person(name)).id, "DEVELOPER");
+  }
+  await call("create_items", { project, items: [{ type: "TASK", title: "One" }] });
+
+  const refused = async (tool: string, input: object, expected: RegExp) => {
+    const { text, isError } = await call(tool, input);
+    assert.equal(isError, true, text);
+    assert.match(text, expected);
+  };
+  const item = `${project}-1`;
+  const add = (fields: object) => ({ project, items: [{ type: "TASK", title: "Two", ...fields }] });
+
+  await refused("create_items", add({ type: "FEATURE" }), /EPIC parent/);
+  await refused("create_items", add({ parent: item }), /TASK parent must be/);
+  await refused("create_items", add({ assignee: "Zoe" }), /Nobody here is called "Zoe"/);
+  await refused("create_items", add({ assignee: "sam" }), /Several people match.*Sam Lee <.*Sam Fox </);
+  await refused("create_items", add({ title: "   " }), /./);
+  await refused("create_items", add({ assignes: "me" }), /assignes/);
+  await refused("move_item", { item, state: "Doing" }, /The states are .*In Progress/);
+  await refused("move_item", { item: `${project}-99`, state: "Done" }, /no item/);
+  await refused("update_item", { item }, /Say what to change/);
+  await refused("get_item", { item: "the coupon bug" }, /item key such as CR-42/);
+  await refused("get_project_status", { project: "Nope" }, new RegExp(`There are ${project}`));
+  await refused("create_project", { name: "checkout" }, /already a project/);
+
+  assert.match((await call("find_items", {})).text, /^- [^\n]*"One"[^\n]*$/);
+});
+
+test("only the given fields change, and null clears one", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [{ type: "TASK", title: "One", description: "Keep me", story_points: 5, assignee: "me" }],
+  });
+  const item = `${project}-1`;
+
+  const changed = await call("update_item", { item, priority: "HIGH", assignee: null });
+  assert.match(changed.text, /HIGH \| 5 points \| unassigned/);
+  assert.match((await call("get_item", { item })).text, /Keep me/);
+  assert.match((await call("find_items", { priority: "HIGH", text: "keep" })).text, /"One"/);
+  assert.match((await call("find_items", { assignee: "me" })).text, /No item matches/);
+});
+
+test("a key reaches its own workspace and nothing else", async (t) => {
+  const { call, project, person, workspaceOf, keyFor, connect, ada } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Secret plan" }] });
+
+  const mallory = await person("Mallory");
+  const theirs = await connect(await keyFor(mallory, await workspaceOf(mallory)));
+  assert.match((await theirs.call("get_item", { item: `${project}-1` })).text, /no item/);
+  assert.match((await theirs.call("get_project_status", { project })).text, /no project/);
+  assert.match((await theirs.call("find_items", { text: "secret" })).text, /No item matches/);
+  assert.doesNotMatch((await theirs.call("get_workspace")).text, /Ada/);
+
+  // Not even another workspace of the same person.
+  const other = await connect(await keyFor(ada, await workspaceOf(ada)));
+  assert.match((await other.call("get_item", { item: `${project}-1` })).text, /no item/);
+});
+
+test("an assistant can do no more than the person: a viewer only reads", async (t) => {
+  const { call, project, person, join, workspaceId, keyFor, connect } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "One" }] });
+  const viewer = await person("Vera");
+  await join(workspaceId, viewer.id, "VIEWER");
+  const reading = await connect(await keyFor(viewer, workspaceId));
+
+  assert.match((await reading.call("get_project_status", { project })).text, /"One"/);
+  const item = `${project}-1`;
+  const attempts: [string, object][] = [
+    ["create_project", { name: "Mine" }],
+    ["create_items", { project, items: [{ type: "TASK", title: "Two" }] }],
+    ["update_item", { item, title: "Changed" }],
+    ["move_item", { item, state: "In Progress" }],
+    ["add_comment", { item, text: "Hello" }],
+    ["propose_decision", { title: "a", context: "b", decision: "c", consequences: "d" }],
+  ];
+  for (const [tool, input] of attempts) {
+    const { text, isError } = await reading.call(tool, input);
+    assert.equal(isError, true, tool);
+    assert.match(text, /can only look/, tool);
+  }
+  assert.match((await call("find_items", {})).text, /^- [^\n]*"One" \| Backlog[^\n]*$/);
+});
+
+test("nobody can hold a connection open to wait for changes", async (t) => {
+  const { address, key } = await atWork(t);
+  const method = "subscriptions/listen";
+  const response = await fetch(`${address}/mcp`, {
+    method: "POST",
+    signal: AbortSignal.timeout(5_000),
+    headers: {
+      authorization: `Bearer ${key}`,
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2026-07-28",
+      "mcp-method": method,
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method,
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    }),
+  });
+  // Reading to the end would time out if the connection stayed open.
+  assert.match(await response.text(), /"error"/);
+});
+
+test("without a working key there is nothing here, and a deleted key stops at once", async (t) => {
+  const { app, ada, key, call } = await atWork(t);
+  const ask = (headers: Record<string, string>, method: "GET" | "POST" | "DELETE" = "POST") =>
+    app.inject({
+      method,
+      url: "/mcp",
+      headers: { accept: "application/json, text/event-stream", ...headers },
+      ...(method === "POST" && { payload: { jsonrpc: "2.0", id: 1, method: "tools/list" } }),
+    });
+  const withKey = { authorization: `Bearer ${key}` };
+
+  for (const authorization of ["", "Bearer", "Bearer nonsense", `Bearer ${ada.accessToken}`, `Basic ${key}`]) {
+    const refused = await ask({ authorization });
+    assert.equal(refused.statusCode, 401, authorization.slice(0, 12));
+    assert.equal(refused.headers["www-authenticate"], "Bearer");
+  }
+  assert.equal((await ask({ ...withKey, origin: "https://evil.example" })).statusCode, 403);
+  assert.equal((await ask(withKey, "GET")).statusCode, 405);
+  assert.equal((await ask(withKey, "DELETE")).statusCode, 405);
+  assert.equal((await ask(withKey)).statusCode, 200);
+
+  await prisma.accessKey.deleteMany({ where: { userId: ada.id } });
+  assert.equal((await ask(withKey)).statusCode, 401);
+  await assert.rejects(call("get_workspace"));
+});

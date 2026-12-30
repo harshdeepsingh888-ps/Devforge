@@ -1,0 +1,557 @@
+import type { ArchitectureService } from "../architecture/services/architecture.service.js";
+import type { ProjectRepository } from "../projects/project.repository.js";
+import type { Project } from "../projects/project.types.js";
+import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
+import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
+import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
+import type { WorkItemService } from "../work-management/services/work-item.service.js";
+import type {
+  WorkflowState,
+  WorkItem,
+  WorkItemPriority,
+  WorkItemType,
+} from "../work-management/work-management.types.js";
+import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
+import {
+  hasMinimumRole,
+  type WorkspaceMemberWithUser,
+  type WorkspaceRole,
+} from "../workspaces/workspace.types.js";
+import { Refusal, refusalText } from "./refusal.js";
+
+export interface AssistantDependencies {
+  workspaceService: WorkspaceService;
+  workItemService: WorkItemService;
+  architectureService: ArchitectureService;
+  projects: ProjectRepository;
+  workItems: WorkItemRepository;
+  workflows: WorkflowRepository;
+  comments: CommentRepository;
+}
+
+export interface NewItem {
+  /** A name for this item, so later ones in the same call can sit under it. */
+  ref?: string | undefined;
+  type: WorkItemType;
+  title: string;
+  description?: string | undefined;
+  priority?: WorkItemPriority | undefined;
+  story_points?: number | undefined;
+  assignee?: string | undefined;
+  /** An item key, or the `ref` of an earlier item. */
+  parent?: string | undefined;
+}
+
+export interface ItemFilter {
+  project?: string | undefined;
+  text?: string | undefined;
+  type?: WorkItemType | undefined;
+  state?: string | undefined;
+  priority?: WorkItemPriority | undefined;
+  assignee?: string | undefined;
+  limit: number;
+}
+
+export interface ItemChanges {
+  title?: string | undefined;
+  description?: string | null | undefined;
+  priority?: WorkItemPriority | undefined;
+  story_points?: number | null | undefined;
+  assignee?: string | null | undefined;
+  parent?: string | null | undefined;
+}
+
+export interface NewDecision {
+  title: string;
+  context: string;
+  decision: string;
+  consequences: string;
+  project?: string | undefined;
+  items?: string[] | undefined;
+}
+
+const MOST_URGENT_FIRST: Record<WorkItemPriority, number> = {
+  URGENT: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
+
+const same = (one: string, other: string): boolean =>
+  one.trim().toLowerCase() === other.trim().toLowerCase();
+const day = (timestamp: string): string => timestamp.slice(0, 10);
+const list = (lines: string[], whenEmpty: string): string =>
+  lines.length === 0 ? whenEmpty : lines.map((line) => `- ${line}`).join("\n");
+
+/**
+ * What an assistant such as Claude can do for one person in one workspace. It
+ * speaks in the names people use (CR-42, "In Progress", "Priya") and answers in
+ * text. Everything goes through the same services as the web app, as that person,
+ * so it can never do more than they can. Made anew for each request.
+ */
+export class WorkspaceAssistant {
+  private members: Promise<WorkspaceMemberWithUser[]> | undefined;
+  private readonly states = new Map<string, Promise<WorkflowState[]>>();
+
+  private constructor(
+    private readonly deps: AssistantDependencies,
+    private readonly workspaceId: string,
+    private readonly workspaceName: string,
+    private readonly userId: string,
+    private readonly role: WorkspaceRole,
+  ) {}
+
+  /** Throws when the person is not a member. */
+  static async open(
+    deps: AssistantDependencies,
+    holder: { workspaceId: string; userId: string },
+  ): Promise<WorkspaceAssistant> {
+    const { name, membership } = await deps.workspaceService.getWorkspaceForUser(
+      holder.workspaceId,
+      holder.userId,
+    );
+    return new WorkspaceAssistant(
+      deps,
+      holder.workspaceId,
+      name,
+      holder.userId,
+      membership.role,
+    );
+  }
+
+  /** The services check roles too, but not all of them do so for every change. */
+  requireEditor(): void {
+    if (!hasMinimumRole(this.role, "DEVELOPER")) {
+      throw new Refusal(
+        "The person you act for can only look at this workspace. An owner or admin can change their role.",
+      );
+    }
+  }
+
+  // ---------------------------------------------------------------- reading
+
+  async describeWorkspace(): Promise<string> {
+    const [projects, members, workflow] = await Promise.all([
+      this.deps.projects.findAllByWorkspaceId(this.workspaceId),
+      this.listMembers(),
+      this.deps.workflows.findDefaultWorkflow(this.workspaceId),
+    ]);
+    const states = workflow ? await this.statesOf(workflow.id) : [];
+
+    return [
+      `Workspace: ${this.workspaceName}`,
+      `You act for ${await this.nameOf(this.userId)}, who is ${this.role} here.`,
+      "",
+      "Projects:",
+      list(
+        projects.map(
+          ({ key, name, status, description }) =>
+            `${key}: ${name} (${status})${description ? ` - ${description}` : ""}`,
+        ),
+        "None yet. create_project makes one.",
+      ),
+      "",
+      "People:",
+      list(members.map(({ user, role }) => `${user.displayName} (${role})`), "Nobody."),
+      "",
+      `States of work: ${states.map(({ name }) => name).join(", ") || "set up with the first item"}`,
+    ].join("\n");
+  }
+
+  async describeProject(projectName: string): Promise<string> {
+    const project = await this.findProject(projectName);
+    const [items, decisions] = await Promise.all([
+      this.deps.workItems.findByWorkspace(this.workspaceId, project.id),
+      this.deps.architectureService.listAdrs(this.workspaceId),
+    ]);
+
+    const placed = await Promise.all(
+      items.map(async (item) => ({ item, category: (await this.stateOf(item)).category })),
+    );
+    const inCategory = (...categories: WorkflowState["category"][]) =>
+      placed.filter(({ category }) => categories.includes(category)).map(({ item }) => item);
+
+    const done = inCategory("COMPLETED").sort((a, b) =>
+      (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt),
+    );
+    const doing = inCategory("STARTED");
+    const waiting = inCategory("BACKLOG", "UNSTARTED").sort(
+      (a, b) =>
+        MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
+    );
+    const total = done.length + doing.length + waiting.length;
+    const last = items.reduce((latest, { updatedAt }) => (updatedAt > latest ? updatedAt : latest), "");
+
+    const isDone = new Set(done.map(({ id }) => id));
+    const counted = new Set([...done, ...doing, ...waiting].map(({ id }) => id));
+    const epics = items
+      .filter((item) => item.type === "EPIC" && counted.has(item.id))
+      .map((epic) => {
+        const inside = this.itemsUnder(epic.id, items).filter(({ id }) => counted.has(id));
+        const finished = inside.filter(({ id }) => isDone.has(id)).length;
+        return `${epic.key} ${epic.title}: ${isDone.has(epic.id) ? "done, " : ""}${finished} of ${inside.length} items below it done`;
+      });
+    const ours = decisions.filter(
+      ({ projectId, status }) =>
+        (projectId === null || projectId === project.id) &&
+        (status === "ACCEPTED" || status === "PROPOSED"),
+    );
+
+    const show = async (some: WorkItem[], limit: number, whenEmpty: string) =>
+      list(await Promise.all(some.slice(0, limit).map((item) => this.line(item))), whenEmpty) +
+      (some.length > limit
+        ? `\n(${some.length - limit} more; find_items lists them)`
+        : "");
+
+    return [
+      `${project.key}: ${project.name} (${project.status})`,
+      ...(project.description ? [project.description] : []),
+      total === 0
+        ? "No work is recorded yet."
+        : `${done.length} of ${total} items done, ${doing.length} in progress, ${waiting.length} not started. Last change ${day(last)}.`,
+      "",
+      "In progress:",
+      await show(doing, 25, "Nothing."),
+      "",
+      "Not started, most urgent first:",
+      await show(waiting, 25, "Nothing."),
+      "",
+      "Finished, newest first:",
+      await show(done, 25, "Nothing."),
+      "",
+      "Epics:",
+      list(epics, "None."),
+      "",
+      "Decisions:",
+      list(
+        ours.slice(0, 20).map(({ title, status, decision }) => `${title} (${status}): ${decision}`),
+        "None.",
+      ),
+    ].join("\n");
+  }
+
+  async findItems(filter: ItemFilter): Promise<string> {
+    const project = filter.project ? await this.findProject(filter.project) : undefined;
+    const assignee = filter.assignee ? await this.findPerson(filter.assignee) : undefined;
+    const text = filter.text?.trim().toLowerCase();
+
+    const items = await this.deps.workItems.findByWorkspace(this.workspaceId, project?.id);
+    const found: WorkItem[] = [];
+    for (const item of items) {
+      if (filter.type && item.type !== filter.type) continue;
+      if (filter.priority && item.priority !== filter.priority) continue;
+      if (assignee && item.assigneeUserId !== assignee) continue;
+      if (text && !`${item.key} ${item.title} ${item.description ?? ""}`.toLowerCase().includes(text)) continue;
+      if (filter.state && !same((await this.stateOf(item)).name, filter.state)) continue;
+      found.push(item);
+    }
+
+    const shown = found.slice(0, filter.limit);
+    const lines = await Promise.all(shown.map((item) => this.line(item)));
+    return (
+      list(lines, "No item matches.") +
+      (found.length > shown.length
+        ? `\n(${found.length - shown.length} more match; narrow the search)`
+        : "")
+    );
+  }
+
+  async describeItem(key: string): Promise<string> {
+    const item = await this.findItem(key);
+    const [parent, children, comments, next] = await Promise.all([
+      item.parentId ? this.deps.workItems.findById(this.workspaceId, item.parentId) : null,
+      this.deps.workItems.findChildren(this.workspaceId, item.id),
+      this.deps.comments.findByWorkItem(this.workspaceId, item.id),
+      this.reachableStates(item),
+    ]);
+
+    return [
+      await this.line(item),
+      `Reported by ${await this.nameOf(item.reporterUserId)} on ${day(item.createdAt)}, last changed ${day(item.updatedAt)}.`,
+      `Can move to: ${next.join(", ") || "nothing"}`,
+      ...(parent ? [`Part of: ${parent.key} ${parent.title}`] : []),
+      "",
+      "Description:",
+      item.description?.trim() || "None.",
+      "",
+      "Items below it:",
+      list(await Promise.all(children.map((child) => this.line(child))), "None."),
+      "",
+      "Comments:",
+      list(
+        await Promise.all(
+          comments.map(
+            async ({ authorUserId, createdAt, content }) =>
+              `${await this.nameOf(authorUserId)}, ${day(createdAt)}: ${content}`,
+          ),
+        ),
+        "None.",
+      ),
+    ].join("\n");
+  }
+
+  // --------------------------------------------------------------- changing
+
+  async createProject(name: string, description?: string): Promise<string> {
+    const existing = await this.deps.projects.findAllByWorkspaceId(this.workspaceId);
+    const twin = existing.find((project) => same(project.name, name));
+    if (twin) throw new Refusal(`There is already a project with this name: ${twin.key}.`);
+
+    const project = await this.deps.projects.create({
+      workspaceId: this.workspaceId,
+      name: name.trim(),
+      ...(description?.trim() && { description: description.trim() }),
+    });
+    return `Created project ${project.key}: ${project.name}. Its items will be called ${project.key}-1, ${project.key}-2 and so on.`;
+  }
+
+  /** Adds what it can and says what happened to each one. */
+  async createItems(
+    projectName: string,
+    items: NewItem[],
+  ): Promise<{ text: string; isError: boolean }> {
+    const project = await this.findProject(projectName);
+    const known = new Map(
+      (await this.deps.workItems.findByWorkspace(this.workspaceId, project.id)).map(
+        (item) => [item.title.trim().toLowerCase(), item],
+      ),
+    );
+    const byRef = new Map<string, WorkItem>();
+    const lines: string[] = [];
+    let refused = 0;
+
+    for (const wanted of items) {
+      const title = wanted.title.trim();
+      const twin = known.get(title.toLowerCase());
+      if (twin) {
+        // Asking twice must not fill the board twice.
+        if (wanted.ref) byRef.set(wanted.ref, twin);
+        lines.push(`Skipped "${title}": it is already here as ${twin.key}.`);
+        continue;
+      }
+
+      try {
+        const parent = wanted.parent
+          ? (byRef.get(wanted.parent) ?? (await this.findItem(wanted.parent)))
+          : undefined;
+        const item = await this.deps.workItemService.createWorkItem({
+          workspaceId: this.workspaceId,
+          projectId: project.id,
+          actorUserId: this.userId,
+          type: wanted.type,
+          title,
+          description: wanted.description,
+          priority: wanted.priority,
+          storyPoints: wanted.story_points,
+          parentId: parent?.id,
+          assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
+        });
+        known.set(title.toLowerCase(), item);
+        if (wanted.ref) byRef.set(wanted.ref, item);
+        lines.push(`Created ${await this.line(item)}`);
+      } catch (error) {
+        const reason = refusalText(error);
+        if (reason === null) throw error;
+        refused += 1;
+        lines.push(`Not created "${title}": ${reason}`);
+      }
+    }
+    return { text: list(lines, "Nothing to do."), isError: refused === items.length };
+  }
+
+  async updateItem(key: string, changes: ItemChanges): Promise<string> {
+    if (Object.values(changes).every((value) => value === undefined)) {
+      throw new Refusal("Say what to change. To change the state, use move_item.");
+    }
+    const item = await this.findItem(key);
+    const { assignee, parent } = changes;
+
+    const updated = await this.deps.workItemService.updateWorkItem({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      actorUserId: this.userId,
+      title: changes.title,
+      description: changes.description,
+      priority: changes.priority,
+      storyPoints: changes.story_points,
+      assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
+      parentId: parent ? (await this.findItem(parent)).id : parent,
+    });
+    return `Changed ${await this.line(updated)}`;
+  }
+
+  async moveItem(key: string, stateName: string): Promise<string> {
+    const item = await this.findItem(key);
+    const states = await this.statesOf(item.workflowId);
+    const target = states.find(({ name }) => same(name, stateName));
+    if (!target) {
+      throw new Refusal(
+        `There is no state "${stateName}". The states are ${states.map(({ name }) => name).join(", ")}.`,
+      );
+    }
+    if (target.id === item.workflowStateId) return `Already there: ${await this.line(item)}`;
+
+    const next = await this.reachableStates(item);
+    if (!next.includes(target.name)) {
+      const { name } = await this.stateOf(item);
+      throw new Refusal(
+        `${item.key} cannot go from ${name} to ${target.name} directly. From ${name} it can go to ${next.join(", ") || "nothing"}.`,
+      );
+    }
+    const moved = await this.deps.workItemService.transitionState({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      actorUserId: this.userId,
+      targetStateId: target.id,
+    });
+    return `Moved ${await this.line(moved)}`;
+  }
+
+  async addComment(key: string, content: string): Promise<string> {
+    const item = await this.findItem(key);
+    await this.deps.workItemService.addComment({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      actorUserId: this.userId,
+      content: content.trim(),
+    });
+    return `Added the comment to ${item.key}.`;
+  }
+
+  async proposeDecision({ items = [], project, ...text }: NewDecision): Promise<string> {
+    // Everything is looked up first, so that a wrong key does not leave half behind.
+    const projectId = project ? (await this.findProject(project)).id : null;
+    const explained = await Promise.all(items.map((key) => this.findItem(key)));
+    const elsewhere = explained.find((item) => projectId && item.projectId !== projectId);
+    if (elsewhere) {
+      throw new Refusal(
+        `${elsewhere.key} is in another project. Leave the project out for a decision about several.`,
+      );
+    }
+
+    const { architectureService } = this.deps;
+    const decision = await architectureService.createAdr({
+      workspaceId: this.workspaceId,
+      actorUserId: this.userId,
+      projectId,
+      ...text,
+    });
+    for (const { id } of new Map(explained.map((item) => [item.id, item])).values()) {
+      await architectureService.linkAdrToWorkItem(this.workspaceId, decision.id, id, this.userId);
+    }
+    return `Proposed "${decision.title}". An owner or admin accepts or rejects it in DevForge, on the Decisions screen.`;
+  }
+
+  // ----------------------------------------------------------- finding by name
+
+  private async findProject(name: string): Promise<Project> {
+    const projects = await this.deps.projects.findAllByWorkspaceId(this.workspaceId);
+    const byKey = projects.find(({ key }) => same(key, name));
+    if (byKey) return byKey;
+
+    const named = projects.filter((project) => same(project.name, name));
+    if (named.length === 1) return named[0]!;
+    const all = projects.map((project) => `${project.key} (${project.name})`).join(", ");
+    throw new Refusal(
+      named.length > 1
+        ? `Several projects are called "${name}". Use the key: ${named.map(({ key }) => key).join(", ")}.`
+        : `There is no project "${name}". ${all ? `There are ${all}.` : "create_project makes one."}`,
+    );
+  }
+
+  private async findItem(key: string): Promise<WorkItem> {
+    const wanted = key.trim().toUpperCase();
+    const [item] = await this.deps.workItems.findByKeys(this.workspaceId, [wanted]);
+    if (!item) {
+      throw new Refusal(`There is no item ${wanted}. find_items searches by words.`);
+    }
+    return item;
+  }
+
+  /** "me", an email address, a full name, or part of a name only one person has. */
+  private async findPerson(name: string): Promise<string> {
+    if (same(name, "me")) return this.userId;
+
+    const members = await this.listMembers();
+    const exact = members.filter(
+      ({ user }) => same(user.displayName, name) || same(user.email, name),
+    );
+    const found =
+      exact.length > 0
+        ? exact
+        : members.filter(({ user }) =>
+            user.displayName.toLowerCase().includes(name.trim().toLowerCase()),
+          );
+    if (found.length === 1) return found[0]!.userId;
+
+    throw new Refusal(
+      found.length > 1
+        ? `Several people match "${name}". Use the email address: ${found.map(({ user }) => `${user.displayName} <${user.email}>`).join(", ")}.`
+        : `Nobody here is called "${name}". The members are ${members.map(({ user }) => user.displayName).join(", ")}. New people need an invitation, in DevForge.`,
+    );
+  }
+
+  private listMembers(): Promise<WorkspaceMemberWithUser[]> {
+    this.members ??= this.deps.workspaceService.listWorkspaceMembers(
+      this.workspaceId,
+      this.userId,
+    );
+    return this.members;
+  }
+
+  private async nameOf(userId: string): Promise<string> {
+    const member = (await this.listMembers()).find((one) => one.userId === userId);
+    return member?.user.displayName ?? "someone who left";
+  }
+
+  private statesOf(workflowId: string): Promise<WorkflowState[]> {
+    let states = this.states.get(workflowId);
+    if (!states) {
+      states = this.deps.workflows.findStatesByWorkflow(workflowId);
+      this.states.set(workflowId, states);
+    }
+    return states;
+  }
+
+  private async stateOf(item: WorkItem): Promise<WorkflowState> {
+    const states = await this.statesOf(item.workflowId);
+    const state = states.find(({ id }) => id === item.workflowStateId);
+    if (!state) throw new Error(`Item ${item.id} is in a state its workflow does not have.`);
+    return state;
+  }
+
+  private async reachableStates(item: WorkItem): Promise<string[]> {
+    const [states, transitions] = await Promise.all([
+      this.statesOf(item.workflowId),
+      this.deps.workflows.findTransitionsByWorkflow(item.workflowId),
+    ]);
+    const next = new Set(
+      transitions
+        .filter(
+          ({ fromStateId, requiredRole }) =>
+            fromStateId === item.workflowStateId &&
+            (!requiredRole || hasMinimumRole(this.role, requiredRole)),
+        )
+        .map(({ toStateId }) => toStateId),
+    );
+    return states.filter(({ id }) => next.has(id)).map(({ name }) => name);
+  }
+
+  private itemsUnder(parentId: string, items: WorkItem[]): WorkItem[] {
+    return items
+      .filter((item) => item.parentId === parentId)
+      .flatMap((item) => [item, ...this.itemsUnder(item.id, items)]);
+  }
+
+  /** CR-42 BUG "Fix the coupon" | In Progress | HIGH | 3 points | Priya */
+  private async line(item: WorkItem): Promise<string> {
+    const { name } = await this.stateOf(item);
+    return [
+      `${item.key} ${item.type} "${item.title}"`,
+      name,
+      item.priority,
+      ...(item.storyPoints === null ? [] : [`${item.storyPoints} points`]),
+      item.assigneeUserId ? await this.nameOf(item.assigneeUserId) : "unassigned",
+    ].join(" | ");
+  }
+}

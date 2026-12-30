@@ -57,6 +57,18 @@ Everything in this list is in the web app and covered by tests.
   <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
+## Let Claude keep it up to date
+
+Create a key under **Account settings → Connect Claude** and run the command it shows. Then
+ask Claude Code, in plain words:
+
+- "We need a live leaderboard, high priority, for Priya. The timer bug is urgent and mine."
+- "Look at this repository and add what is built and what is left."
+- "Where did I leave the checkout project?"
+
+It uses your own Claude plan. It can do what you can do in that workspace, but it cannot
+delete anything or invite people. It works with Claude Code; other apps are not tested.
+
 ## Commits from GitHub
 
 Connect a repository on the GitHub screen, and add the webhook it describes to the

@@ -9,6 +9,9 @@ date. Smaller changes are in the
 
 ### Changed
 
+- "Done" counts tasks, bugs and features. An item that only groups others is no longer
+  counted as work of its own.
+  ([#86](https://github.com/harshdeepsingh888-ps/Devforge/pull/86))
 - **An item's history says what changed**, such as "changed the priority from Medium to
   Urgent" instead of "updated the details". A replaced description can be read again. What
   was done through Claude is marked. Changes made before today keep their short line.
@@ -28,6 +31,11 @@ date. Smaller changes are in the
 
 ### Added
 
+- **See where a project stopped.** Each project has a **Status** page: the item worked on
+  last with its last note and commit, what comes next, what happened last, and the
+  decisions. Work in progress that nobody left a note or commit on is listed apart. Claude
+  gives the same answer.
+  ([#86](https://github.com/harshdeepsingh888-ps/Devforge/pull/86))
 - **Missed commits come back.** GitHub does not send a push again when the free server was
   asleep. DevForge now asks GitHub for them whenever it starts, and the GitHub screen has a
   **Get missed commits** button. For public repositories.

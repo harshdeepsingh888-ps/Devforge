@@ -93,6 +93,10 @@ import { InMemoryReleasedCommitRepository } from "./modules/traceability/in-memo
 import type { ItemThreadRepository } from "./modules/traceability/item-thread.js";
 import type { ReleasedCommitRepository } from "./modules/traceability/release.js";
 import { traceabilityRoutes } from "./modules/traceability/traceability.routes.js";
+import { InMemoryProjectActivityRepository } from "./modules/project-standing/in-memory-project-activity.repository.js";
+import type { ProjectActivityRepository } from "./modules/project-standing/project-activity.js";
+import { projectStandingRoutes } from "./modules/project-standing/project-standing.routes.js";
+import { ProjectStandingService } from "./modules/project-standing/project-standing.service.js";
 
 export const API_BODY_LIMIT_BYTES = 16 * 1024;
 
@@ -199,6 +203,7 @@ export interface BuildAppOptions {
   pipelineRunRepository?: PipelineRunRepository;
   buildLogRepository?: BuildLogRepository;
   itemThreadRepository?: ItemThreadRepository;
+  projectActivityRepository?: ProjectActivityRepository;
   releasedCommitRepository?: ReleasedCommitRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
@@ -376,6 +381,23 @@ export function buildApp(
       runs: pipelineRunRepository,
       deployments: deploymentRepository,
     });
+
+  const projectStandingService = new ProjectStandingService({
+    projects: projectRepository,
+    workItems: workItemRepository,
+    workflows: workflowRepository,
+    adrs: adrRepository,
+    users: userRepository,
+    activity:
+      options.projectActivityRepository ??
+      new InMemoryProjectActivityRepository({
+        workItems: workItemRepository,
+        comments: commentRepository,
+        history: workItemHistoryRepository,
+        commits: commitRepository,
+        gitLinks: gitLinkRepository,
+      }),
+  });
 
   const releasedCommitRepository =
     options.releasedCommitRepository ??
@@ -651,6 +673,7 @@ export function buildApp(
           workspaceService,
           workItemService,
           architectureService,
+          projectStandingService,
           projects: projectRepository,
           workItems: workItemRepository,
           workflows: workflowRepository,
@@ -769,6 +792,15 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           cicdService,
+        },
+      );
+
+      await application.register(
+        projectStandingRoutes,
+        {
+          prefix: "/api/workspaces/:workspaceId",
+          workspaceService,
+          projectStandingService,
         },
       );
 

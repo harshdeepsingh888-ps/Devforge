@@ -127,6 +127,17 @@ If that text changed since, the API answers `409` with the item as it is now and
 nothing. The check is part of the database update itself, so of two saves at the same
 moment exactly one goes through. The web app then keeps both texts on screen and asks.
 
+## Where a project stands
+
+One service, `modules/project-standing`, answers "where did the work stop?" for the
+project's Status page and for Claude, so the two cannot disagree. It stores nothing: the
+answer comes from comments, linked commits, item history and decisions each time.
+
+- An item with others below it only groups them and is not counted as work.
+- An item in progress with no comment, no commit, and no edit since it was last moved is
+  marked as such and never shown as the place where the work stopped.
+- Only commits that name an item are known. Work pushed without a key does not show up.
+
 ## The history of an item
 
 Each change adds one entry that names the fields that changed, with the old and the new

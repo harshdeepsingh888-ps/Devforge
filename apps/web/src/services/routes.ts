@@ -12,6 +12,7 @@
  *   /w/<workspaceId>/decisions/<decisionId>   one decision
  *   /w/<workspaceId>/github                the repositories it hears from
  *   /w/<workspaceId>/p/<projectId>         a project
+ *   /w/<workspaceId>/p/<projectId>/standing   where that project stands
  *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
  *
  * An address is only a hint about what the user wants to see. Whether they
@@ -29,6 +30,7 @@ export type AppRoute =
   | { kind: "new-decision"; workspaceId: string }
   | { kind: "decision"; workspaceId: string; decisionId: string }
   | { kind: "project"; workspaceId: string; projectId: string }
+  | { kind: "project-standing"; workspaceId: string; projectId: string }
   | {
       kind: "work-item";
       workspaceId: string;
@@ -125,6 +127,16 @@ export function parseRoute(pathname: string): AppRoute {
   }
 
   if (
+    segments.length === 5 &&
+    section === "p" &&
+    itemsLiteral === "standing" &&
+    isRouteId(workspaceId) &&
+    isRouteId(projectId)
+  ) {
+    return { kind: "project-standing", workspaceId, projectId };
+  }
+
+  if (
     segments.length === 6 &&
     section === "p" &&
     itemsLiteral === "items" &&
@@ -164,6 +176,8 @@ export function buildPath(route: AppRoute): string {
       return `/w/${requireId(route.workspaceId)}/decisions/${requireId(route.decisionId)}`;
     case "project":
       return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}`;
+    case "project-standing":
+      return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}/standing`;
     case "work-item":
       return `/w/${requireId(route.workspaceId)}/p/${requireId(route.projectId)}/items/${requireId(route.itemId)}`;
   }

@@ -144,7 +144,11 @@ export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
   );
 }
 
-/** How many items are finished. Canceled ones count on neither side. */
+/**
+ * How many items are finished. Canceled ones count on neither side. An item with
+ * others below it only groups them, so it is not counted itself; the server's
+ * answer about where a project stands counts the same way.
+ */
 export function progressOf(
   items: readonly WorkItem[],
   states: readonly WorkflowState[],
@@ -152,7 +156,10 @@ export function progressOf(
   const heats = new Map(states.map((state) => [state.id, heatOf(state)]));
   const counts = { cold: 0, hot: 0, cool: 0, dropped: 0 };
 
+  const groups = new Set(items.map(({ parentId }) => parentId));
+
   for (const item of items) {
+    if (groups.has(item.id)) continue;
     counts[heats.get(item.workflowStateId ?? "") ?? "cold"] += 1;
   }
 

@@ -30,6 +30,8 @@ test("@devforge/web: Routes — each address shape parses to its route", () => {
     workspaceId: "ws1",
     projectId: "pr2",
   });
+  assert.deepEqual(parseRoute("/w/ws1/p/pr2/standing/x"), NOT_FOUND);
+  assert.deepEqual(parseRoute("/w/ws1/p/pr2/items"), NOT_FOUND);
   assert.deepEqual(parseRoute("/w/ws1/p/pr2/items/it3"), {
     kind: "work-item",
     workspaceId: "ws1",
@@ -75,6 +77,7 @@ test("@devforge/web: Routes — build and parse round-trip", () => {
     { kind: "new-decision", workspaceId: "ws_1" },
     { kind: "decision", workspaceId: "ws_1", decisionId: "d-4" },
     { kind: "project", workspaceId: "ws_1", projectId: "pr-2" },
+    { kind: "project-standing", workspaceId: "ws_1", projectId: "pr-2" },
     { kind: "work-item", workspaceId: "ws_1", projectId: "pr-2", itemId: "IT3" },
   ];
 

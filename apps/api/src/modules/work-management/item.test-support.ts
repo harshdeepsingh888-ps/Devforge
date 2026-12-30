@@ -5,8 +5,11 @@ import type { TestContext } from "node:test";
 import { buildApp } from "../../app.js";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
+import { PrismaArchitectureDecisionRepository } from "../architecture/repositories/prisma/prisma-architecture.repository.js";
+import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
+import { PrismaCommentRepository } from "./repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "./repositories/prisma/prisma-work-item-history.repository.js";
 import { PrismaWorkItemRepository } from "./repositories/prisma/prisma-work-item.repository.js";
 import { PrismaWorkflowRepository } from "./repositories/prisma/prisma-workflow.repository.js";
@@ -34,6 +37,9 @@ export async function setupItem(t: TestContext) {
     workItemRepository: new PrismaWorkItemRepository(),
     workflowRepository: new PrismaWorkflowRepository(),
     workItemHistoryRepository: new PrismaWorkItemHistoryRepository(),
+    commentRepository: new PrismaCommentRepository(),
+    adrRepository: new PrismaArchitectureDecisionRepository(prisma),
+    projectActivityRepository: new PrismaProjectActivityRepository(prisma),
   });
 
   const { user, accessToken } = (

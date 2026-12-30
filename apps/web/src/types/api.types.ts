@@ -154,6 +154,60 @@ export interface WorkItemHistory {
   createdAt: string;
 }
 
+export interface StandingItem {
+  id: string;
+  key: string;
+  type: WorkItemType;
+  title: string;
+  priority: WorkItemPriority;
+  state: string;
+  assignee: string | null;
+  /** Such as "CR-1 Payments". */
+  partOf: string | null;
+}
+
+export interface StandingNote {
+  text: string;
+  by: string | null;
+  at: string;
+}
+
+export interface StandingCommit {
+  sha: string;
+  message: string;
+  by: string;
+  at: string;
+  url: string;
+}
+
+export interface OpenWork extends StandingItem {
+  since: string | null;
+  lastNote: StandingNote | null;
+  lastCommit: StandingCommit | null;
+  editedAt: string | null;
+  hasNoTrace: boolean;
+}
+
+export type RecentEntry = {
+  at: string;
+  items: { id: string; key: string; title: string }[];
+} & (
+  | { kind: "note"; note: StandingNote }
+  | { kind: "commit"; commit: StandingCommit }
+  | { kind: "finished" }
+);
+
+/** Where a project was left. The assistant reads the same answer. */
+export interface ProjectStanding {
+  counts: { done: number; doing: number; waiting: number; total: number };
+  lastActivityAt: string | null;
+  /** The one worked on last first; those without a trace at the end. */
+  doing: OpenWork[];
+  next: StandingItem[];
+  recent: RecentEntry[];
+  decisions: { id: string; title: string; status: DecisionStatus; decision: string }[];
+}
+
 /** What is behind a work item: the decisions, the code, and where it runs. */
 export interface ItemThread {
   decisions: {

@@ -56,7 +56,7 @@ const deploymentRepository = new PrismaDeploymentRepository(prisma);
 
 // "Try the demo". Built only when DEMO_ENABLED=true, so it can be switched off
 // without a deploy of new code.
-const demoService = env.demoEnabled
+const demoService = env.demo.enabled
   ? new DemoService({
       users: authenticationModule.userRepository,
       passwords: new Argon2PasswordService(),
@@ -133,6 +133,7 @@ async function startServer(): Promise<void> {
       port: env.port,
       host: env.host,
     });
+    app.log.info(env.demo.message);
   } catch (error) {
     app.log.error(error);
     process.exit(1);

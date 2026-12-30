@@ -1,4 +1,5 @@
 import type { AuthModuleConfiguration } from "../modules/auth/auth.module.js";
+import { readDemoSwitch } from "./demo-switch.js";
 import { parseTrustProxy } from "./trust-proxy.js";
 
 const DEFAULT_PORT = 5000;
@@ -80,9 +81,9 @@ export const env = {
   // serves both the API and the app; unset in development.
   webDistDir: process.env.WEB_DIST_DIR?.trim() || undefined,
 
-  // Kill switch for "Try the demo" (POST /api/demo/sessions). Off unless the
-  // value is exactly "true"; with it off the route does not exist.
-  demoEnabled: process.env.DEMO_ENABLED === "true",
+  // Kill switch for "Try the demo" (POST /api/demo/sessions). Off unless
+  // DEMO_ENABLED is true; with it off the route does not exist.
+  demo: readDemoSwitch(process.env),
 
   // Temporary: logs the client address so TRUST_PROXY can be calibrated.
   logClientAddress: process.env.LOG_CLIENT_ADDRESS === "true",

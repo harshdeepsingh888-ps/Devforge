@@ -4,8 +4,8 @@
 
 A developer workspace for keeping a project's work, decisions and delivery
 history in one place. You plan work on a board, see who did what and when, and
-write down the decisions behind it. Commits, builds and deployments can be tied to
-that work too, through the API so far.
+write down the decisions behind it. Commits pushed to GitHub show up on the work they
+name. Builds and deployments can be tied to it too, through the API so far.
 
 **Live demo:** <https://devforge-u4t8.onrender.com>. See [the demo's limits](#the-live-demo)
 before you put anything in it.

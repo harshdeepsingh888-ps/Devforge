@@ -14,7 +14,7 @@ date. Smaller changes are in the
 - A GitHub screen, where an admin or owner connects a repository. Pushed commits are
   linked to the items their messages name.
   ([#52](https://github.com/harshdeepsingh888-ps/Devforge/pull/52),
-  [#77](https://github.com/harshdeepsingh888-ps/Devforge/pull/77))
+  [#78](https://github.com/harshdeepsingh888-ps/Devforge/pull/78))
 
 ## 27 December 2026
 

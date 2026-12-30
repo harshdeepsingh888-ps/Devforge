@@ -344,6 +344,9 @@ service, **Environment**, add `DEMO_ENABLED` with the value `true` and save
 the dashboard's alone: remove the variable and redeploy to turn the demo off
 again. While it is off the buttons show "The demo is switched off right now".
 
+Each start writes one line to the service's **Logs**: "The demo is on.", or that it is
+off and why. If there is no new line after you saved, the service was not redeployed.
+
 Because anyone can call it, it is bounded in four ways:
 
 - **Per address:** 5 demos an hour from one address. This counter lives in memory

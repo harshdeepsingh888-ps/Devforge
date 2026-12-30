@@ -293,15 +293,16 @@ const RepositoryRow: React.FC<{
           <span>
             Commits move their items
             <span id={`moves-${repository.id}`} className="block max-w-[60ch] text-[13px] text-ink-muted">
-              The first commit that names an item starts it. “closes CR-42” on the main branch
-              finishes it. Items move in the name of whoever ticks this.
+              The first commit that names an item starts it. “closes CR-42” on the default
+              branch finishes it. Everyone who can push there can then move items this way, in
+              the name of whoever ticks this.
             </span>
           </span>
         </label>
       ) : (
         repository.movesItems && (
           <p className="basis-full text-[13px] text-ink-muted">
-            Commits move their items: the first one starts an item, “closes CR-42” on the main
+            Commits move their items: the first one starts an item, “closes CR-42” on the default
             branch finishes it.
           </p>
         )

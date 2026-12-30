@@ -6,6 +6,14 @@ import { prisma } from "../../infrastructure/database/prisma.js";
 import { setupItem } from "../work-management/item.test-support.js";
 import type { CommitSource } from "./github/commit-source.js";
 import type { PushedCommit } from "./git.types.js";
+import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
+import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
+import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
+import { PrismaWorkflowRepository } from "../work-management/repositories/prisma/prisma-workflow.repository.js";
+import { WorkItemService } from "../work-management/services/work-item.service.js";
+import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
+import { PrismaGitLinkRepository } from "./repositories/prisma/prisma-git-link.repository.js";
+import { CommitItemMover } from "./services/commit-item-mover.js";
 import { deriveWebhookSecret } from "./webhooks/github-signature.js";
 
 const SECRET = "a-webhook-secret-only-used-by-this-test-file";
@@ -171,6 +179,72 @@ test("the same push twice at one moment moves an item once", async (t) => {
   await Promise.all([push([closing]), push([closing]), push([closing])]);
   assert.equal(await stateOf(), "Done");
   assert.equal(await moves(), 2);
+});
+
+test("when something else moves the item first, it plans again from there", async (t) => {
+  for (const [first, commitSays, end, steps] of [
+    ["In Progress", "closes", "Done", 2],
+    ["Done", "more on", "Done", 2],
+  ] as const) {
+    const world = await setup(t);
+    const { app, item, push, commit, stateOf, moveByHand, moves, repositoryId, setMoves } = world;
+    const items = new PrismaWorkItemRepository();
+    const workItems = new WorkItemService(
+      items,
+      new PrismaWorkflowRepository(),
+      new PrismaWorkspaceRepository(),
+      new PrismaProjectRepository(),
+      undefined,
+      undefined,
+      new PrismaWorkItemHistoryRepository(),
+    );
+    const errors: unknown[] = [];
+    let isFirstLook = true;
+    const mover = new CommitItemMover({
+      items: {
+        // Right after it looks, someone else moves the item on.
+        findById: async (workspaceId, id) => {
+          const seen = await items.findById(workspaceId, id);
+          if (isFirstLook) {
+            isFirstLook = false;
+            await moveByHand("In Progress");
+            if (first === "Done") await moveByHand("Done");
+          }
+          return seen;
+        },
+      },
+      workItems,
+      workflows: new PrismaWorkflowRepository(),
+      history: new PrismaWorkItemHistoryRepository(),
+      workspaces: new PrismaWorkspaceRepository(),
+      links: new PrismaGitLinkRepository(prisma),
+      onError: (error) => errors.push(error),
+    });
+
+    // Stored and linked while it is off, so that nothing has moved yet.
+    await setMoves(false);
+    const made = commit(`${commitSays} ${item.key}`, minutes(5));
+    await push([made]);
+    await setMoves(true);
+    assert.equal(await stateOf(), "Backlog");
+
+    const repository = (await app.gitService.findRepositoryForWebhook(repositoryId))!;
+    const stored = await prisma.commit.findFirstOrThrow({ where: { externalId: made.id } });
+    await mover.apply(
+      repository,
+      [
+        {
+          commit: { ...stored, committedAt: made.timestamp, createdAt: "", updatedAt: "" },
+          item,
+          closes: commitSays === "closes",
+        },
+      ],
+      { newCommitIds: new Set([stored.id]), isDefaultBranch: true, isCatchUp: false },
+    );
+    assert.equal(await stateOf(), end);
+    assert.equal(await moves(), steps);
+    assert.deepEqual(errors, []);
+  }
 });
 
 test("nothing moves unless an admin switched it on, and only while they are one", async (t) => {

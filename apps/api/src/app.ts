@@ -366,6 +366,7 @@ export function buildApp(
     adrRepository,
     options.commitSource,
     new CommitItemMover({
+      items: workItemRepository,
       workItems: workItemService,
       workflows: workflowRepository,
       history: workItemHistoryRepository,

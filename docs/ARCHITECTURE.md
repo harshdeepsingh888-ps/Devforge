@@ -149,6 +149,8 @@ names an item starts it, and "closes CR-42" on the default branch finishes it.
 - **Items move in the name of whoever switched it on**, never of the commit's author, whose
   address anyone can make up. The history names the commit. When that person is no longer an
   admin, it stops.
+- So **everyone who can push to the repository can move items of the workspace** with that
+  admin's rights, also through steps a workflow keeps for admins.
 - An item takes the steps its workflow allows, one after the other. Without a way there it
   stays.
 - **A person's decision wins.** Each commit closes an item once, however often GitHub sends

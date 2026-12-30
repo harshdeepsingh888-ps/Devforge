@@ -32,7 +32,7 @@ date. Smaller changes are in the
 ### Added
 
 - **Commits move their items.** On the GitHub screen an admin can switch it on per
-  repository: the first commit that names an item starts it, and "closes CR-42" on the main
+  repository: the first commit that names an item starts it, and "closes CR-42" on the default
   branch finishes it. The history names the commit. Off until you switch it on.
   ([#88](https://github.com/harshdeepsingh888-ps/Devforge/pull/88))
 - **See where a project stopped.** Each project has a **Status** page: the item worked on

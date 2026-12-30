@@ -123,14 +123,16 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
-    onlyIf: Partial<Pick<WorkItem, "title" | "description">> = {},
+    onlyIf: Partial<Pick<WorkItem, "title" | "description" | "workflowStateId">> = {},
   ): Promise<WorkItem | null> {
     const existing = await this.findById(workspaceId, workItemId);
     if (
       !existing ||
       (onlyIf.title !== undefined && onlyIf.title !== existing.title) ||
       (onlyIf.description !== undefined &&
-        onlyIf.description !== existing.description)
+        onlyIf.description !== existing.description) ||
+      (onlyIf.workflowStateId !== undefined &&
+        onlyIf.workflowStateId !== existing.workflowStateId)
     ) {
       return null;
     }

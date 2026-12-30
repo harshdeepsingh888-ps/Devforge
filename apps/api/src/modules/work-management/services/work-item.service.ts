@@ -58,6 +58,8 @@ export interface TransitionStateParams {
   workItemId: string;
   actorUserId: string;
   targetStateId: string;
+  /** Refuses when the item is in another state by then. */
+  fromStateId?: string;
   via?: ChangedVia | undefined;
 }
 
@@ -333,6 +335,10 @@ export class WorkItemService {
     }
 
     const currentStateId = workItem.workflowStateId;
+    const { fromStateId } = params;
+    if (fromStateId !== undefined && currentStateId !== fromStateId) {
+      throw new InvalidStateTransitionError(currentStateId, params.targetStateId);
+    }
     if (currentStateId === params.targetStateId) {
       return workItem; // Already in target state
     }
@@ -381,8 +387,12 @@ export class WorkItemService {
         workflowStateId: params.targetStateId,
         completedAt,
       },
+      fromStateId === undefined ? {} : { workflowStateId: fromStateId },
     );
 
+    if (!updated && fromStateId !== undefined) {
+      throw new InvalidStateTransitionError(fromStateId, params.targetStateId);
+    }
     if (!updated) {
       throw new WorkItemNotFoundError();
     }

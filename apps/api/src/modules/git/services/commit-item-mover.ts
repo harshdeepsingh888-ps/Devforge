@@ -1,3 +1,5 @@
+import { InvalidStateTransitionError } from "../../work-management/work-management.errors.js";
+import type { WorkItemRepository } from "../../work-management/repositories/work-item.repository.js";
 import type { WorkItemHistoryRepository } from "../../work-management/repositories/work-item-history.repository.js";
 import type { WorkflowRepository } from "../../work-management/repositories/workflow.repository.js";
 import type { WorkItemService } from "../../work-management/services/work-item.service.js";
@@ -29,6 +31,8 @@ export interface MoveContext {
 
 /** Items one push can move. More than that is an import, not work on them. */
 const MAX_ITEMS = 25;
+/** How often it plans again when something else moved the item meanwhile. */
+const MAX_TRIES = 4;
 
 const RANK: Record<StateCategory, number> = {
   BACKLOG: 0,
@@ -49,6 +53,7 @@ type Target = "STARTED" | "COMPLETED";
 export class CommitItemMover {
   constructor(
     private readonly deps: {
+      items: Pick<WorkItemRepository, "findById">;
       workItems: Pick<WorkItemService, "transitionState">;
       workflows: WorkflowRepository;
       history: WorkItemHistoryRepository;
@@ -133,26 +138,46 @@ export class CommitItemMover {
     );
     const { item, commit } = newestFirst[0]!;
 
-    try {
-      const [states, transitions] = await Promise.all([
-        this.deps.workflows.findStatesByWorkflow(item.workflowId),
-        this.deps.workflows.findTransitionsByWorkflow(item.workflowId),
-      ]);
-      const now = states.find(({ id }) => id === item.workflowStateId);
-      if (!now || RANK[now.category] >= RANK[target]) return;
-      if (await this.wasTakenBack(item, states, target, commit.committedAt)) return;
-
-      for (const state of findPath(now, target, states, transitions)) {
-        await this.deps.workItems.transitionState({
-          workspaceId: item.workspaceId,
-          workItemId: item.id,
-          actorUserId,
-          targetStateId: state.id,
-          via: { commit: { sha: commit.externalId, by: commit.authorName.slice(0, 100) } },
-        });
+    for (let tries = 1; ; tries += 1) {
+      try {
+        return await this.move(item, commit, target, actorUserId);
+      } catch (error) {
+        // A second push or a person was faster. Look again, and plan from there.
+        if (error instanceof InvalidStateTransitionError && tries < MAX_TRIES) continue;
+        this.deps.onError(error, item.key);
+        return;
       }
-    } catch (error) {
-      this.deps.onError(error, item.key);
+    }
+  }
+
+  private async move(
+    { workspaceId, id, workflowId }: WorkItem,
+    commit: Commit,
+    target: Target,
+    actorUserId: string,
+  ): Promise<void> {
+    const [item, states, transitions] = await Promise.all([
+      this.deps.items.findById(workspaceId, id),
+      this.deps.workflows.findStatesByWorkflow(workflowId),
+      this.deps.workflows.findTransitionsByWorkflow(workflowId),
+    ]);
+    const now = states.find((state) => state.id === item?.workflowStateId);
+    if (!item || !now || RANK[now.category] >= RANK[target]) return;
+    if (await this.wasTakenBack(item, states, target, commit.committedAt)) return;
+
+    // Each step says where it starts from, so that it never pulls back an item that
+    // was moved on in the meantime.
+    let fromStateId = now.id;
+    for (const state of findPath(now, target, states, transitions)) {
+      await this.deps.workItems.transitionState({
+        workspaceId,
+        workItemId: id,
+        actorUserId,
+        fromStateId,
+        targetStateId: state.id,
+        via: { commit: { sha: commit.externalId, by: commit.authorName.slice(0, 100) } },
+      });
+      fromStateId = state.id;
     }
   }
 

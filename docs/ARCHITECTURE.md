@@ -140,6 +140,11 @@ about the project as a whole.
 - An item in progress with no comment, no commit, and no edit since it was last moved is
   marked as such and never shown as the place where the work stopped.
 - Only commits that name an item are known. Work pushed without a key does not show up.
+- What happened is one list of all of these. What one person does in a row is told as one
+  thing: thirty items written down, one item moved over two states, four fields filled in.
+  Otherwise a single plan would push everything else out.
+- When somebody was last here is kept in their browser and not on the server: nobody else
+  can see who looks at what, and another device starts afresh.
 
 ## Ideas
 

@@ -42,6 +42,9 @@ export interface HistoryEntryLike {
   actorUserId: string;
   fromStateId?: string | null;
   toStateId?: string | null;
+  /** The names of the states, where the server sent them. */
+  fromState?: string | null;
+  toState?: string | null;
   fromAssigneeUserId?: string | null;
   toAssigneeUserId?: string | null;
   fromAssignee?: PersonRef | null;
@@ -212,8 +215,8 @@ export function describeHistoryAction(
         : "created this item";
 
     case "TRANSITIONED": {
-      const from = stateName(entry.fromStateId, context.states);
-      const to = stateName(entry.toStateId, context.states);
+      const from = entry.fromState ?? stateName(entry.fromStateId, context.states);
+      const to = entry.toState ?? stateName(entry.toStateId, context.states);
 
       if (from && to) {
         return `moved it from ${from} to ${to}`;
@@ -258,6 +261,23 @@ export function describeHistoryAction(
       // rather than printing the server's raw value.
       return "made a change";
   }
+}
+
+/** A whole sentence for a list about many items: "Ada moved it from Backlog to Done". */
+export function describeChangeOf(
+  entry: HistoryEntryLike & { actor?: PersonRef | null },
+  itemCount = 1,
+): string {
+  const who =
+    commitLabel(entry) ??
+    personLabel({ person: entry.actor, userId: entry.actorUserId, currentUserId: null });
+  const what =
+    itemCount > 1
+      ? readDetails(entry).changes.some(({ field }) => field === "idea")
+        ? `wrote down ${itemCount} ideas`
+        : `created ${itemCount} items`
+      : describeHistoryAction(entry, { currentUserId: null, states: [], members: [] });
+  return `${who} ${what}${readDetails(entry).isByAssistant ? " through an assistant" : ""}`;
 }
 
 /** A short local date and time, or "" when the timestamp is not a date. */

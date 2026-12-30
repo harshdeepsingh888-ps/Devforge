@@ -48,6 +48,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **What changed since you were here.** The Status page lists moves, edits, new items,
+  comments, commits and decisions, with a line where you were last time. Claude can ask
+  for everything since a day.
+  ([#97](https://github.com/harshdeepsingh888-ps/Devforge/pull/97))
 - A comment that Claude wrote for you says so, on the item, on Status and in the search.
   Comments from before today cannot be told apart.
   ([#96](https://github.com/harshdeepsingh888-ps/Devforge/pull/96))

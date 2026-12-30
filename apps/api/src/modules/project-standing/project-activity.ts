@@ -22,10 +22,21 @@ export interface ActivityCommit {
 
 export type ActivityChange = Pick<WorkItemHistory, "workItemId" | "action" | "createdAt">;
 
+/** What happened, newest first, up to the limit of each kind. */
+export interface ProjectTimeline {
+  notes: ActivityNote[];
+  commits: ActivityCommit[];
+  /** Without the entries that only say that somebody commented. */
+  changes: WorkItemHistory[];
+}
+
+export interface TimelineWindow {
+  limit: number;
+  /** Nothing from before it. */
+  since?: Date;
+}
+
 export interface ProjectActivity {
-  /** Newest first, at most RECENT_LIMIT of each. */
-  recentNotes: ActivityNote[];
-  recentCommits: ActivityCommit[];
   /** The newest of each, for every item asked about that has one. */
   lastNotes: ActivityNote[];
   lastCommits: { workItemId: string; commit: ActivityCommit }[];
@@ -33,9 +44,8 @@ export interface ProjectActivity {
   lastChanges: ActivityChange[];
   /** When anything was last done to any of the project's items. */
   lastChangeAt: string | null;
+  lastCommitAt: string | null;
 }
-
-export const RECENT_LIMIT = 10;
 
 /**
  * What people and commits left behind in a project. Reads the whole project at
@@ -48,4 +58,10 @@ export interface ProjectActivityRepository {
     /** The items to know the latest of, usually those in progress. */
     itemIds: readonly string[],
   ): Promise<ProjectActivity>;
+
+  readTimeline(
+    workspaceId: string,
+    projectId: string,
+    window: TimelineWindow,
+  ): Promise<ProjectTimeline>;
 }

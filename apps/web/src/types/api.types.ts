@@ -201,7 +201,22 @@ export type RecentEntry = {
   | { kind: "note"; note: StandingNote }
   | { kind: "project-note"; note: StandingNote }
   | { kind: "commit"; commit: StandingCommit }
-  | { kind: "finished" }
+  /** About several items only when somebody created them in one go. */
+  | {
+      kind: "change";
+      change: Pick<
+        WorkItemHistory,
+        | "action"
+        | "actorUserId"
+        | "actor"
+        | "fromAssigneeUserId"
+        | "fromAssignee"
+        | "toAssigneeUserId"
+        | "toAssignee"
+        | "metadataJson"
+      > & { fromState: string | null; toState: string | null };
+    }
+  | { kind: "decision"; decision: { id: string; title: string; status: DecisionStatus } }
 );
 
 /** Where a project was left. The assistant reads the same answer. */
@@ -216,7 +231,9 @@ export interface ProjectStanding {
   /** Newest first; `ideaCount` also counts those left out. */
   ideas: (StandingItem & { description: string | null; since: string })[];
   ideaCount: number;
+  /** Newest first, without the note above. */
   recent: RecentEntry[];
+  hasMoreRecent?: boolean;
   decisions: { id: string; title: string; status: DecisionStatus; decision: string }[];
 }
 

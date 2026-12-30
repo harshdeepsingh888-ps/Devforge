@@ -7,9 +7,10 @@ import { ListSection } from "../components/ui/ListSection";
 import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
-import { formatWhen } from "../services/activity-labels";
-import { daysAgo, signature, splitByTrace } from "../services/standing";
+import { describeChangeOf, formatWhen } from "../services/activity-labels";
+import { countNew, daysAgo, signature, splitByTrace } from "../services/standing";
 import { commitHref, commitTitle, decisionLabel } from "../services/thread-labels";
+import { recordVisit } from "../services/visits";
 import type {
   OpenWork,
   Project,
@@ -30,20 +31,28 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
   const [standing, setStanding] = useState<Standing | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  /** When this person was here before, or null when this is the first time. */
+  const [lastVisit, setLastVisit] = useState<string | null>(null);
+  const userId = workspace.membership?.userId;
 
   useEffect(() => {
     let isCurrent = true;
     setFailed(false);
 
     api.getProjectStanding(workspace.id, project.id).then(
-      (loaded) => isCurrent && setStanding(loaded),
+      (loaded) => {
+        if (!isCurrent) return;
+        // Only now: a page that did not load was not seen.
+        setLastVisit(recordVisit(`devforge_status_visit_${userId}_${project.id}`));
+        setStanding(loaded);
+      },
       () => isCurrent && setFailed(true),
     );
 
     return () => {
       isCurrent = false;
     };
-  }, [workspace.id, project.id, attempt]);
+  }, [workspace.id, project.id, userId, attempt]);
 
   const noteForm = workspace.membership?.role !== "VIEWER" && (
     <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />
@@ -83,7 +92,12 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
               <div className="mt-6">{noteForm}</div>
             </div>
           ) : (
-            <Answer standing={standing} workspaceId={workspace.id} projectId={project.id}>
+            <Answer
+              standing={standing}
+              lastVisit={lastVisit}
+              workspaceId={workspace.id}
+              projectId={project.id}
+            >
               {noteForm}
             </Answer>
           )}
@@ -99,10 +113,11 @@ interface Place {
 }
 
 const Answer: React.FC<
-  { standing: Standing; children: React.ReactNode } & Place
-> = ({ standing, children, ...place }) => {
+  { standing: Standing; lastVisit: string | null; children: React.ReactNode } & Place
+> = ({ standing, lastVisit, children, ...place }) => {
   const { note, counts, doing, next, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
+  const newCount = lastVisit ? countNew(recent, lastVisit) : 0;
   const [stopped, ...others] = traced;
 
   return (
@@ -113,6 +128,18 @@ const Answer: React.FC<
             ? "No items yet."
             : `${counts.done} of ${counts.total} done, ${counts.doing} in progress, ${counts.waiting} not started.`}{" "}
           Last activity {daysAgo(standing.lastActivityAt)}.
+          {newCount > 0 && (
+            <>
+              {" "}
+              <button
+                type="button"
+                onClick={() => document.getElementById(CHANGES_ID)?.scrollIntoView()}
+                className="rounded text-ink-secondary underline underline-offset-2 hover:text-ink"
+              >
+                See what is new since you were here
+              </button>
+            </>
+          )}
         </p>
         {note && (
           <div className="mt-4">
@@ -230,14 +257,12 @@ const Answer: React.FC<
       )}
 
       {recent.length > 0 && (
-        <ListSection
-          title="What happened last"
-          hint="Commits show up when their message names an item, such as “fix the coupon (CR-42)”."
-        >
-          {recent.map((entry, index) => (
-            <Recent key={`${entry.at} ${index}`} entry={entry} {...place} />
-          ))}
-        </ListSection>
+        <Changes
+          recent={recent}
+          hasMoreRecent={standing.hasMoreRecent ?? false}
+          lastVisit={lastVisit}
+          {...place}
+        />
       )}
 
       {decisions.length > 0 && (
@@ -339,6 +364,90 @@ const Commit: React.FC<{ commit: StandingCommit }> = ({ commit }) => {
   );
 };
 
+const CHANGES_ID = "what-happened";
+const LONGER_LIST = 200;
+
+/** Everything that happened, with a line where this person was here before. */
+const Changes: React.FC<
+  { recent: RecentEntry[]; hasMoreRecent: boolean; lastVisit: string | null } & Place
+> = ({ recent, hasMoreRecent, lastVisit, ...place }) => {
+  /** Asked for later. Forgotten when the page itself loads something newer. */
+  const [longer, setLonger] = useState<{
+    after: RecentEntry[];
+    entries: RecentEntry[];
+    hasMore: boolean;
+  } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const isLonger = longer?.after === recent;
+  const entries = isLonger ? longer.entries : recent;
+  const hasMore = isLonger ? longer.hasMore : hasMoreRecent;
+  const newCount = lastVisit ? countNew(entries, lastVisit) : 0;
+
+  const showMore = async (): Promise<void> => {
+    setIsLoading(true);
+    setFailed(false);
+    try {
+      const found = await api.getProjectChanges(place.workspaceId, place.projectId, LONGER_LIST);
+      setLonger({ after: recent, ...found });
+    } catch {
+      setFailed(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <div id={CHANGES_ID} className="scroll-mt-4">
+      <ListSection
+        title="What happened last"
+        hint={
+          lastVisit
+            ? newCount === 0
+              ? `Nothing new since you were here ${daysAgo(lastVisit)}.`
+              : `${newCount}${hasMore && newCount === entries.length ? " or more" : ""} new since you were here ${daysAgo(lastVisit)}.`
+            : "Commits show up when their message names an item, such as “fix the coupon (CR-42)”."
+        }
+      >
+        {entries.map((entry, index) => (
+          <React.Fragment key={`${entry.at} ${index}`}>
+            {lastVisit && newCount > 0 && index === newCount && (
+              <li className="py-2 text-[13px] text-accent">
+                You were here on {formatWhen(lastVisit)}. What follows is older.
+              </li>
+            )}
+            <Recent entry={entry} {...place} />
+          </React.Fragment>
+        ))}
+      </ListSection>
+      {hasMore && !isLonger && (
+        <button
+          type="button"
+          onClick={() => void showMore()}
+          disabled={isLoading}
+          className={`${BUTTON_SECONDARY} mt-4`}
+        >
+          {isLoading ? "Loading…" : "Show more"}
+        </button>
+      )}
+      {hasMore && isLonger && (
+        <p className="mt-3 text-[13px] text-ink-muted">
+          The newest {entries.length} are listed. Each item shows its whole history.
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="mt-3 text-[13px] text-ink-secondary">
+          The older ones could not be loaded. Try again.
+        </p>
+      )}
+    </div>
+  );
+};
+
+/** Of many items created in one go, the first few are named. */
+const NAMED_ITEMS = 5;
+
 const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) => (
   <li className="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[112px_minmax(0,1fr)]">
     <p className="text-[13px] text-ink-muted" title={formatWhen(entry.at)}>
@@ -353,9 +462,8 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
           <p className="mt-0.5 whitespace-pre-wrap [overflow-wrap:anywhere]">{entry.note.text}</p>
         </>
       )}
-      {entry.items.map((item) => (
+      {entry.items.slice(0, NAMED_ITEMS).map((item) => (
         <p key={item.id} className="text-[13px] text-ink-muted [overflow-wrap:anywhere]">
-          {entry.kind === "finished" && "Finished "}
           <RouteLink
             to={{ kind: "work-item", ...place, itemId: item.id }}
             className="text-ink-secondary hover:text-ink hover:underline"
@@ -369,7 +477,30 @@ const Recent: React.FC<{ entry: RecentEntry } & Place> = ({ entry, ...place }) =
           <span className="text-ink-muted">{signature(entry.note)}:</span> {entry.note.text}
         </p>
       )}
+      {entry.items.length > NAMED_ITEMS && (
+        <p className="text-[13px] text-ink-muted">and {entry.items.length - NAMED_ITEMS} more</p>
+      )}
       {entry.kind === "commit" && <Commit commit={entry.commit} />}
+      {entry.kind === "change" && (
+        <p className="mt-0.5 [overflow-wrap:anywhere]">
+          {describeChangeOf(entry.change, entry.items.length)}
+        </p>
+      )}
+      {entry.kind === "decision" && (
+        <>
+          <RouteLink
+            to={{
+              kind: "decision",
+              workspaceId: place.workspaceId,
+              decisionId: entry.decision.id,
+            }}
+            className="text-[13px] text-ink-secondary [overflow-wrap:anywhere] hover:text-ink hover:underline"
+          >
+            {entry.decision.title}
+          </RouteLink>
+          <p className="mt-0.5">Decision: {decisionLabel(entry.decision.status).text}</p>
+        </>
+      )}
     </div>
   </li>
 );

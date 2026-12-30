@@ -1,6 +1,7 @@
 import type { ArchitectureService } from "../architecture/services/architecture.service.js";
 import type {
   ProjectStandingService,
+  StandingChange,
   StandingCommit,
   StandingItem,
   StandingNote,
@@ -10,6 +11,10 @@ import type { Project } from "../projects/project.types.js";
 import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
+import {
+  readHistoryDetails,
+  type FieldChange,
+} from "../work-management/history-details.js";
 import type { WorkItemService } from "../work-management/services/work-item.service.js";
 import type {
   WorkflowState,
@@ -82,6 +87,9 @@ export interface NewDecision {
   items?: string[] | undefined;
 }
 
+/** Changes told at once when somebody asks since when. */
+const MAX_CHANGES = 100;
+
 /** Reads like a state, so an assistant needs no extra tool for ideas. */
 const IDEA = "Idea";
 
@@ -92,6 +100,40 @@ const signature = ({ by, byAssistant }: Pick<StandingNote, "by" | "byAssistant">
 const day = (timestamp: string): string => timestamp.slice(0, 10);
 const list = (lines: string[], whenEmpty: string): string =>
   lines.length === 0 ? whenEmpty : lines.map((line) => `- ${line}`).join("\n");
+
+const fromTo = (from: string | number | null, to: string | number | null): string =>
+  `from ${from ?? "nothing"} to ${to ?? "nothing"}`;
+
+function describeField(field: FieldChange, change: StandingChange): string {
+  switch (field.field) {
+    case "idea":
+      return field.to ? "put with the ideas" : "made real work";
+    case "description":
+      return field.isEmptyNow ? "description removed" : `description ${field.from ? "changed" : "written"}`;
+    case "assignee":
+      return `assignee ${fromTo(change.fromAssignee?.displayName ?? null, change.toAssignee?.displayName ?? null)}`;
+    case "title":
+      return `renamed from "${field.from}"`;
+    default:
+      return `${field.field === "storyPoints" ? "points" : field.field} ${fromTo(field.from, field.to)}`;
+  }
+}
+
+/** Such as "moved from Backlog to Done by Ada through an assistant". */
+function describeChange(change: StandingChange): string {
+  const { changes, isByAssistant, commit } = readHistoryDetails(change.metadataJson);
+  const by = commit
+    ? `commit ${commit.sha.slice(0, 7)} by ${commit.by}`
+    : signature({ by: change.actor?.displayName ?? null, byAssistant: isByAssistant });
+  switch (change.action) {
+    case "CREATED":
+      return `${changes.some(({ field }) => field === "idea") ? "written down as an idea" : "created"} by ${by}`;
+    case "TRANSITIONED":
+      return `moved ${fromTo(change.fromState, change.toState)} by ${by}`;
+    default:
+      return `${changes.map((field) => describeField(field, change)).join(", ") || "details changed"} by ${by}`;
+  }
+}
 
 /**
  * What an assistant such as Claude can do for one person in one workspace. It
@@ -168,11 +210,12 @@ export class WorkspaceAssistant {
     ].join("\n");
   }
 
-  async describeProject(projectName: string): Promise<string> {
+  async describeProject(projectName: string, changesSince?: string): Promise<string> {
     const project = await this.findProject(projectName);
     const standing = await this.deps.projectStandingService.describe(
       this.workspaceId,
       project.id,
+      changesSince ? { limit: MAX_CHANGES, since: new Date(changesSince) } : undefined,
     );
     if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
     const { counts, doing, next, ideas, ideaCount, recent, groups, decisions } = standing;
@@ -234,7 +277,7 @@ export class WorkspaceAssistant {
         "None.",
       ) + more(ideaCount, ideas),
       "",
-      "What happened last:",
+      changesSince ? `What happened since ${changesSince}, newest first:` : "What happened last:",
       list(
         recent.map((entry) => {
           const about = entry.items.map(({ key }) => key).join(", ");
@@ -245,12 +288,17 @@ export class WorkspaceAssistant {
               return `Earlier note on the project by ${signed(entry.note)}: ${entry.note.text}`;
             case "commit":
               return `${about}, commit ${commit(entry.commit)}`;
-            case "finished":
-              return `${about} "${entry.items[0]?.title}" finished on ${day(entry.at)}`;
+            case "change":
+              return `${entry.items.length === 1 ? `${about} "${entry.items[0]!.title}"` : about}, ${describeChange(entry.change)} on ${day(entry.at)}`;
+            case "decision":
+              return `Decision "${entry.decision.title}", ${entry.decision.status} on ${day(entry.at)}`;
           }
         }),
-        "Nothing is recorded.",
-      ),
+        changesSince ? "Nothing." : "Nothing is recorded.",
+      ) +
+        (standing.hasMoreRecent
+          ? `\n(More happened before that${changesSince ? "; the newest are listed" : "; give changes_since to see it"}.)`
+          : ""),
       "",
       "Epics:",
       list(

@@ -6,7 +6,8 @@ import {
 import type { ArchitectureDecisionRepository } from "../architecture/repositories/architecture.repository.js";
 import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
-import { resolvePeople } from "../work-management/work-management.people.js";
+import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
+import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
 import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
 import {
   WorkspaceNotFoundError,
@@ -17,6 +18,7 @@ import type { WorkflowRepository } from "../work-management/repositories/workflo
 import type {
   WorkflowState,
   WorkItem,
+  WorkItemHistory,
   WorkItemPriority,
   WorkItemType,
 } from "../work-management/work-management.types.js";
@@ -24,6 +26,7 @@ import type {
   ActivityCommit,
   ActivityNote,
   ProjectActivityRepository,
+  TimelineWindow,
 } from "./project-activity.js";
 import type { ProjectNote, ProjectNoteRepository } from "./project-note.repository.js";
 
@@ -79,11 +82,27 @@ export interface OpenWork extends StandingItem {
   hasNoTrace: boolean;
 }
 
+/** A change as history keeps it, with names for the ids. */
+export interface StandingChange
+  extends Pick<
+    WorkItemHistory,
+    "action" | "actorUserId" | "fromAssigneeUserId" | "toAssigneeUserId" | "metadataJson"
+  > {
+  actor: PersonSummary | null;
+  fromAssignee: PersonSummary | null;
+  toAssignee: PersonSummary | null;
+  fromState: string | null;
+  toState: string | null;
+}
+
 export type RecentEntry = { at: string; items: { id: string; key: string; title: string }[] } & (
   | { kind: "note"; note: StandingNote }
   | { kind: "project-note"; note: StandingNote }
   | { kind: "commit"; commit: StandingCommit }
-  | { kind: "finished" }
+  /** Changes made in one go are told as one; only created items can be several. */
+  | { kind: "change"; change: StandingChange }
+  /** Only its state of today: when it was proposed, or last changed after that. */
+  | { kind: "decision"; decision: StandingDecision }
 );
 
 export interface StandingDecision {
@@ -112,14 +131,20 @@ export interface ProjectStanding {
   /** Newest first. `ideaCount` also counts those left out. */
   ideas: StandingIdea[];
   ideaCount: number;
-  /** Newest first. */
+  /** Newest first, without the note above. */
   recent: RecentEntry[];
+  hasMoreRecent: boolean;
   groups: { key: string; title: string; done: number; total: number }[];
   /** Newest first. Rejected ones too, so that nobody proposes them again. */
   decisions: StandingDecision[];
 }
 
-export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 10, groups: 20, decisions: 20, projectNotes: 3 };
+export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 15, groups: 20, decisions: 20 };
+/** How far back somebody can look in one go. */
+export const CHANGES_LIMIT = 200;
+const MIN_READ = 100;
+/** Changes at most this long after each other were made in one go. */
+const ONE_GO_MS = 10 * 60 * 1000;
 const TEXT_LIMIT = 1_000;
 export const PROJECT_NOTE_LIMIT = 5_000;
 
@@ -177,7 +202,11 @@ export class ProjectStandingService {
   }
 
   /** Null when the workspace has no such project. */
-  async describe(workspaceId: string, projectId: string): Promise<ProjectStanding | null> {
+  async describe(
+    workspaceId: string,
+    projectId: string,
+    window: TimelineWindow = { limit: STANDING_LIMITS.recent },
+  ): Promise<ProjectStanding | null> {
     const { projects, workItems, adrs, activity } = this.deps;
     const project = await projects.findById(workspaceId, projectId);
     if (!project) return null;
@@ -185,7 +214,7 @@ export class ProjectStandingService {
     const [items, allDecisions, projectNotes] = await Promise.all([
       workItems.findByWorkspace(workspaceId, projectId),
       adrs.findByWorkspace(workspaceId, undefined, DECISION_LIST_LIMIT),
-      this.deps.notes.findRecent(workspaceId, projectId, STANDING_LIMITS.projectNotes),
+      this.deps.notes.findRecent(workspaceId, projectId, 1),
     ]);
     const decisions = allDecisions.filter(
       (decision) => decision.projectId === null || decision.projectId === projectId,
@@ -209,14 +238,16 @@ export class ProjectStandingService {
           MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
       );
 
-    const found = await activity.read(
-      workspaceId,
-      projectId,
-      doing.map(({ id }) => id),
-    );
+    const [found, timeline] = await Promise.all([
+      activity.read(
+        workspaceId,
+        projectId,
+        doing.map(({ id }) => id),
+      ),
+      this.timelineOf(workspaceId, projectId, { items, states, decisions }, window),
+    ]);
     const people = await resolvePeople(this.deps.users, [
       ...items.map(({ assigneeUserId }) => assigneeUserId).filter((id) => id !== null),
-      ...found.recentNotes.map(({ authorUserId }) => authorUserId),
       ...found.lastNotes.map(({ authorUserId }) => authorUserId),
       ...projectNotes.map(({ authorUserId }) => authorUserId),
     ]);
@@ -249,11 +280,6 @@ export class ProjectStandingService {
       byAssistant: note.byAssistant,
       at: note.createdAt,
     });
-    const refsTo = (ids: readonly string[]) =>
-      ids
-        .map((id) => byId.get(id))
-        .filter((item) => item !== undefined)
-        .map(({ id, key, title }) => ({ id, key, title }));
 
     const openWork = doing
       .map((item): OpenWork => {
@@ -287,35 +313,9 @@ export class ProjectStandingService {
           byNewest(a.lastActivityAt, b.lastActivityAt),
       );
 
-    const recent: RecentEntry[] = [
-      ...found.recentNotes.map((note) => ({
-        kind: "note" as const,
-        at: note.createdAt,
-        items: refsTo([note.workItemId]),
-        note: toNote(note),
-      })),
-      // The newest one is given on its own. Of the older ones only a few: each names a
-      // next step that has probably been taken.
-      ...projectNotes.slice(1).map((note) => ({
-        kind: "project-note" as const,
-        at: note.createdAt,
-        items: [],
-        note: { ...toProjectNote(note), text: shorten(note.content) },
-      })),
-      ...found.recentCommits.map((commit) => ({
-        kind: "commit" as const,
-        at: commit.committedAt,
-        items: refsTo(commit.workItemIds),
-        commit: toCommit(commit),
-      })),
-      ...items
-        .filter((item) => item.completedAt && categoryOf(item) === "COMPLETED")
-        .map((item) => ({ kind: "finished" as const, at: item.completedAt!, items: refsTo([item.id]) })),
-    ].sort((a, b) => byNewest(a.at, b.at));
-
     const lastWorkAt = newest([
       found.lastChangeAt,
-      found.recentCommits[0]?.committedAt,
+      found.lastCommitAt,
       ...items.map(({ updatedAt }) => updatedAt),
       ...decisions.filter(({ projectId: of }) => of).map(({ updatedAt }) => updatedAt),
     ]);
@@ -343,7 +343,8 @@ export class ProjectStandingService {
         since: item.ideaSince!,
       })),
       ideaCount: ideas.length,
-      recent: recent.slice(0, STANDING_LIMITS.recent),
+      recent: timeline.entries,
+      hasMoreRecent: timeline.hasMore,
       groups: items
         .filter(({ type, id }) => type === "EPIC" && groupIds.has(id))
         .slice(0, STANDING_LIMITS.groups)
@@ -366,6 +367,125 @@ export class ProjectStandingService {
     };
   }
 
+  /** What happened, further back than `describe` tells. Null when there is no such project. */
+  async listChanges(
+    workspaceId: string,
+    projectId: string,
+    window: TimelineWindow,
+  ): Promise<{ entries: RecentEntry[]; hasMore: boolean } | null> {
+    if (!(await this.deps.projects.findById(workspaceId, projectId))) return null;
+    const [items, decisions] = await Promise.all([
+      this.deps.workItems.findByWorkspace(workspaceId, projectId),
+      this.deps.adrs.findByWorkspace(workspaceId, undefined, DECISION_LIST_LIMIT),
+    ]);
+    const known = {
+      items,
+      states: await this.statesOf(items),
+      decisions: decisions.filter(({ projectId: of }) => of === null || of === projectId),
+    };
+    return this.timelineOf(workspaceId, projectId, known, window);
+  }
+
+  private async timelineOf(
+    workspaceId: string,
+    projectId: string,
+    known: {
+      items: readonly WorkItem[];
+      states: ReadonlyMap<string, WorkflowState>;
+      decisions: readonly ArchitectureDecision[];
+    },
+    { limit, since }: TimelineWindow,
+  ): Promise<{ entries: RecentEntry[]; hasMore: boolean }> {
+    // More than wanted, because changes made in one go become one entry. And one more
+    // of each kind, to know whether there are others.
+    const enough = Math.max(limit, MIN_READ);
+    const window = { limit: enough + 1, ...(since && { since }) };
+    const [{ notes, commits, changes }, projectNotes] = await Promise.all([
+      this.deps.activity.readTimeline(workspaceId, projectId, window),
+      this.deps.notes.findRecent(workspaceId, projectId, enough + 2),
+    ]);
+    const [people, named] = await Promise.all([
+      resolvePeople(
+        this.deps.users,
+        [...notes, ...projectNotes].map(({ authorUserId }) => authorUserId),
+      ),
+      withPeople(this.deps.users, changes),
+    ]);
+    const nameOf = (userId: string): string | null => people.get(userId)?.displayName ?? null;
+    const byId = new Map(known.items.map((item) => [item.id, item]));
+    const refsTo = (ids: readonly string[]): RecentEntry["items"] =>
+      ids
+        .map((id) => byId.get(id))
+        .filter((item) => item !== undefined)
+        .map(({ id, key, title }) => ({ id, key, title }));
+    const stateName = (id: string | null): string | null =>
+      (id && known.states.get(id)?.name) || null;
+    const toNote = ({
+      content,
+      authorUserId,
+      byAssistant,
+      createdAt,
+    }: Omit<ActivityNote, "workItemId">): StandingNote => ({
+      text: shorten(content),
+      by: nameOf(authorUserId),
+      byAssistant,
+      at: createdAt,
+    });
+
+    const all: RecentEntry[] = [
+      ...notes.map((note) => ({
+        kind: "note" as const,
+        at: note.createdAt,
+        items: refsTo([note.workItemId]),
+        note: toNote(note),
+      })),
+      // The newest one is given on its own.
+      ...projectNotes.slice(1).map((note) => ({
+        kind: "project-note" as const,
+        at: note.createdAt,
+        items: [],
+        note: toNote(note),
+      })),
+      ...commits.map((commit) => ({
+        kind: "commit" as const,
+        at: commit.committedAt,
+        items: refsTo(commit.workItemIds),
+        commit: toCommit(commit),
+      })),
+      ...named.map((change) => ({
+        kind: "change" as const,
+        at: change.createdAt,
+        items: refsTo([change.workItemId]),
+        change: {
+          action: change.action,
+          actorUserId: change.actorUserId,
+          actor: change.actor,
+          fromAssigneeUserId: change.fromAssigneeUserId,
+          fromAssignee: change.fromAssignee,
+          toAssigneeUserId: change.toAssigneeUserId,
+          toAssignee: change.toAssignee,
+          fromState: stateName(change.fromStateId),
+          toState: stateName(change.toStateId),
+          metadataJson: withoutOldTexts(change.metadataJson),
+        },
+      })),
+      ...known.decisions.map((decision) => ({
+        kind: "decision" as const,
+        at: decision.status === "PROPOSED" ? decision.createdAt : decision.updatedAt,
+        items: [],
+        decision: toDecision(decision),
+      })),
+    ]
+      .filter(({ at }) => !since || Date.parse(at) >= since.getTime())
+      .sort((a, b) => byNewest(a.at, b.at));
+
+    const entries = doneInOneGo(all.slice(0, enough));
+    return {
+      entries: entries.slice(0, limit),
+      hasMore: entries.length > limit || all.length > enough,
+    };
+  }
+
   private async statesOf(items: readonly WorkItem[]): Promise<Map<string, WorkflowState>> {
     const workflowIds = [...new Set(items.map(({ workflowId }) => workflowId))];
     const states = await Promise.all(
@@ -373,6 +493,86 @@ export class ProjectStandingService {
     );
     return new Map(states.flat().map((state) => [state.id, state]));
   }
+}
+
+/** The description somebody replaced can be long, and only the item's own history shows it. */
+function withoutOldTexts(metadataJson: string | null): string | null {
+  const { changes } = readHistoryDetails(metadataJson);
+  if (!metadataJson || !changes.some(({ field }) => field === "description")) return metadataJson;
+  return JSON.stringify({
+    ...(JSON.parse(metadataJson) as object),
+    changes: changes.map((change) =>
+      change.field === "description" ? { ...change, from: change.from && "…" } : change,
+    ),
+  });
+}
+
+type ChangeEntry = Extract<RecentEntry, { kind: "change" }>;
+
+/**
+ * Two changes, one right after the other, told as one. Null when they are two things.
+ * Twenty items written down in a row are one plan; an item that went from Backlog over In
+ * Progress to Done was finished; and four fields filled in one by one are one edit.
+ */
+function joinChanges(older: ChangeEntry, newer: ChangeEntry): ChangeEntry | null {
+  const [from, to] = [older.change, newer.change];
+  if (from.action !== to.action || from.actorUserId !== to.actorUserId) return null;
+
+  if (to.action === "CREATED") {
+    // Both through an assistant or both by hand, both ideas or both work.
+    if (from.metadataJson !== to.metadataJson) return null;
+    return { ...newer, items: [...older.items, ...newer.items] };
+  }
+  if (older.items[0]?.id !== newer.items[0]?.id) return null;
+
+  if (to.action === "TRANSITIONED") {
+    const isBack = from.fromState === to.toState;
+    if (isBack || from.metadataJson !== to.metadataJson) return null;
+    return { ...newer, change: { ...to, fromState: from.fromState } };
+  }
+
+  const [before, after] = [from, to].map(({ metadataJson }) => readHistoryDetails(metadataJson));
+  const fields = [...before!.changes, ...after!.changes].map(({ field }) => field);
+  if (
+    before!.isByAssistant !== after!.isByAssistant ||
+    before!.changes.length === 0 ||
+    after!.changes.length === 0 ||
+    new Set(fields).size !== fields.length
+  ) {
+    return null;
+  }
+  const assigned = before!.changes.some(({ field }) => field === "assignee") ? from : to;
+  return {
+    ...newer,
+    change: {
+      ...to,
+      fromAssigneeUserId: assigned.fromAssigneeUserId,
+      fromAssignee: assigned.fromAssignee,
+      toAssigneeUserId: assigned.toAssigneeUserId,
+      toAssignee: assigned.toAssignee,
+      metadataJson: historyDetails(after!.isByAssistant ? "assistant" : undefined, [
+        ...before!.changes,
+        ...after!.changes,
+      ]),
+    },
+  };
+}
+
+function doneInOneGo(entries: readonly RecentEntry[]): RecentEntry[] {
+  const joined: RecentEntry[] = [];
+  let oldest = 0;
+  for (const entry of entries) {
+    const at = Date.parse(entry.at);
+    const newer = joined.at(-1);
+    const both =
+      newer?.kind === "change" && entry.kind === "change" && oldest - at <= ONE_GO_MS
+        ? joinChanges(entry, newer)
+        : null;
+    if (both) joined[joined.length - 1] = both;
+    else joined.push(entry);
+    oldest = at;
+  }
+  return joined;
 }
 
 function toCommit(commit: ActivityCommit): StandingCommit {

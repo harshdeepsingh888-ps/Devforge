@@ -37,6 +37,12 @@ export function daysAgo(iso: string | null | undefined, now: Date = new Date()):
   return `${Math.floor(days / 365)} years ago`;
 }
 
+/** How much of a list, newest first, is from after somebody was last here. */
+export function countNew(entries: readonly { at: string }[], lastVisit: string): number {
+  const since = Date.parse(lastVisit);
+  return entries.filter(({ at }) => Date.parse(at) > since).length;
+}
+
 /** Splits open work into what has something behind it and what does not. */
 export function splitByTrace<T extends { hasNoTrace: boolean }>(
   doing: readonly T[],

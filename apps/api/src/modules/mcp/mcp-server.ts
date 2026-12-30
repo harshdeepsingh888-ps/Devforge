@@ -2,6 +2,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { PROJECT_NOTE_LIMIT } from "../project-standing/project-standing.service.js";
+import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "../search/search.repository.js";
 import { STORY_POINTS_MAX } from "../work-management/work-management.schemas.js";
 import {
   WORK_ITEM_PRIORITIES,
@@ -120,7 +121,8 @@ export function createMcpServer(
     "find_items",
     {
       title: "Find work items",
-      description: "Finds items by words, project, type, state, priority or person.",
+      description:
+        "Finds items by words in the key, title or description, by project, type, state, priority or person. To look through comments, notes, commits and decisions as well, use search.",
       inputSchema: z.strictObject({
         project: project.optional(),
         text: words(255).optional().describe("Words in the key, title or description"),
@@ -133,6 +135,18 @@ export function createMcpServer(
       annotations: READS,
     },
     (input) => answer(() => assistant.findItems(input)),
+  );
+
+  server.registerTool(
+    "search",
+    {
+      title: "Search everything that was written",
+      description:
+        "Finds words in items, comments, notes, commit messages and decisions of all projects. For when you do not know where something was written down. Every word must occur, so use few.",
+      inputSchema: z.strictObject({ text: words(SEARCH_TEXT_MAX).min(SEARCH_TEXT_MIN) }),
+      annotations: READS,
+    },
+    ({ text }) => answer(() => assistant.search(text)),
   );
 
   server.registerTool(

@@ -14,9 +14,11 @@ import {
   BUTTON_PRIMARY,
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
+import { useNavigate } from "../context/NavigateContext";
 import { NO_FILTERS, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
+import { SEARCH_TEXT_MIN } from "../services/search";
 import { resolveSelectedItem } from "../services/work-item-selection";
 import type {
   Project,
@@ -76,6 +78,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [moveError, setMoveError] = useState<string | null>(null);
   const [reloads, setReloads] = useState(0);
 
+  const navigate = useNavigate();
   const [look, setLook] = useState<ProjectLook>(() => readLook(window.location.search));
   const [lookIsOf, setLookIsOf] = useState(project.id);
   if (lookIsOf !== project.id) {
@@ -298,22 +301,38 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     if (shown.length === 0) {
       return (
         <Notice title="No item matches">
-          <button
-            type="button"
-            onClick={() => setFilters(NO_FILTERS)}
-            className={`${BUTTON_SECONDARY} mt-2`}
-          >
-            Clear search and filters
-          </button>
-          {elsewhere > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setView("IDEAS")}
-              className={`${BUTTON_SECONDARY} ml-2 mt-2`}
+              onClick={() => setFilters(NO_FILTERS)}
+              className={BUTTON_SECONDARY}
             >
-              {elsewhere === 1 ? "See the 1 idea that matches" : `See the ${elsewhere} ideas that match`}
+              Clear search and filters
             </button>
-          )}
+            {filters.text.trim().length >= SEARCH_TEXT_MIN && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    { kind: "search", workspaceId: workspace.id },
+                    { state: { text: filters.text.trim() } },
+                  )
+                }
+                className={BUTTON_SECONDARY}
+              >
+                Search comments and commits too
+              </button>
+            )}
+            {elsewhere > 0 && (
+              <button
+                type="button"
+                onClick={() => setView("IDEAS")}
+                className={BUTTON_SECONDARY}
+              >
+                {elsewhere === 1 ? "See the 1 idea that matches" : `See the ${elsewhere} ideas that match`}
+              </button>
+            )}
+          </div>
         </Notice>
       );
     }

@@ -14,6 +14,7 @@ import {
   PinOff,
   Plus,
   Rocket,
+  Search,
   Trash2,
   UserRound,
   Users,
@@ -42,13 +43,15 @@ import { useNavigate } from "../context/NavigateContext";
 import { usePeople } from "../context/PeopleContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleLabel } from "../services/labels";
+import { IS_MAC } from "../services/search";
 import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 /** The screens that belong to the workspace and not to one project. */
-export type WorkspaceSection = "my-work" | "delivery" | "decisions" | "github";
+export type WorkspaceSection = "search" | "my-work" | "delivery" | "decisions" | "github";
 
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
+  search: "Search",
   "my-work": "My work",
   delivery: "Delivery",
   decisions: "Decisions",
@@ -56,6 +59,7 @@ export const SECTION_NAMES: Record<WorkspaceSection, string> = {
 };
 
 const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
+  { section: "search", icon: Search },
   { section: "my-work", icon: CircleUserRound },
   { section: "decisions", icon: Diamond },
   { section: "delivery", icon: Rocket },
@@ -310,6 +314,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             {SECTION_NAMES[section]}
+            {section === "search" && (
+              <kbd className="ml-auto hidden font-sans text-xs font-normal text-ink-muted md:inline">
+                {IS_MAC ? "⌘ K" : "Ctrl K"}
+              </kbd>
+            )}
           </button>
         ))}
       </nav>

@@ -153,6 +153,18 @@ becomes work, and nothing has to be copied.
 - Only an item nobody has begun, with nothing in it, can become an idea, and nothing can be
   put below one. Otherwise work would be counted that no screen shows.
 
+## Search
+
+One request looks through items, comments, notes on projects, commits and decisions of a
+workspace and answers with at most 20 of each and the piece of text around the word.
+
+- It looks for the letters as they were typed, also inside words. PostgreSQL's own text
+  search would drop endings by the rules of one language, which fits neither code nor a team
+  that writes in several.
+- Without an index it reads every text of the workspace. That is fine for thousands of
+  them; a trigram index is the next step when it is not.
+- What someone searched for is in no log, and a commit's email address is in no answer.
+
 ## Changing an item's type
 
 An item keeps its key, comments and history when a task turns out to be a bug.

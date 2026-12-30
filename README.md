@@ -41,6 +41,8 @@ Everything in this list is in the web app and covered by tests.
   People who have since left the workspace are still named.
 - **Decisions.** Propose one, have an admin or owner accept or reject it, and link
   it to the work it explains. The text is locked once it is decided.
+- **Search and My work.** One search through items, comments, notes, commits and
+  decisions of every project, and one page with everything assigned to you.
 - **Delivery.** What reached production, how often, and how long each commit took.
 - **Addresses that work.** Every workspace, project, decision and open work item
   has its own URL, so links can be shared and the back button behaves. An address is only

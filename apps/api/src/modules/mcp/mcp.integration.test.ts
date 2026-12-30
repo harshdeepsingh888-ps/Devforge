@@ -12,6 +12,7 @@ import { PrismaArchitectureDecisionRepository } from "../architecture/repositori
 import { PrismaArchitectureLinkRepository } from "../architecture/repositories/prisma/prisma-architecture-link.repository.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { isDemoEmail } from "../demo/demo.service.js";
+import { PrismaSearchRepository } from "../search/search.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
@@ -55,6 +56,7 @@ async function setup(t: TestContext) {
     workItemHistoryRepository: new PrismaWorkItemHistoryRepository(),
     adrRepository: new PrismaArchitectureDecisionRepository(prisma),
     architectureLinkRepository: new PrismaArchitectureLinkRepository(prisma),
+    searchRepository: new PrismaSearchRepository(prisma),
   });
   const address = await app.listen({ port: 0, host: "127.0.0.1" });
 
@@ -156,6 +158,7 @@ for (const era of ["auto", "legacy"] as const) {
         "leave_note",
         "move_item",
         "propose_decision",
+        "search",
         "update_item",
       ],
     );
@@ -174,6 +177,9 @@ for (const era of ["auto", "legacy"] as const) {
 
     assert.match((await call("move_item", { item: `${project}-3`, state: "in progress" })).text, /^Moved/);
     await call("add_comment", { item: `${project}-3`, text: "Half done: the table exists, the retry does not." });
+    const search = (await call("search", { text: "table" })).text;
+    assert.match(search, new RegExp(`Comments:\\n- ${project}-3 "Store the attempt", Ada Lovelace, .*the table exists`));
+    assert.match((await call("search", { text: "kubernetes" })).text, /^Nothing has all/);
     await call("propose_decision", {
       title: "Keep attempts for 30 days",
       context: "The table grows.",

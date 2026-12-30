@@ -1,11 +1,13 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Menu as MenuIcon } from "lucide-react";
 
 import { AccountPanel } from "../components/account/AccountPanel";
 import { MembersPanel } from "../components/workspace/MembersPanel";
 import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
+import { useNavigate } from "../context/NavigateContext";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
+import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
 import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
 
@@ -45,6 +47,23 @@ const Shell: React.FC<AppShellProps> = ({
   const [isMembersOpen, setIsMembersOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const { reload } = usePeople();
+
+  const navigate = useNavigate();
+  useEffect(() => {
+    const openSearch = (event: KeyboardEvent): void => {
+      const isPressed = IS_MAC
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey;
+      if (event.key.toLowerCase() !== "k" || !isPressed) return;
+      if (event.shiftKey || event.altKey || document.querySelector("dialog[open]")) return;
+      event.preventDefault();
+      const field = document.getElementById(SEARCH_FIELD_ID);
+      if (field instanceof HTMLInputElement) field.select();
+      else navigate({ kind: "search", workspaceId: workspace.id });
+    };
+    window.addEventListener("keydown", openSearch);
+    return () => window.removeEventListener("keydown", openSearch);
+  }, [navigate, workspace.id]);
 
   const closeMembers = (): void => {
     setIsMembersOpen(false);

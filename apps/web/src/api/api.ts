@@ -35,6 +35,7 @@ import type {
   WorkItemHistory,
   MyWork,
   NewWorkItemInput,
+  SearchResult,
   Workflow,
   WorkflowDetails,
   Workspace,
@@ -559,6 +560,12 @@ export const api = {
   async getReleases(workspaceId: string, days: number): Promise<Release[]> {
     return apiFetch<Release[]>(
       `/api/workspaces/${workspaceId}/releases?days=${days}`,
+    );
+  },
+
+  async search(workspaceId: string, text: string): Promise<SearchResult> {
+    return apiFetch<SearchResult>(
+      `/api/workspaces/${workspaceId}/search?${new URLSearchParams({ text }).toString()}`,
     );
   },
 

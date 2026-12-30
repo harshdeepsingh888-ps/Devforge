@@ -1,6 +1,6 @@
 export class GitError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = this.constructor.name;
   }
 }
@@ -28,6 +28,30 @@ export class RepositoryInUseError extends GitError {
     message = "This repository has commits, so it cannot be removed.",
   ) {
     super(message);
+  }
+}
+
+/** GitHub never reached it, so nobody has shown that the repository is theirs. */
+export class RepositoryNotReachedError extends GitError {
+  constructor(message = "Set up the webhook on GitHub first.") {
+    super(message);
+  }
+}
+
+export class RepositoryNotPublicError extends GitError {
+  constructor(
+    message = "GitHub does not show this repository to everyone. It may be private, renamed or deleted. Pushes still arrive through its webhook.",
+  ) {
+    super(message);
+  }
+}
+
+export class GithubUnavailableError extends GitError {
+  constructor(
+    message = "GitHub could not be reached. Try again in a few minutes.",
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
   }
 }
 

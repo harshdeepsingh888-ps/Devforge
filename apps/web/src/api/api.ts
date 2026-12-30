@@ -442,6 +442,17 @@ export const api = {
     });
   },
 
+  /** Asks GitHub for commits whose push never reached this server. */
+  async fetchMissedCommits(
+    workspaceId: string,
+    repositoryId: string,
+  ): Promise<{ newCommits: number }> {
+    return apiFetch(
+      `/api/workspaces/${workspaceId}/repositories/${repositoryId}/missed-commits`,
+      { method: "POST" },
+    );
+  },
+
   async removeRepository(workspaceId: string, repositoryId: string): Promise<void> {
     await apiFetch(`/api/workspaces/${workspaceId}/repositories/${repositoryId}`, {
       method: "DELETE",

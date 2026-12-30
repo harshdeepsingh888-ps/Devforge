@@ -4,9 +4,11 @@ import type { WorkItemRepository } from "../../work-management/repositories/work
 import {
   CommitNotFoundError,
   DuplicateCommitError,
+  GithubUnavailableError,
   GitTenantMismatchError,
   RepositoryInUseError,
   RepositoryNotFoundError,
+  RepositoryNotReachedError,
 } from "../git.errors.js";
 import type {
   Commit,
@@ -19,6 +21,7 @@ import type {
   Repository,
   RepositorySummary,
 } from "../git.types.js";
+import type { CommitSource } from "../github/commit-source.js";
 import type { CommitRepository } from "../repositories/commit.repository.js";
 import type { GitLinkRepository } from "../repositories/git-link.repository.js";
 import type { RepositoryRepository } from "../repositories/repository.repository.js";
@@ -27,13 +30,24 @@ import {
   findWorkItemKeys,
 } from "../work-item-references.js";
 
+/** Pages of 100 commits one catch-up reads at most. */
+const MAX_CATCH_UP_PAGES = 3;
+/** Repositories the server catches up with when it starts. */
+const MAX_REPOSITORIES_AT_START = 20;
+/** One workspace must not use up what GitHub allows this server for all. */
+const MAX_CHECKS_PER_HOUR = 12;
+const HOUR_MS = 60 * 60 * 1000;
+
 export class GitService {
+  private readonly checks = new Map<string, number[]>();
+
   constructor(
     private readonly repositoryRepository: RepositoryRepository,
     private readonly commitRepository: CommitRepository,
     private readonly gitLinkRepository: GitLinkRepository,
     private readonly workItemRepository?: WorkItemRepository,
     private readonly adrRepository?: ArchitectureDecisionRepository,
+    private readonly commitSource?: CommitSource,
   ) {}
 
   async createRepository(input: CreateRepositoryInput): Promise<Repository> {
@@ -263,23 +277,107 @@ export class GitService {
     repository: Repository,
     pushed: PushedCommit[],
   ): Promise<{ commits: number; newLinks: number }> {
-    if (pushed.length === 0) return { commits: 0, newLinks: 0 };
+    const { commits, newLinks } = await this.store(repository, pushed);
+    return { commits, newLinks };
+  }
+
+  /**
+   * Asks GitHub for commits whose push never arrived. GitHub waits ten seconds
+   * for an answer and does not try again, which is too short when this server was
+   * asleep. Covers the default branch, from when the repository was connected.
+   */
+  async fetchMissedCommits(
+    workspaceId: string,
+    repositoryId: string,
+  ): Promise<{ newCommits: number }> {
+    const repository = await this.repositoryRepository.findById(
+      workspaceId,
+      repositoryId,
+    );
+    if (!repository) throw new RepositoryNotFoundError();
+    // Otherwise a mistyped name would fill up with a stranger's commits, and a
+    // repository with commits cannot be removed.
+    if (!repository.lastDeliveryAt) throw new RepositoryNotReachedError();
+    this.countCheck(workspaceId);
+
+    return { newCommits: await this.catchUp(repository) };
+  }
+
+  /** The same for every connected repository, for when the server starts. */
+  async fetchMissedCommitsEverywhere(
+    report: (repositoryId: string, result: number | Error) => void,
+  ): Promise<void> {
+    const repositories =
+      await this.repositoryRepository.findReachedInAnyWorkspace(
+        MAX_REPOSITORIES_AT_START,
+      );
+    for (const repository of repositories) {
+      try {
+        report(repository.id, await this.catchUp(repository));
+      } catch (error) {
+        report(repository.id, error as Error);
+        // GitHub is not answering, so the others would fail as well.
+        if (error instanceof GithubUnavailableError) return;
+      }
+    }
+  }
+
+  private async catchUp(repository: Repository): Promise<number> {
+    if (!this.commitSource) throw new GithubUnavailableError();
+
+    let newCommits = 0;
+    for (let page = 1; page <= MAX_CATCH_UP_PAGES; page++) {
+      const { commits, isLastPage } = await this.commitSource.listCommits(
+        repository.externalId,
+        new Date(repository.createdAt),
+        page,
+      );
+      const stored = await this.store(repository, commits);
+      newCommits += stored.newCommits;
+      // A whole page without anything new: older ones were caught up before.
+      if (isLastPage || stored.newCommits === 0) break;
+    }
+    return newCommits;
+  }
+
+  private countCheck(workspaceId: string): void {
+    const now = Date.now();
+    const recent = (this.checks.get(workspaceId) ?? []).filter(
+      (at) => now - at < HOUR_MS,
+    );
+    if (recent.length >= MAX_CHECKS_PER_HOUR) {
+      throw new GithubUnavailableError(
+        "This workspace has checked GitHub many times in the last hour. Try again later.",
+      );
+    }
+    this.checks.set(workspaceId, [...recent, now]);
+  }
+
+  private async store(
+    repository: Repository,
+    pushed: PushedCommit[],
+  ): Promise<{ commits: number; newCommits: number; newLinks: number }> {
+    if (pushed.length === 0) return { commits: 0, newCommits: 0, newLinks: 0 };
 
     const now = new Date().toISOString();
+    const candidates = pushed.map((commit) => ({
+      ...commit,
+      id: randomUUID(),
+      workspaceId: repository.workspaceId,
+      repositoryId: repository.id,
+      createdAt: now,
+      updatedAt: now,
+    }));
     const commits = await this.commitRepository.createMissing(
       repository.id,
-      pushed.map((commit) => ({
-        ...commit,
-        id: randomUUID(),
-        workspaceId: repository.workspaceId,
-        repositoryId: repository.id,
-        createdAt: now,
-        updatedAt: now,
-      })),
+      candidates,
     );
+    // One that was there before kept its own id.
+    const newIds = new Set<string>(candidates.map(({ id }) => id));
 
     return {
       commits: commits.length,
+      newCommits: commits.filter(({ id }) => newIds.has(id)).length,
       newLinks: await this.linkByKeys(repository.workspaceId, commits),
     };
   }

@@ -62,6 +62,15 @@ test("repositories on real PostgreSQL: listed with counts, unique, removable whi
     const delivered = listed.filter((entry) => entry.lastDeliveryAt !== null);
     assert.deepEqual(delivered.map(({ id }) => id), [shop.id]);
 
+    // Other tests share this database, so look only for the ones from here.
+    const mineOrOther = new Set([mine!.id, other!.id]);
+    const reached = await store.findReachedInAnyWorkspace(1000);
+    assert.deepEqual(
+      reached.filter(({ workspaceId }) => mineOrOther.has(workspaceId)).map(({ id }) => id),
+      [shop.id],
+    );
+    assert.equal((await store.findReachedInAnyWorkspace(1)).length, 1);
+
     // The database refuses by itself, not only the check before it.
     assert.equal(await store.deleteWithoutCommits(mine!.id, shop.id), false);
     await assert.rejects(service.removeRepository(mine!.id, shop.id), RepositoryInUseError);

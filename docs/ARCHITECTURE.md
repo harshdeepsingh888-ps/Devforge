@@ -134,8 +134,8 @@ project's Status page and for Claude, so the two cannot disagree. It stores noth
 answer comes from comments, linked commits, item history and decisions each time.
 
 - An item with others below it only groups them and is not counted as work.
-- An item in progress with no comment, commit or edit since it was started is marked as
-  such and never shown as the place where the work stopped.
+- An item in progress with no comment, no commit, and no edit since it was last moved is
+  marked as such and never shown as the place where the work stopped.
 - Only commits that name an item are known. Work pushed without a key does not show up.
 
 ## The history of an item

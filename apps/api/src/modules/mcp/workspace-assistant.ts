@@ -198,7 +198,7 @@ export class WorkspaceAssistant {
             ...(item.lastCommit ? [`  Last commit, ${commit(item.lastCommit)}`] : []),
             ...(item.editedAt ? [`  Details edited on ${day(item.editedAt)}`] : []),
             ...(item.hasNoTrace
-              ? ["  No note and no commit since. Nobody recorded whether it was really begun: ask."]
+              ? ["  No note, no commit, and no edit since it was moved here. Nobody recorded whether it was really begun: ask."]
               : []),
           ].join("\n"),
         ),

@@ -54,11 +54,14 @@ export interface OpenWork extends StandingItem {
   since: string | null;
   lastNote: StandingNote | null;
   lastCommit: StandingCommit | null;
-  /** When its details were last edited after it was started. */
+  /** When its details were last edited after it got into this state. */
   editedAt: string | null;
   /** The newest of the above. */
   lastActivityAt: string;
-  /** Started, and then nothing: no note, no commit, no edit. */
+  /**
+   * No note and no commit at all, and no edit since it got into this state. A note
+   * from before counts: moving an item on to review does not make it silent.
+   */
   hasNoTrace: boolean;
 }
 

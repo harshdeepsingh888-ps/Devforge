@@ -430,5 +430,5 @@ test("the assistant is told what nobody left a trace on", async (t) => {
   const [noted, silent] = [text.indexOf('"Left with a note"'), text.indexOf('"Only moved"')];
   assert.ok(noted < silent, text);
   assert.match(text.slice(noted, silent), /Last note, Ada Lovelace on \S+: Next: fix Safari/);
-  assert.match(text.slice(silent), /^[^\n]*\n {2}No note and no commit since\. .*ask/);
+  assert.match(text.slice(silent), /^[^\n]*\n {2}No note, no commit, and no edit since .*ask/);
 });

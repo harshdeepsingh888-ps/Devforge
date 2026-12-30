@@ -301,36 +301,38 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     if (shown.length === 0) {
       return (
         <Notice title="No item matches">
-          <button
-            type="button"
-            onClick={() => setFilters(NO_FILTERS)}
-            className={`${BUTTON_SECONDARY} mt-2`}
-          >
-            Clear search and filters
-          </button>
-          {filters.text.trim().length >= SEARCH_TEXT_MIN && (
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() =>
-                navigate(
-                  { kind: "search", workspaceId: workspace.id },
-                  { state: { text: filters.text.trim() } },
-                )
-              }
-              className={`${BUTTON_SECONDARY} ml-2 mt-2`}
+              onClick={() => setFilters(NO_FILTERS)}
+              className={BUTTON_SECONDARY}
             >
-              Search comments and commits too
+              Clear search and filters
             </button>
-          )}
-          {elsewhere > 0 && (
-            <button
-              type="button"
-              onClick={() => setView("IDEAS")}
-              className={`${BUTTON_SECONDARY} ml-2 mt-2`}
-            >
-              {elsewhere === 1 ? "See the 1 idea that matches" : `See the ${elsewhere} ideas that match`}
-            </button>
-          )}
+            {filters.text.trim().length >= SEARCH_TEXT_MIN && (
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(
+                    { kind: "search", workspaceId: workspace.id },
+                    { state: { text: filters.text.trim() } },
+                  )
+                }
+                className={BUTTON_SECONDARY}
+              >
+                Search comments and commits too
+              </button>
+            )}
+            {elsewhere > 0 && (
+              <button
+                type="button"
+                onClick={() => setView("IDEAS")}
+                className={BUTTON_SECONDARY}
+              >
+                {elsewhere === 1 ? "See the 1 idea that matches" : `See the ${elsewhere} ideas that match`}
+              </button>
+            )}
+          </div>
         </Notice>
       );
     }

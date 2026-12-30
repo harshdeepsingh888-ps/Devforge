@@ -108,8 +108,10 @@ const Answer: React.FC<
     <div className="space-y-10">
       <section>
         <p className="text-[13px] text-ink-muted">
-          {counts.done} of {counts.total} done, {counts.doing} in progress, {counts.waiting} not
-          started. Last activity {daysAgo(standing.lastActivityAt)}.
+          {counts.total === 0
+            ? "No items yet."
+            : `${counts.done} of ${counts.total} done, ${counts.doing} in progress, ${counts.waiting} not started.`}{" "}
+          Last activity {daysAgo(standing.lastActivityAt)}.
         </p>
         {note && (
           <div className="mt-4">
@@ -126,31 +128,33 @@ const Answer: React.FC<
         <div className="mt-5">{children}</div>
       </section>
 
-      <section>
-        <h2 className={`font-display ${note ? "text-base" : "text-2xl"}`}>
-          {!stopped
-            ? "Nothing shows where the work stopped"
-            : note
-              ? "Worked on last"
-              : "The work stopped here"}
-        </h2>
-        {stopped ? (
-          <div
-            className={`mt-4 border-l-4 pl-4 md:pl-5 ${note ? "border-line-strong" : "border-accent"}`}
-          >
-            <ItemHeading item={stopped} {...place} isLarge />
-            <Trace item={stopped} />
-          </div>
-        ) : (
-          <p className="mt-2 max-w-[60ch] text-ink-secondary">
-            {counts.doing === 0
-              ? "No item is in progress."
-              : "Nobody left a note or a commit on what is in progress."}{" "}
-            A comment such as “Works on Chrome. Next: fix Safari” on an item in progress shows up
-            here.
-          </p>
-        )}
-      </section>
+      {(stopped || !note) && (
+        <section>
+          <h2 className={`font-display ${note ? "text-base" : "text-2xl"}`}>
+            {!stopped
+              ? "Nothing shows where the work stopped"
+              : note
+                ? "Worked on last"
+                : "The work stopped here"}
+          </h2>
+          {stopped ? (
+            <div
+              className={`mt-4 border-l-4 pl-4 md:pl-5 ${note ? "border-line-strong" : "border-accent"}`}
+            >
+              <ItemHeading item={stopped} {...place} isLarge />
+              <Trace item={stopped} />
+            </div>
+          ) : (
+            <p className="mt-2 max-w-[60ch] text-ink-secondary">
+              {counts.doing === 0
+                ? "No item is in progress."
+                : "Nobody left a note or a commit on what is in progress."}{" "}
+              A comment such as “Works on Chrome. Next: fix Safari” on an item in progress shows up
+              here.
+            </p>
+          )}
+        </section>
+      )}
 
       {others.length > 0 && (
         <Part title="Also in progress">

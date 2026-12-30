@@ -154,7 +154,9 @@ const PasswordForm: React.FC<{ email: string }> = ({ email }) => {
     try {
       const ended = await api.changePassword(form.current, form.next);
       setForm(EMPTY);
-      setDone(passwordChangedMessage(ended.endedSessions, ended.deletedKeys));
+      setDone(
+        passwordChangedMessage(ended.endedSessions, ended.deletedKeys + ended.endedConnections),
+      );
     } catch (err) {
       setError(messageOf(err, "Your password could not be changed."));
     } finally {

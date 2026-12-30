@@ -47,7 +47,12 @@ export class PrismaAccountRepository implements AccountRepository {
         data: { status: "REVOKED" },
       });
       const keys = await transaction.accessKey.deleteMany({ where: { userId } });
-      return { endedSessions: ended.count, deletedKeys: keys.count };
+      const connections = await transaction.connection.deleteMany({ where: { userId } });
+      return {
+        endedSessions: ended.count,
+        deletedKeys: keys.count,
+        endedConnections: connections.count,
+      };
     });
   }
 }

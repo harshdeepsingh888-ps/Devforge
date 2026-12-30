@@ -23,12 +23,16 @@ export function passwordProblem({ current, next, repeated }: PasswordForm): stri
 }
 
 /** Said after the change. An ended session can still read for a few minutes. */
-export const passwordChangedMessage = (endedSessions: number, deletedKeys: number): string =>
+export const passwordChangedMessage = (
+  endedSessions: number,
+  /** Keys and connections: each let an assistant in. */
+  disconnected: number,
+): string =>
   [
     "Your password is changed.",
     endedSessions > 0 &&
       "Everywhere else you were signed in is signed out within 15 minutes.",
-    deletedKeys > 0 && "Claude is disconnected; connect it again with a new key.",
+    disconnected > 0 && "Claude is disconnected; connect it again.",
   ]
     .filter(Boolean)
     .join(" ");

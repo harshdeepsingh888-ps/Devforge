@@ -126,7 +126,8 @@ model WorkspaceMember {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  accessKeys AccessKey[]
+  accessKeys  AccessKey[]
+  connections Connection[]
 
   @@id([workspaceId, userId])
   @@index([userId])
@@ -143,6 +144,34 @@ model AccessKey {
   keyHash     String    @unique
   lastUsedAt  DateTime?
   createdAt   DateTime  @default(now())
+
+  member WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([workspaceId, userId])
+}
+
+/// An assistant that a member let in by signing in, for one workspace. Its tokens
+/// are signed, never stored: this row says which of them count, and without it
+/// none do. It belongs to the membership, so it ends when that does.
+model Connection {
+  id             String    @id @default(cuid())
+  workspaceId    String
+  userId         String
+  /// What the assistant calls itself. Nobody checks it.
+  clientName     String
+  clientHash     String
+  redirectUri    String
+  codeChallenge  String
+  /// 0 until the code is exchanged, then one more with each renewal.
+  generation     Int       @default(0)
+  /// The newest generation the assistant has used, and so must have received.
+  seenGeneration Int       @default(0)
+  renewedAt      DateTime  @default(now())
+  /// Of the code while generation is 0, of the unused connection after that.
+  expiresAt      DateTime
+  lastUsedAt     DateTime?
+  createdAt      DateTime  @default(now())
 
   member WorkspaceMember @relation(fields: [workspaceId, userId], references: [workspaceId, userId], onDelete: Cascade)
 

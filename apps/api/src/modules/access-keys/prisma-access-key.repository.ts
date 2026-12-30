@@ -1,4 +1,5 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
+import { whyNotAllowed } from "../account/asking-session.js";
 import type {
   AccessKey,
   AccessKeyRepository,
@@ -44,19 +45,8 @@ export class PrismaAccessKeyRepository implements AccessKeyRepository {
     const { userId, workspaceId } = key;
 
     return this.database.$transaction(async (transaction) => {
-      // A password change updates this row first, so the two take turns. Without
-      // it, someone signed out by that change could still leave a key behind.
-      await transaction.$queryRaw`SELECT 1 FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
-
-      const session = await transaction.session.count({
-        where: { id: sessionId, userId, status: "ACTIVE", expiresAt: { gt: new Date() } },
-      });
-      if (session === 0) return "SIGNED_OUT";
-
-      const membership = await transaction.workspaceMember.count({
-        where: { workspaceId, userId },
-      });
-      if (membership === 0) return "NOT_A_MEMBER";
+      const refusal = await whyNotAllowed(transaction, { userId, sessionId, workspaceId });
+      if (refusal) return refusal;
 
       if ((await transaction.accessKey.count({ where: { userId } })) >= limit) {
         return "TOO_MANY";

@@ -9,7 +9,9 @@ import {
 
 import type { DecisionText } from "../services/decisions";
 import type { GithubRepository } from "../services/repositories";
+import type { AuthorizationRequest } from "../services/authorization";
 import type {
+  AssistantAsking,
   AcceptedInvitation,
   AccessKey,
   Account,
@@ -181,11 +183,27 @@ export const api = {
     await apiFetch(`/api/account/keys/${keyId}`, { method: "DELETE" });
   },
 
-  /** This session stays signed in; every other one ends, and access keys are deleted. */
+  /** What an assistant asks for, checked by the server. */
+  async readAuthorization(request: AuthorizationRequest): Promise<AssistantAsking> {
+    return apiFetch("/api/oauth/request", { method: "POST", body: JSON.stringify(request) });
+  },
+
+  /** Returns where the browser has to go with the answer. */
+  async allowAssistant(
+    workspaceId: string,
+    request: AuthorizationRequest,
+  ): Promise<{ continueTo: string }> {
+    return apiFetch("/api/oauth/approve", {
+      method: "POST",
+      body: JSON.stringify({ workspaceId, request }),
+    });
+  },
+
+  /** This session stays signed in; every other one ends, and assistants are disconnected. */
   async changePassword(
     currentPassword: string,
     newPassword: string,
-  ): Promise<{ endedSessions: number; deletedKeys: number }> {
+  ): Promise<{ endedSessions: number; deletedKeys: number; endedConnections: number }> {
     return apiFetch("/api/account/password", {
       method: "POST",
       body: JSON.stringify({ currentPassword, newPassword }),

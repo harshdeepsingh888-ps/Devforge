@@ -13,6 +13,9 @@ export default defineConfig({
         target: "http://localhost:5000",
         changeOrigin: true,
       },
+      // For assistants; the page they open is served here.
+      "/mcp": "http://localhost:5000",
+      "/.well-known": "http://localhost:5000",
     },
   },
 

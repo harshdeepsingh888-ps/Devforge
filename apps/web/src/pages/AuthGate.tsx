@@ -15,6 +15,8 @@ interface AuthGateProps {
   onDemoStarted: (session: DemoSession) => void;
   /** Which form to open first. Defaults to sign in. */
   initialMode?: AuthMode;
+  /** An assistant waits for this sign-in; a demo account could not let it in. */
+  isForAssistant?: boolean;
   /** When given, a way back to the page the visitor came from. */
   onBack?: () => void;
 }
@@ -25,6 +27,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   onAuthenticated,
   onDemoStarted,
   initialMode = "login",
+  isForAssistant = false,
   onBack,
 }) => {
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -79,7 +82,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   const isRegistering = mode === "register";
 
   return (
-    <Gate title={isRegistering ? "Create your account" : "Sign in"} onHome={onBack}>
+    <Gate
+      title={isRegistering ? "Create your account" : "Sign in"}
+      intro={isForAssistant && "An assistant wants to connect to DevForge. Sign in to see what it asks for."}
+      onHome={onBack}
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {isRegistering && (
           <div>
@@ -172,12 +179,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         </button>
       </p>
 
-      <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
-        <p className="min-w-0 flex-1 text-ink-secondary">
-          Only looking? The demo needs no account.
-        </p>
-        <TryDemoButton onStarted={onDemoStarted} className={BUTTON_SECONDARY} />
-      </div>
+      {!isForAssistant && (
+        <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
+          <p className="min-w-0 flex-1 text-ink-secondary">
+            Only looking? The demo needs no account.
+          </p>
+          <TryDemoButton onStarted={onDemoStarted} className={BUTTON_SECONDARY} />
+        </div>
+      )}
     </Gate>
   );
 };

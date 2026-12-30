@@ -5,6 +5,7 @@
  *   /                                      home (workspace picker; the landing
  *                                          page for visitors who are signed out)
  *   /sign-in, /register                    the account screen, in either mode
+ *   /authorize?client_id=...               an assistant asks to be let in
  *   /w/<workspaceId>                       a workspace
  *   /w/<workspaceId>/search?q=...          everything written in it
  *   /w/<workspaceId>/my-work               what the signed-in person has to do
@@ -26,6 +27,7 @@ export type AppRoute =
   | { kind: "home" }
   | { kind: "sign-in" }
   | { kind: "register" }
+  | { kind: "authorize" }
   | { kind: "workspace"; workspaceId: string }
   | { kind: "search"; workspaceId: string }
   | { kind: "my-work"; workspaceId: string }
@@ -86,6 +88,10 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (trimmed === "/register") {
     return { kind: "register" };
+  }
+
+  if (trimmed === "/authorize") {
+    return { kind: "authorize" };
   }
 
   const segments = trimmed.slice(1).split("/");
@@ -175,6 +181,8 @@ export function buildPath(route: AppRoute): string {
       return "/sign-in";
     case "register":
       return "/register";
+    case "authorize":
+      return "/authorize";
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
     case "search":

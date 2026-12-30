@@ -26,6 +26,7 @@ import { Gate, LoadingScreen } from "./components/Gate";
 import { BUTTON_PRIMARY } from "./components/ui/controls";
 import { NavigateProvider } from "./context/NavigateContext";
 import { AppShell } from "./layout/AppShell";
+import { Authorize } from "./pages/Authorize";
 import { AuthGate } from "./pages/AuthGate";
 import { Claude } from "./pages/Claude";
 import { Decisions } from "./pages/Decisions";
@@ -737,6 +738,7 @@ export const App: React.FC = () => {
     return (
       <AuthGate
         initialMode={route.kind === "register" ? "register" : "login"}
+        isForAssistant={route.kind === "authorize"}
         onBack={
           onAccountScreen
             ? () => navigate({ kind: "home" })
@@ -776,6 +778,20 @@ export const App: React.FC = () => {
     decision.view === "redirect"
   ) {
     return <LoadingScreen />;
+  }
+
+  /*
+   * AN ASSISTANT ASKS TO BE LET IN
+   */
+  if (decision.view === "authorize") {
+    return (
+      <Authorize
+        workspaces={workspaces}
+        onHome={() => navigate({ kind: "home" })}
+        // Stays on this address, so the next person to sign in is asked again.
+        onUseAnotherAccount={() => void api.logout()}
+      />
+    );
   }
 
   /*

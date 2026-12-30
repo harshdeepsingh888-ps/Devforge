@@ -2,6 +2,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 
 import type { AccessKeyService } from "../access-keys/access-key.service.js";
+import type { ConnectionService } from "../connections/connection.service.js";
 import { createMcpServer } from "./mcp-server.js";
 import { WorkspaceAssistant, type AssistantDependencies } from "./workspace-assistant.js";
 
@@ -10,6 +11,8 @@ export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
 
 export interface McpRoutesOptions extends AssistantDependencies {
   accessKeyService: Pick<AccessKeyService, "findHolder">;
+  /** Without it nobody can sign in here, only bring a key. */
+  connectionService?: Pick<ConnectionService, "findHolder" | "origin"> | undefined;
 }
 
 function bearerToken(request: FastifyRequest): string {
@@ -18,14 +21,25 @@ function bearerToken(request: FastifyRequest): string {
 }
 
 /**
- * The address assistants such as Claude connect to (Model Context Protocol). An
- * access key decides whom a request acts for and in which workspace. A sign-in does
- * not work here, just as a key does not work in the rest of the API.
+ * The address assistants such as Claude connect to (Model Context Protocol). What
+ * an assistant got from "Allow", or an access key, decides whom a request acts for and
+ * in which workspace. A person's own sign-in does not work here, just as neither of
+ * those works in the rest of the API.
  */
 export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
   app,
-  { accessKeyService, ...dependencies },
+  { accessKeyService, connectionService, ...dependencies },
 ) => {
+  /** Tells an assistant where it can sign in. */
+  const challenge = (hadToken: boolean): string =>
+    [
+      hadToken && 'error="invalid_token"',
+      connectionService &&
+        `resource_metadata="${connectionService.origin}/.well-known/oauth-protected-resource/mcp"`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+
   app.route({
     // The protocol answers GET and DELETE itself, with 405.
     method: ["GET", "POST", "DELETE"],
@@ -43,11 +57,14 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
         });
       }
 
-      const holder = await accessKeyService.findHolder(bearerToken(request));
+      const token = bearerToken(request);
+      const holder =
+        (await connectionService?.findHolder(token)) ??
+        (await accessKeyService.findHolder(token));
       if (!holder) {
-        return reply.code(401).header("www-authenticate", "Bearer").send({
+        return reply.code(401).header("www-authenticate", `Bearer ${challenge(token !== "")}`.trim()).send({
           error: "UNAUTHORIZED",
-          message: "This needs a DevForge access key that has not been deleted.",
+          message: "Sign in to DevForge, or use an access key that has not been deleted.",
           requestId: request.id,
         });
       }

@@ -111,6 +111,18 @@ decides.
 - **Access keys** are for tools, not people. A key acts for one person in one
   workspace, and the API above refuses it. Only a hash is stored. A key ends when it
   is deleted, when its owner leaves the workspace, or when they change their password.
+- **Assistants** such as Claude sign in through the browser (OAuth 2.1 with PKCE): the
+  person sees who asks, picks a workspace and presses Allow. A connection acts for one
+  person in one workspace, only at `/mcp`, and ends in the same ways as a key.
+  - The answer can go to Claude's own address or to a program on the person's computer,
+    and nowhere else.
+  - The tokens are signed and never stored. The connection's row says which count, so
+    removing the row ends them at once.
+  - An access token lasts an hour. Each renewal retires the refresh token before it, but
+    only once the assistant has used the newer one: the free server sleeps, and an answer
+    lost on the way must not sign anyone out. An older one that turns up after that is in
+    two hands, and ends the connection.
+  - The server's own address is configured (`PUBLIC_ORIGIN`), never read from a request.
 
 When a request gets a `401`, the web app refreshes once and repeats the request. All
 tabs share one sign-in, so a browser lock lets one tab refresh while the others wait
@@ -207,7 +219,7 @@ from a description does not remove it from the history**; deleting the item does
 
 `/mcp` speaks the Model Context Protocol, so an assistant can read and update the work.
 
-- An access key decides whom a request acts for and in which workspace. Changes go through
+- A connection or an access key decides whom a request acts for and in which workspace. Changes go through
   the same services as the web app, as that person, so the same rules apply. The history
   marks them as done through an assistant.
 - The tools take the names people use, such as `CR-42` or "In Progress". A refusal says

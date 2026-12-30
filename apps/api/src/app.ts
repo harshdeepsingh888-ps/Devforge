@@ -12,6 +12,9 @@ import { accessKeyRoutes } from "./modules/access-keys/access-key.routes.js";
 import type { AccessKeyService } from "./modules/access-keys/access-key.service.js";
 import { accountRoutes } from "./modules/account/account.routes.js";
 import type { AccountService } from "./modules/account/account.service.js";
+import { connectionRoutes } from "./modules/connections/connection.routes.js";
+import type { ConnectionService } from "./modules/connections/connection.service.js";
+import { oauthRoutes } from "./modules/connections/oauth.routes.js";
 import { mcpRoutes } from "./modules/mcp/mcp.routes.js";
 import {
   authRoutes,
@@ -183,6 +186,8 @@ export interface BuildAppOptions {
   accountService?: AccountService | undefined;
   /** Keys for tools such as Claude, and /mcp, which takes them. Left out, neither exists. */
   accessKeyService?: AccessKeyService | undefined;
+  /** Lets assistants sign in. Without it they need an access key. */
+  connectionService?: ConnectionService | undefined;
   /**
    * Turns on POST /api/demo/sessions ("Try the demo"). Left out, the route does
    * not exist and answers 404. See server.ts, where DEMO_ENABLED decides.
@@ -698,6 +703,7 @@ export function buildApp(
         });
         await application.register(mcpRoutes, {
           accessKeyService: options.accessKeyService,
+          connectionService: options.connectionService,
           workspaceService,
           workItemService,
           architectureService,
@@ -707,6 +713,15 @@ export function buildApp(
           workItems: workItemRepository,
           workflows: workflowRepository,
           comments: commentRepository,
+        });
+      }
+
+      if (options.connectionService) {
+        const { connectionService } = options;
+        await application.register(oauthRoutes, { connectionService });
+        await application.register(connectionRoutes, {
+          prefix: "/api/account/connections",
+          connectionService,
         });
       }
 

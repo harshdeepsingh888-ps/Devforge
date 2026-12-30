@@ -348,6 +348,8 @@ model WorkItem {
   commitLinks   CommitWorkItemLink[]
   specLinks     SpecWorkItemLink[]
   adrLinks      AdrWorkItemLink[]
+  blockers      WorkItemBlocker[]    @relation("BlockedWorkItem")
+  blocks        WorkItemBlocker[]    @relation("BlockingWorkItem")
 
   @@unique([projectId, number])
   @@index([workspaceId])
@@ -356,6 +358,23 @@ model WorkItem {
   @@index([workspaceId, teamId])
   @@index([workspaceId, workflowStateId])
   @@index([parentId])
+}
+
+/// One item has to wait for another of its project. The database also refuses an
+/// item that waits for itself.
+model WorkItemBlocker {
+  id          String   @id @default(cuid())
+  workspaceId String
+  workItemId  String
+  blockerId   String
+  createdAt   DateTime @default(now())
+
+  workItem WorkItem @relation("BlockedWorkItem", fields: [workItemId], references: [id], onDelete: Cascade)
+  blocker  WorkItem @relation("BlockingWorkItem", fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@unique([workItemId, blockerId])
+  @@index([blockerId])
+  @@index([workspaceId])
 }
 
 model Comment {

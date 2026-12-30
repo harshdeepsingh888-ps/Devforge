@@ -296,6 +296,48 @@ export const getChildrenSchema = {
   },
 };
 
+const itemResponse = {
+  200: {
+    type: "object",
+    properties: { data: { type: "object", additionalProperties: true } },
+  },
+};
+
+export const addBlockerSchema = {
+  tags: ["Work Management"],
+  summary: "Say that an item waits for another",
+  description:
+    "Both belong to the same project, and two items cannot wait for each other, also not through others. It is information: a blocked item can still be moved. Asking again changes nothing.",
+  params: {
+    type: "object",
+    required: ["workspaceId", "workItemId"],
+    properties: { workspaceId: { type: "string" }, workItemId: { type: "string" } },
+  },
+  body: {
+    type: "object",
+    required: ["blockerId"],
+    additionalProperties: false,
+    properties: { blockerId: { type: "string", minLength: 1, maxLength: 64 } },
+  },
+  response: itemResponse,
+};
+
+export const removeBlockerSchema = {
+  tags: ["Work Management"],
+  summary: "Say that an item no longer waits for another",
+  description: "Asking again changes nothing.",
+  params: {
+    type: "object",
+    required: ["workspaceId", "workItemId", "blockerId"],
+    properties: {
+      workspaceId: { type: "string" },
+      workItemId: { type: "string" },
+      blockerId: { type: "string" },
+    },
+  },
+  response: itemResponse,
+};
+
 export const getWorkItemHistorySchema = {
   tags: ["Work Management"],
   summary: "Get work item audit history",

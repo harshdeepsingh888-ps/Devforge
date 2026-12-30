@@ -24,6 +24,7 @@ import {
   WorkItemHierarchyInvalidError,
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
+  WorkItemBlockerInvalidError,
   WorkItemCannotBeIdeaError,
   WorkItemTenantMismatchError,
   WorkItemTextChangedError,
@@ -108,6 +109,17 @@ export interface UpdateWorkItemParams {
   seen?:
     | { title?: string | undefined; descriptionVersion?: string | undefined }
     | undefined;
+  via?: ChangedVia | undefined;
+}
+
+export interface ChangeBlockerParams {
+  workspaceId: string;
+  workItemId: string;
+  /** The item it waits for, of the same project. */
+  blockerId: string;
+  /** False when it no longer waits for it. */
+  isBlocked: boolean;
+  actorUserId: string;
   via?: ChangedVia | undefined;
 }
 
@@ -511,6 +523,48 @@ export class WorkItemService {
     }
 
     return comment;
+  }
+
+  /** Says that one item waits for another, or no longer does. It stops nobody from moving it. */
+  async changeBlocker(params: ChangeBlockerParams): Promise<WorkItem> {
+    const { workspaceId, workItemId, blockerId } = params;
+    const membership = await this.assertActorWorkspaceMember(workspaceId, params.actorUserId);
+    if (membership.role === "VIEWER") {
+      throw new WorkspacePermissionDeniedError("Action requires DEVELOPER or higher role.");
+    }
+
+    const [item, blocker] = await Promise.all([
+      this.workItemRepo.findById(workspaceId, workItemId),
+      this.workItemRepo.findById(workspaceId, blockerId),
+    ]);
+    if (!item || !blocker) throw new WorkItemNotFoundError();
+    if (item.projectId !== blocker.projectId) {
+      throw new WorkItemBlockerInvalidError(
+        "An item can only be blocked by another item of its own project.",
+      );
+    }
+
+    const pair = { workspaceId, projectId: item.projectId, workItemId, blockerId };
+    const isChanged = params.isBlocked
+      ? await this.workItemRepo.addBlocker(pair)
+      : await this.workItemRepo.removeBlocker(pair);
+    if (!isChanged) return item;
+
+    const name = `${blocker.key} ${blocker.title}`;
+    await this.historyRepo?.create({
+      workspaceId,
+      workItemId,
+      actorUserId: params.actorUserId,
+      action: "UPDATED",
+      metadataJson: historyDetails(params.via, [
+        {
+          field: "blockedBy",
+          from: params.isBlocked ? null : name,
+          to: params.isBlocked ? name : null,
+        },
+      ]),
+    });
+    return (await this.workItemRepo.findById(workspaceId, workItemId)) ?? item;
   }
 
   async deleteWorkItem(params: DeleteWorkItemParams): Promise<void> {

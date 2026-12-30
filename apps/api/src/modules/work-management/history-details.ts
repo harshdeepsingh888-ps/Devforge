@@ -17,6 +17,8 @@ export type FieldChange =
   | { field: "storyPoints"; from: number | null; to: number | null }
   | { field: "dueDate"; from: string | null; to: string | null }
   | { field: "team" | "parent"; from: string | null; to: string | null }
+  /** One item it waits for, now (`to`) or no longer (`from`). */
+  | { field: "blockedBy"; from: string | null; to: string | null }
   | { field: "assignee" }
   | { field: "idea"; to: boolean }
   /**

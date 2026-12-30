@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  blockedBy,
   NO_FILTERS,
   UNASSIGNED,
   filterItems,
@@ -54,6 +55,19 @@ test("board: later states in progress are further along", () => {
   assert.equal(levels[0], 0);
   assert.ok(levels[1]! > 0 && levels[1]! < levels[2]! && levels[2]! < 1);
   assert.equal(levels[3], 1);
+});
+
+test("board: an item is blocked by what is not finished, until it is finished itself", () => {
+  const waiting = item("a", { workflowStateId: "backlog", blockerIds: ["b", "c", "d", "gone"] });
+  const others = [
+    item("b", { key: "CR-2", workflowStateId: "doing" }),
+    item("c", { key: "CR-3", workflowStateId: "done" }),
+    item("d", { key: "CR-4", workflowStateId: "canceled" }),
+  ];
+  assert.deepEqual(blockedBy(waiting, [waiting, ...others], states), ["CR-2"]);
+  assert.deepEqual(blockedBy({ ...waiting, workflowStateId: "done" }, others, states), []);
+  // An older API sends none.
+  assert.deepEqual(blockedBy(item("e"), others, states), []);
 });
 
 test("board: a review column can be added after the only state in progress", () => {

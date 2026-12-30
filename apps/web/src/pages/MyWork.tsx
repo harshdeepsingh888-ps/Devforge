@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { api } from "../api/api";
 import { ListSection } from "../components/ui/ListSection";
-import { DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import type { MyWork as Work, MyWorkItem } from "../types/api.types";
@@ -44,6 +44,7 @@ export const MyWork: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
               <ItemKey itemKey={item.key} />
               <PriorityMark priority={item.priority} />
               <DueMark dueDate={item.dueDate} />
+              <BlockedMark by={item.blockedBy} />
               <span>{item.state}</span>
             </div>
           </li>

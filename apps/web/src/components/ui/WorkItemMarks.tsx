@@ -6,6 +6,7 @@ import {
   CalendarClock,
   ChevronsUp,
   Flame,
+  Hourglass,
   Layers,
   Minus,
   SquareCheck,
@@ -104,6 +105,21 @@ export const DueMark: React.FC<{
     </span>
   );
 };
+
+/** What open work still waits for: "Blocked by CR-3", or "CR-3 and 2 more". */
+export const BlockedMark: React.FC<{ by: readonly string[] | undefined }> = ({ by = [] }) =>
+  by.length === 0 ? null : (
+    <span
+      title={`Blocked by ${by.join(", ")}`}
+      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-warn"
+    >
+      <Hourglass className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>
+        Blocked by {by[0]}
+        {by.length > 1 && ` and ${by.length - 1} more`}
+      </span>
+    </span>
+  );
 
 /** What people call the item: "CR-42". One click selects it, ready to copy. */
 export const ItemKey: React.FC<{

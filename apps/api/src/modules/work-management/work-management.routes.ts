@@ -21,6 +21,8 @@ import {
   updateWorkItemSchema,
   transitionWorkItemSchema,
   getChildrenSchema,
+  addBlockerSchema,
+  removeBlockerSchema,
   getWorkItemHistorySchema,
   createWorkflowSchema,
   listWorkflowsSchema,
@@ -378,6 +380,47 @@ export const workManagementRoutes: FastifyPluginAsync<
         );
 
         return reply.code(200).send({ data: children });
+      } catch (error) {
+        return handleWorkManagementError(error, reply);
+      }
+    },
+  );
+
+  // WHAT AN ITEM WAITS FOR
+  app.post<{
+    Params: { workspaceId: string; workItemId: string };
+    Body: { blockerId: string };
+  }>(
+    "/work-items/:workItemId/blockers",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: addBlockerSchema },
+    async (request, reply) => {
+      try {
+        return {
+          data: await workItemService.changeBlocker({
+            ...request.params,
+            blockerId: request.body.blockerId,
+            isBlocked: true,
+            actorUserId: request.auth!.userId,
+          }),
+        };
+      } catch (error) {
+        return handleWorkManagementError(error, reply);
+      }
+    },
+  );
+
+  app.delete<{ Params: { workspaceId: string; workItemId: string; blockerId: string } }>(
+    "/work-items/:workItemId/blockers/:blockerId",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: removeBlockerSchema },
+    async (request, reply) => {
+      try {
+        return {
+          data: await workItemService.changeBlocker({
+            ...request.params,
+            isBlocked: false,
+            actorUserId: request.auth!.userId,
+          }),
+        };
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

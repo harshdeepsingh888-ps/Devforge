@@ -115,6 +115,8 @@ export interface WorkItem {
   storyPoints?: number | null;
   /** A day such as 2027-01-31; see services/due-date. */
   dueDate?: string | null;
+  /** The items of its project this one waits for; absent from an older API. */
+  blockerIds?: string[];
   /** Since when it is only an idea. Null or absent for work. */
   ideaSince?: string | null;
   createdAt?: string;
@@ -168,6 +170,8 @@ export interface StandingItem {
   priority: WorkItemPriority;
   /** Absent from an older API. */
   dueDate?: string | null;
+  /** The keys of what it still waits for; absent from an older API. */
+  blockedBy?: string[];
   state: string;
   assignee: string | null;
   /** Such as "CR-1 Payments". */
@@ -431,6 +435,8 @@ export interface MyWorkItem {
   priority: WorkItemPriority;
   /** Absent from an older API. */
   dueDate?: string | null;
+  /** The keys of what it still waits for; absent from an older API. */
+  blockedBy?: string[];
   state: string;
   project: { id: string; name: string };
 }

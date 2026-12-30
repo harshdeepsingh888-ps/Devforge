@@ -29,6 +29,7 @@ import {
   type WorkspaceMemberWithUser,
   type WorkspaceRole,
 } from "../workspaces/workspace.types.js";
+import { openBlockers } from "../work-management/blockers.js";
 import { Refusal, refusalText } from "./refusal.js";
 
 export interface AssistantDependencies {
@@ -116,6 +117,8 @@ function describeField(field: FieldChange, change: StandingChange): string {
       return `assignee ${fromTo(change.fromAssignee?.displayName ?? null, change.toAssignee?.displayName ?? null)}`;
     case "title":
       return `renamed from "${field.from}"`;
+    case "blockedBy":
+      return field.to ? `blocked by ${field.to}` : `no longer blocked by ${field.from}`;
     case "dueDate":
       return `due date ${fromTo(field.from, field.to)}`;
     default:
@@ -231,6 +234,7 @@ export class WorkspaceAssistant {
         item.priority,
         item.assignee ?? "unassigned",
         ...(item.dueDate ? [`due ${item.dueDate}`] : []),
+        ...(item.blockedBy.length > 0 ? [`blocked by ${item.blockedBy.join(", ")}`] : []),
         ...(item.partOf ? [`part of ${item.partOf}`] : []),
       ].join(" | ");
     const note = (note: StandingNote) => `${signed(note)}: ${note.text}`;
@@ -379,9 +383,11 @@ export class WorkspaceAssistant {
 
   async describeItem(key: string): Promise<string> {
     const item = await this.findItem(key);
-    const [parent, children, comments, next] = await Promise.all([
+    const [parent, children, blockers, blocked, comments, next] = await Promise.all([
       item.parentId ? this.deps.workItems.findById(this.workspaceId, item.parentId) : null,
       this.deps.workItems.findChildren(this.workspaceId, item.id),
+      this.deps.workItems.findByIds(this.workspaceId, item.blockerIds),
+      this.deps.workItems.findBlockedBy(this.workspaceId, item.id),
       this.deps.comments.findByWorkItem(this.workspaceId, item.id),
       this.reachableStates(item),
     ]);
@@ -397,6 +403,12 @@ export class WorkspaceAssistant {
       "",
       "Items below it:",
       list(await Promise.all(children.map((child) => this.line(child))), "None."),
+      ...(blockers.length > 0
+        ? ["", "Blocked by, until each is done:", list(await Promise.all(blockers.map((one) => this.line(one))), "")]
+        : []),
+      ...(blocked.length > 0
+        ? ["", "These wait for it:", list(await Promise.all(blocked.map((one) => this.line(one))), "")]
+        : []),
       "",
       "Comments:",
       list(
@@ -565,6 +577,20 @@ export class WorkspaceAssistant {
     return `Moved ${await this.line(moved)}`;
   }
 
+  async changeBlocker(key: string, blockerKey: string, isBlocked: boolean): Promise<string> {
+    const [item, blocker] = await Promise.all([this.findItem(key), this.findItem(blockerKey)]);
+    const updated = await this.deps.workItemService.changeBlocker({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      blockerId: blocker.id,
+      isBlocked,
+      actorUserId: this.userId,
+      via: "assistant",
+    });
+    const isChanged = updated.blockerIds.length !== item.blockerIds.length;
+    return `${isChanged ? "Changed" : "Nothing to change:"} ${await this.line(updated)}`;
+  }
+
   async addComment(key: string, content: string): Promise<string> {
     const item = await this.findItem(key);
     await this.deps.workItemService.addComment({
@@ -697,6 +723,17 @@ export class WorkspaceAssistant {
     return item.ideaSince ? IDEA : (await this.stateOf(item)).name;
   }
 
+  private async openBlockersOf(item: WorkItem): Promise<WorkItem[]> {
+    if (item.blockerIds.length === 0) return [];
+    const blockers = await this.deps.workItems.findByIds(this.workspaceId, item.blockerIds);
+    const states = await Promise.all([item, ...blockers].map((one) => this.stateOf(one)));
+    return openBlockers(
+      item,
+      new Map(blockers.map((blocker) => [blocker.id, blocker])),
+      new Map(states.map((state) => [state.id, state])),
+    );
+  }
+
   private async reachableStates(item: WorkItem): Promise<string[]> {
     const [states, transitions] = await Promise.all([
       this.statesOf(item.workflowId),
@@ -718,13 +755,14 @@ export class WorkspaceAssistant {
 
   /** CR-42 BUG "Fix the coupon" | In Progress | HIGH | 3 points | Priya */
   private async line(item: WorkItem): Promise<string> {
-    const name = await this.stateName(item);
+    const [name, blockers] = await Promise.all([this.stateName(item), this.openBlockersOf(item)]);
     return [
       `${item.key} ${item.type} "${item.title}"`,
       name,
       item.priority,
       ...(item.storyPoints === null ? [] : [`${item.storyPoints} points`]),
       ...(item.dueDate ? [`due ${item.dueDate}`] : []),
+      ...(blockers.length > 0 ? [`blocked by ${blockers.map(({ key }) => key).join(", ")}`] : []),
       item.assigneeUserId ? await this.nameOf(item.assigneeUserId) : "unassigned",
     ].join(" | ");
   }

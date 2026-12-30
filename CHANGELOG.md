@@ -48,6 +48,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Blocked by.** Say which items one has to wait for. The board, the list, My work and Status
+  show what it still waits for, until that is done. Claude can record it, and tells you what
+  a blocked item waits for.
+  ([#103](https://github.com/harshdeepsingh888-ps/Devforge/pull/103))
 - **Due dates.** An item can have a day it is due. Open work says so on the board, in the
   list, on My work and on Status, and says when it is late. Claude can set one when you
   name it. Nobody gets a reminder yet.

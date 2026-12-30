@@ -101,6 +101,8 @@ import {
 } from "./modules/project-standing/project-note.repository.js";
 import type { ProjectActivityRepository } from "./modules/project-standing/project-activity.js";
 import { CommitItemMover } from "./modules/git/services/commit-item-mover.js";
+import type { SearchRepository } from "./modules/search/search.repository.js";
+import { searchRoutes } from "./modules/search/search.routes.js";
 import { projectStandingRoutes } from "./modules/project-standing/project-standing.routes.js";
 import { ProjectStandingService } from "./modules/project-standing/project-standing.service.js";
 
@@ -211,6 +213,8 @@ export interface BuildAppOptions {
   projectActivityRepository?: ProjectActivityRepository;
   projectNoteRepository?: ProjectNoteRepository;
   releasedCommitRepository?: ReleasedCommitRepository;
+  /** Without it there is no search: only a database can answer. */
+  searchRepository?: SearchRepository;
   deploymentRepository?: DeploymentRepository;
   cicdService?: CicdService;
   /**
@@ -698,6 +702,7 @@ export function buildApp(
           workItemService,
           architectureService,
           projectStandingService,
+          search: options.searchRepository,
           projects: projectRepository,
           workItems: workItemRepository,
           workflows: workflowRepository,
@@ -828,6 +833,14 @@ export function buildApp(
           projectStandingService,
         },
       );
+
+      if (options.searchRepository) {
+        await application.register(searchRoutes, {
+          prefix: "/api/workspaces/:workspaceId",
+          workspaceService,
+          searchRepository: options.searchRepository,
+        });
+      }
 
       await application.register(
         traceabilityRoutes,

@@ -14,6 +14,7 @@ import {
   PinOff,
   Plus,
   Rocket,
+  Search,
   Trash2,
   UserRound,
   Users,
@@ -46,9 +47,10 @@ import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 /** The screens that belong to the workspace and not to one project. */
-export type WorkspaceSection = "my-work" | "delivery" | "decisions" | "github";
+export type WorkspaceSection = "search" | "my-work" | "delivery" | "decisions" | "github";
 
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
+  search: "Search",
   "my-work": "My work",
   delivery: "Delivery",
   decisions: "Decisions",
@@ -56,6 +58,7 @@ export const SECTION_NAMES: Record<WorkspaceSection, string> = {
 };
 
 const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
+  { section: "search", icon: Search },
   { section: "my-work", icon: CircleUserRound },
   { section: "decisions", icon: Diamond },
   { section: "delivery", icon: Rocket },
@@ -81,6 +84,8 @@ interface SidebarProps {
   /** Called when something here changes the main area, to close the phone drawer. */
   onNavigate: () => void;
 }
+
+const SEARCH_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
 
 const PINNED_STORAGE_KEY_PREFIX = "devforge_pinned_";
 
@@ -310,6 +315,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             {SECTION_NAMES[section]}
+            {section === "search" && (
+              <kbd className="ml-auto hidden font-sans text-xs font-normal text-ink-muted md:inline">
+                {SEARCH_KEYS}
+              </kbd>
+            )}
           </button>
         ))}
       </nav>

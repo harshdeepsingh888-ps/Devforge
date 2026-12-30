@@ -18,6 +18,7 @@ import type {
   WorkItemPriority,
   WorkItemType,
 } from "../work-management/work-management.types.js";
+import type { SearchRepository } from "../search/search.repository.js";
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
 import {
   hasMinimumRole,
@@ -31,6 +32,7 @@ export interface AssistantDependencies {
   workItemService: WorkItemService;
   architectureService: ArchitectureService;
   projectStandingService: ProjectStandingService;
+  search?: SearchRepository | undefined;
   projects: ProjectRepository;
   workItems: WorkItemRepository;
   workflows: WorkflowRepository;
@@ -288,6 +290,38 @@ export class WorkspaceAssistant {
         ? `\n(${found.length - shown.length} more match; narrow the search)`
         : "")
     );
+  }
+
+  /** Everything somebody wrote, not only the items. */
+  async search(text: string): Promise<string> {
+    if (!this.deps.search) throw new Refusal("There is no search here.");
+    const found = await this.deps.search.search(this.workspaceId, text);
+    const part = (kind: (typeof found.more)[number], title: string, lines: string[]): string[] =>
+      lines.length === 0
+        ? []
+        : [`${title}${found.more.includes(kind) ? ` (the first ${lines.length}, more match)` : ""}:`, list(lines, ""), ""];
+    const answer = [
+      ...part("items", "Items", found.items.map(
+        ({ key, type, title, state, isIdea, project, excerpt }) =>
+          `${key} ${type} "${title}" | ${isIdea ? IDEA : state} | ${project.name}${excerpt ? ` | ${excerpt}` : ""}`,
+      )),
+      ...part("comments", "Comments", found.comments.map(
+        ({ item, by, at, excerpt }) => `${item.key} "${item.title}", ${by}, ${day(at)}: ${excerpt}`,
+      )),
+      ...part("notes", "Notes on where a project was left", found.notes.map(
+        ({ project, by, at, excerpt }) => `${project.name}, ${by}, ${day(at)}: ${excerpt}`,
+      )),
+      ...part("commits", "Commits", found.commits.map(
+        ({ sha, by, at, excerpt, items }) =>
+          `${sha.slice(0, 7)} by ${by}, ${day(at)}${items.length > 0 ? ` (${items.map(({ key }) => key).join(", ")})` : ""}: ${excerpt}`,
+      )),
+      ...part("decisions", "Decisions", found.decisions.map(
+        ({ title, status, excerpt }) => `${title} (${status}): ${excerpt}`,
+      )),
+    ];
+    return answer.length === 0
+      ? "Nothing has all of these words in it. Try fewer words."
+      : answer.join("\n").trim();
   }
 
   async describeItem(key: string): Promise<string> {

@@ -46,6 +46,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Search everything that was written.** One field for items, comments, notes, commits and
+  decisions of every project, on Ctrl+K. Claude can search the same way.
+  ([#95](https://github.com/harshdeepsingh888-ps/Devforge/pull/95))
 - **My work.** One page with everything you still have to do, from every project of the
   workspace, what you have started first.
   ([#94](https://github.com/harshdeepsingh888-ps/Devforge/pull/94))

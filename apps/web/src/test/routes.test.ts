@@ -71,6 +71,7 @@ test("@devforge/web: Routes — build and parse round-trip", () => {
     { kind: "sign-in" },
     { kind: "register" },
     { kind: "workspace", workspaceId: "ws_1" },
+    { kind: "search", workspaceId: "ws_1" },
     { kind: "my-work", workspaceId: "ws_1" },
     { kind: "delivery", workspaceId: "ws_1" },
     { kind: "decisions", workspaceId: "ws_1" },

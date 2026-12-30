@@ -351,6 +351,42 @@ export interface Release {
   };
 }
 
+export interface SearchItemRef {
+  id: string;
+  key: string;
+  title: string;
+  project: { id: string; name: string };
+}
+
+/** At most 20 of each kind. `more` names the kinds of which there are others. */
+export interface SearchResult {
+  items: (SearchItemRef & {
+    type: WorkItemType;
+    state: string;
+    isIdea: boolean;
+    excerpt: string | null;
+  })[];
+  comments: { id: string; excerpt: string; by: string; at: string; item: SearchItemRef }[];
+  notes: {
+    id: string;
+    excerpt: string;
+    by: string;
+    at: string;
+    project: { id: string; name: string };
+  }[];
+  commits: {
+    id: string;
+    sha: string;
+    excerpt: string;
+    by: string;
+    at: string;
+    url: string;
+    items: SearchItemRef[];
+  }[];
+  decisions: { id: string; title: string; status: string; excerpt: string }[];
+  more: ("items" | "comments" | "notes" | "commits" | "decisions")[];
+}
+
 export interface MyWorkItem {
   id: string;
   key: string;

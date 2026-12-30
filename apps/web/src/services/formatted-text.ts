@@ -15,6 +15,8 @@ export interface ListEntry {
   number: string | null;
   /** Null when it is not something to tick off. */
   isDone: boolean | null;
+  /** Where in the text the sign between its brackets is. */
+  tickAt: number | null;
   runs: Run[];
 }
 
@@ -24,12 +26,14 @@ export type Block =
   | { kind: "code"; text: string }
   | { kind: "list"; entries: ListEntry[] };
 
-const LINE_END = /\r\n?|\n/;
+const LINE_END = /\r\n?|\n/g;
 const FENCE = /^[ \t]*(`{3,})[^`]*$/;
 const HEADING = /^#{1,3}[ \t]+(\S.*)$/;
 const ENTRY = /^([ \t]*)(?:[-*]|(\d{1,3}[.)]))[ \t]+(\S.*)$/;
 const TICK = /^\[([ xX])\][ \t]+(\S.*)$/;
 const MAX_DEPTH = 4;
+/** Up to the sign in the brackets of a checkbox. */
+const BOX = /^([ \t]*(?:[-*]|\d{1,3}[.)])[ \t]+\[)[ xX](?=\][ \t])/gm;
 
 /** An address is matched only to be passed over: marks inside it are a part of it. */
 const MARKS = /https?:\/\/[^\s<>"“”]+|`([^`\n]+)`|\*\*([^\s*](?:[^*\n]*[^\s*])?)\*\*/g;
@@ -54,7 +58,17 @@ function readRuns(text: string, isBold = false): Run[] {
 const widthOf = (indent: string): number => indent.replace(/\t/g, "    ").length;
 
 export function readBlocks(text: string): Block[] {
-  const lines = text.split(LINE_END);
+  const lines: string[] = [];
+  const starts: number[] = [];
+  let lineStart = 0;
+  for (const end of text.matchAll(LINE_END)) {
+    lines.push(text.slice(lineStart, end.index));
+    starts.push(lineStart);
+    lineStart = end.index + end[0].length;
+  }
+  lines.push(text.slice(lineStart));
+  starts.push(lineStart);
+
   const blocks: Block[] = [];
   /** Lines without a mark, until one with a mark comes. */
   let plain: string[] = [];
@@ -123,6 +137,7 @@ export function readBlocks(text: string): Block[] {
         depth: Math.min(indents.length, MAX_DEPTH),
         number: number ?? null,
         isDone: tick ? tick[1] !== " " : null,
+        tickAt: tick ? starts[index]! + line.length - content!.length + 1 : null,
         runs: [],
       };
       indents.push(width);
@@ -143,3 +158,17 @@ export function readBlocks(text: string): Block[] {
   closePlain(true);
   return blocks;
 }
+
+/** Whether a text looks any different from how it was written. */
+export const hasMarks = (text: string): boolean =>
+  readBlocks(text).some(
+    (block) => block.kind !== "text" || block.runs.some(({ kind }) => kind !== "plain"),
+  );
+
+/** The text with one box ticked or not, and nothing else changed. */
+export const setTick = (text: string, at: number, isDone: boolean): string =>
+  text.slice(0, at) + (isDone ? "x" : " ") + text.slice(at + 1);
+
+/** Whether only boxes were ticked between two texts. */
+export const isOnlyTicks = (before: string, after: string): boolean =>
+  before !== after && before.replace(BOX, "$1 ") === after.replace(BOX, "$1 ");

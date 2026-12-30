@@ -156,7 +156,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
 
       <ul className="space-y-4">
         {comments &&
-          mergeActivity(comments, history).map((entry) => {
+          mergeActivity(comments, history, item.description).map((entry) => {
             if (entry.kind === "comment") {
               const { comment } = entry;
               return (
@@ -180,8 +180,8 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
               );
             }
 
-            const { change } = entry;
-            const replaced = replacedDescription(change);
+            const { change, isTicking } = entry;
+            const replaced = isTicking ? null : replacedDescription(change);
             return (
               <li key={change.id} className="pl-9 text-[13px] text-ink-muted [overflow-wrap:anywhere]">
                 {commitLabel(change) ??
@@ -190,7 +190,9 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
                     userId: change.actorUserId,
                     currentUserId,
                   })}{" "}
-                {describeHistoryAction(change, { currentUserId, states, members })}
+                {isTicking
+                  ? "updated the checklist"
+                  : describeHistoryAction(change, { currentUserId, states, members })}
                 {readDetails(change).isByAssistant && " through an assistant"},{" "}
                 {formatWhen(change.createdAt)}
                 {replaced && (

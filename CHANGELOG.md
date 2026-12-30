@@ -48,6 +48,8 @@ date. Smaller changes are in the
 
 ### Added
 
+- Descriptions show formatting too, and the boxes of a checklist can be ticked.
+  ([#100](https://github.com/harshdeepsingh888-ps/Devforge/pull/100))
 - Comments, notes on projects and decisions show bold, code, headings, lists and
   checklists. ([#99](https://github.com/harshdeepsingh888-ps/Devforge/pull/99))
 - Web addresses and item keys such as CR-42 are links, in comments, descriptions, notes

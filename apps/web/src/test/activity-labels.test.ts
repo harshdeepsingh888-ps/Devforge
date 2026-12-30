@@ -290,6 +290,31 @@ test("activity: edits that say what changed are never folded together", () => {
   );
 });
 
+test("activity: boxes ticked one after the other are one line, a changed text is not", () => {
+  const change = (id: string, minute: number, from: string, actorUserId = "a") => ({
+    id,
+    action: "UPDATED",
+    actorUserId,
+    createdAt: `2026-01-01T00:0${minute}:00Z`,
+    metadataJson: details({ field: "description", from }),
+  });
+  const merged = mergeActivity(
+    [],
+    [
+      change("wrote", 0, ""),
+      change("text", 1, "- [ ] a\n- [ ] b"),
+      change("tick1", 2, "- [ ] a\n- [ ] c"),
+      change("tick2", 3, "- [x] a\n- [ ] c"),
+      change("theirs", 4, "- [x] a\n- [x] c", "b"),
+    ],
+    "- [ ] a\n- [x] c",
+  );
+  assert.deepEqual(
+    merged.map((entry) => entry.kind === "change" && [entry.change.id, entry.isTicking]),
+    [["theirs", true], ["tick2", true], ["text", false], ["wrote", false]],
+  );
+});
+
 test("activity: in a list about many items, an entry is a whole sentence", () => {
   const entry = { action: "TRANSITIONED", actorUserId: "a", actor: { id: "a", displayName: "Ada" } };
   assert.equal(

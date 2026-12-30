@@ -48,6 +48,8 @@ date. Smaller changes are in the
 
 ### Added
 
+- Web addresses and item keys such as CR-42 are links, in comments, descriptions, notes
+  and decisions. ([#98](https://github.com/harshdeepsingh888-ps/Devforge/pull/98))
 - **What changed since you were here.** The Status page lists moves, edits, new items,
   comments, commits and decisions, with a line where you were last time. Claude can ask
   for everything since a day.

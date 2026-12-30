@@ -15,6 +15,7 @@ import { handleWorkManagementError } from "./work-management.error-mapper.js";
 import {
   createWorkItemSchema,
   listWorkItemsSchema,
+  getItemRefsSchema,
   getMyWorkSchema,
   getWorkItemSchema,
   updateWorkItemSchema,
@@ -235,6 +236,19 @@ export const workManagementRoutes: FastifyPluginAsync<
         request.auth!.userId,
       ),
     }),
+  );
+
+  // WHICH ITEMS A TEXT NAMES
+  app.get<{ Params: { workspaceId: string }; Querystring: { keys: string } }>(
+    "/item-refs",
+    { schema: getItemRefsSchema },
+    async (request) => {
+      const items = await workItemRepository.findByKeys(
+        request.params.workspaceId,
+        request.query.keys.split(","),
+      );
+      return { data: items.map(({ id, key, title, projectId }) => ({ id, key, title, projectId })) };
+    },
   );
 
   // UPDATE WORK ITEM

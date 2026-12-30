@@ -115,6 +115,41 @@ export const getMyWorkSchema = {
   },
 };
 
+/** Keys looked up at once. A longer text asks twice. */
+export const ITEM_REFS_LIMIT = 50;
+
+export const getItemRefsSchema = {
+  tags: ["Work Management"],
+  summary: "Find items by their keys",
+  description:
+    `Which of these keys belong to an item of the workspace, for turning "CR-42" in a text into a link. At most ${ITEM_REFS_LIMIT}, separated by commas. Keys of nothing are left out.`,
+  params: {
+    type: "object",
+    required: ["workspaceId"],
+    properties: { workspaceId: { type: "string" } },
+  },
+  querystring: {
+    type: "object",
+    required: ["keys"],
+    additionalProperties: false,
+    properties: {
+      keys: {
+        type: "string",
+        maxLength: ITEM_REFS_LIMIT * 21,
+        pattern: `^[A-Z][A-Z0-9]{1,9}-[0-9]{1,9}(,[A-Z][A-Z0-9]{1,9}-[0-9]{1,9}){0,${ITEM_REFS_LIMIT - 1}}$`,
+      },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: { type: "array", items: { type: "object", additionalProperties: true } },
+      },
+    },
+  },
+};
+
 export const getWorkItemSchema = {
   tags: ["Work Management"],
   summary: "Get work item details",

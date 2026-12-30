@@ -5,6 +5,7 @@ import { AccountPanel } from "../components/account/AccountPanel";
 import { MembersPanel } from "../components/workspace/MembersPanel";
 import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
+import { ItemRefsProvider } from "../context/ItemRefsContext";
 import { useNavigate } from "../context/NavigateContext";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
 import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
@@ -32,7 +33,9 @@ interface AppShellProps {
 
 export const AppShell: React.FC<AppShellProps> = (props) => (
   <PeopleProvider key={props.workspace.id} workspaceId={props.workspace.id}>
-    <Shell {...props} />
+    <ItemRefsProvider workspaceId={props.workspace.id}>
+      <Shell {...props} />
+    </ItemRefsProvider>
   </PeopleProvider>
 );
 

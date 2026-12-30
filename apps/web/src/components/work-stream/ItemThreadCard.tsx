@@ -11,6 +11,7 @@ import {
   deploymentLabel,
   type ThreadLabel,
 } from "../../services/thread-labels";
+import { LinkedText } from "../ui/LinkedText";
 import type { ItemThread, ThreadCommit } from "../../types/api.types";
 
 const TEXT: Record<ThreadLabel["tone"], string> = {
@@ -52,7 +53,9 @@ const CommitStops: React.FC<{ commit: ThreadCommit }> = ({ commit }) => {
   return (
     <>
       <Stop mark="rounded-full border-2 border-ink-muted bg-page">
-        <p className="break-words font-medium">{commitTitle(commit.message)}</p>
+        <p className="break-words font-medium">
+          <LinkedText text={commitTitle(commit.message)} />
+        </p>
         <p className="text-[13px] text-ink-muted">
           {href ? (
             <a
@@ -151,7 +154,7 @@ export const ItemThreadCard: React.FC<{
                 </RouteLink>
               </p>
               <p className="mt-0.5 max-w-[68ch] whitespace-pre-wrap break-words text-ink-secondary">
-                {decision.decision}
+                <LinkedText text={decision.decision} />
               </p>
               <p className={`text-[13px] ${TEXT[status.tone]}`}>
                 Decision, {status.text.toLowerCase()}

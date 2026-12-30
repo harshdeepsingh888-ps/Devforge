@@ -367,6 +367,14 @@ export interface Release {
   };
 }
 
+/** What a key such as CR-42 stands for. */
+export interface ItemRef {
+  id: string;
+  key: string;
+  title: string;
+  projectId: string;
+}
+
 export interface SearchItemRef {
   id: string;
   key: string;

@@ -23,6 +23,8 @@ import {
   WorkItemTitleRequiredError,
   WorkflowNotFoundError,
   WorkItemNotFoundError,
+  WorkItemCannotBeIdeaError,
+  WorkItemStartStateInvalidError,
 } from "../work-management.errors.js";
 import { WorkspacePermissionDeniedError } from "../../workspaces/workspace.errors.js";
 
@@ -1207,4 +1209,75 @@ test("Items are numbered per project and keep their key when edited", async () =
   assert.equal(edited?.title, "Renamed");
   assert.equal(edited?.key, "CE-1");
   assert.equal(edited?.number, 1);
+});
+
+test("work that was finished before it was written down starts in that state", async () => {
+  const { ws1, project1, workItemService, historyRepo, backlogState, doneState } = await setupTestContext();
+  const create = (extra: object) =>
+    workItemService.createWorkItem({
+      workspaceId: ws1.id,
+      projectId: project1.id,
+      actorUserId: "dev-1",
+      type: "TASK",
+      title: "Sign in",
+      ...extra,
+    });
+
+  const built = await create({ stateName: " done " });
+  assert.equal(built.workflowStateId, doneState.id);
+  assert.ok(built.completedAt);
+  const history = await historyRepo.findByWorkItem(ws1.id, built.id);
+  assert.deepEqual(
+    history.map(({ action, toStateId, metadataJson }) => [action, toStateId, metadataJson]),
+    [["CREATED", doneState.id, '{"changes":[{"field":"state","to":"Done"}]}']],
+  );
+
+  const fresh = await create({ stateName: "Backlog" });
+  assert.equal(fresh.workflowStateId, backlogState.id);
+  assert.equal(fresh.completedAt, null);
+  assert.equal((await historyRepo.findByWorkItem(ws1.id, fresh.id))[0]!.metadataJson, null);
+
+  await assert.rejects(create({ stateName: "Shipped" }), /no state "Shipped"\. The states are Backlog, In Progress, Done\./);
+  await assert.rejects(create({ stateName: "Done", isIdea: true }), WorkItemCannotBeIdeaError);
+});
+
+test("nobody writes work down in a state they could not move it to", async () => {
+  const { ws1, project1, workItemService, workflowRepo, workItemRepo } = await setupTestContext();
+  const workflow = await workflowRepo.createWorkflow({ workspaceId: ws1.id, name: "Guarded" });
+  const [backlog, doing, done] = await workflowRepo.findStatesByWorkflow(workflow.id);
+  const released = await workflowRepo.createState({
+    workflowId: workflow.id,
+    name: "Released",
+    category: "COMPLETED",
+    position: 9,
+  });
+  const nowhere = await workflowRepo.createState({
+    workflowId: workflow.id,
+    name: "Nowhere",
+    category: "STARTED",
+    position: 10,
+  });
+  await workflowRepo.createTransition({
+    workflowId: workflow.id,
+    fromStateId: done!.id,
+    toStateId: released.id,
+    requiredRole: "ADMIN",
+  });
+  const create = (actorUserId: string, stateName: string) =>
+    workItemService.createWorkItem({
+      workspaceId: ws1.id,
+      projectId: project1.id,
+      workflowId: workflow.id,
+      actorUserId,
+      type: "TASK",
+      title: `${actorUserId} ${stateName}`,
+      stateName,
+    });
+
+  await assert.rejects(create("dev-1", released.name), WorkItemStartStateInvalidError);
+  assert.equal((await create("owner-1", released.name)).workflowStateId, released.id);
+  await assert.rejects(create("owner-1", nowhere.name), /from Backlog to Nowhere/);
+  assert.equal((await create("dev-1", doing!.name)).workflowStateId, doing!.id);
+  assert.ok(backlog);
+  assert.equal((await workItemRepo.findByWorkspace(ws1.id, project1.id)).length, 2);
 });

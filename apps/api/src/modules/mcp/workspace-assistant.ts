@@ -30,6 +30,7 @@ import {
   type WorkspaceRole,
 } from "../workspaces/workspace.types.js";
 import { openBlockers } from "../work-management/blockers.js";
+import { fillFromRepository } from "./fill-from-repository.js";
 import { Refusal, refusalText } from "./refusal.js";
 
 export interface AssistantDependencies {
@@ -54,6 +55,8 @@ export interface NewItem {
   story_points?: number | undefined;
   due_date?: string | undefined;
   idea?: boolean | undefined;
+  /** The state it is in already, by name. */
+  state?: string | undefined;
   assignee?: string | undefined;
   /** An item key, or the `ref` of an earlier item. */
   parent?: string | undefined;
@@ -109,6 +112,8 @@ const fromTo = (from: string | number | null, to: string | number | null): strin
 
 function describeField(field: FieldChange, change: StandingChange): string {
   switch (field.field) {
+    case "state":
+      return `as ${field.to}`;
     case "idea":
       return field.to ? "put with the ideas" : "made real work";
     case "description":
@@ -134,7 +139,8 @@ function describeChange(change: StandingChange): string {
     : signature({ by: change.actor?.displayName ?? null, byAssistant: isByAssistant });
   switch (change.action) {
     case "CREATED":
-      return `${changes.some(({ field }) => field === "idea") ? "written down as an idea" : "created"} by ${by}`;
+      if (changes.some(({ field }) => field === "idea")) return `written down as an idea by ${by}`;
+      return `${["created", ...changes.map((field) => describeField(field, change))].join(" ")} by ${by}`;
     case "TRANSITIONED":
       return `moved ${fromTo(change.fromState, change.toState)} by ${by}`;
     default:
@@ -247,7 +253,7 @@ export class WorkspaceAssistant {
       `${project.key}: ${project.name} (${project.status})`,
       ...(project.description ? [project.description] : []),
       counts.total === 0
-        ? "No work is recorded yet."
+        ? `No work is recorded yet.${ideaCount === 0 && hasMinimumRole(this.role, "DEVELOPER") ? ` If there is a repository for this project, offer to fill the project from it. How: ${fillFromRepository(project.key)}` : ""}`
         : `${counts.done} of ${counts.total} items done, ${counts.doing} in progress, ${counts.waiting} not started. Items that only group others are not counted.`,
       ...(standing.lastActivityAt ? [`Last activity ${day(standing.lastActivityAt)}.`] : []),
       ...(standing.note
@@ -459,7 +465,8 @@ export class WorkspaceAssistant {
       if (twin) {
         // Asking twice must not fill the board twice.
         if (wanted.ref) byRef.set(wanted.ref, twin);
-        lines.push(`Skipped "${title}": it is already here as ${twin.key}${twin.ideaSince ? ", an idea" : ""}.`);
+        const where = twin.ideaSince ? "an idea" : `in ${await this.stateName(twin)}`;
+        lines.push(`Skipped "${title}": it is already here as ${twin.key}, ${where}.`);
         continue;
       }
 
@@ -478,6 +485,7 @@ export class WorkspaceAssistant {
           storyPoints: wanted.story_points,
           dueDate: wanted.due_date,
           isIdea: wanted.idea,
+          stateName: wanted.state,
           parentId: parent?.id,
           assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
           via: "assistant",

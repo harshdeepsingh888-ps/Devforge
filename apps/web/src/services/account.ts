@@ -33,6 +33,10 @@ export const passwordChangedMessage = (endedSessions: number, deletedKeys: numbe
     .filter(Boolean)
     .join(" ");
 
+/** What to say to Claude in the folder of a project's code. */
+export const fillRequest = (projectName: string): string =>
+  `Look at this repository and fill the DevForge project "${projectName}" from it.`;
+
 /**
  * What to run once in a terminal. For every folder on the computer ("user"),
  * because one workspace holds the projects of several repositories.

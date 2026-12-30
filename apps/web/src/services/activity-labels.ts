@@ -101,6 +101,12 @@ export function commitLabel(entry: { metadataJson?: string | null }): string | n
   return commit && `Commit ${commit.sha.slice(0, 7)}${commit.by ? ` by ${commit.by}` : ""}`;
 }
 
+/** " as Done" for work that was written down when it was begun or finished already. */
+function asState(entry: { metadataJson?: string | null }): string {
+  const to = readDetails(entry).changes.find(({ field }) => field === "state")?.to;
+  return isWord(to) ? ` as ${to}` : "";
+}
+
 /** The description this change replaced, or null when there was none. */
 export function replacedDescription(entry: { metadataJson?: string | null }): string | null {
   const from = readDetails(entry).changes.find(({ field }) => field === "description")?.from;
@@ -226,7 +232,7 @@ export function describeHistoryAction(
     case "CREATED":
       return readDetails(entry).changes.some(({ field }) => field === "idea")
         ? "wrote this down as an idea"
-        : "created this item";
+        : `created this item${asState(entry)}`;
 
     case "TRANSITIONED": {
       const from = entry.fromState ?? stateName(entry.fromStateId, context.states);
@@ -289,7 +295,7 @@ export function describeChangeOf(
     itemCount > 1
       ? readDetails(entry).changes.some(({ field }) => field === "idea")
         ? `wrote down ${itemCount} ideas`
-        : `created ${itemCount} items`
+        : `created ${itemCount} items${asState(entry)}`
       : describeHistoryAction(entry, { currentUserId: null, states: [], members: [] });
   return `${who} ${what}${readDetails(entry).isByAssistant ? " through an assistant" : ""}`;
 }

@@ -21,6 +21,8 @@ export type FieldChange =
   | { field: "blockedBy"; from: string | null; to: string | null }
   | { field: "assignee" }
   | { field: "idea"; to: boolean }
+  /** Work that was written down after it was begun or finished. Only on CREATED. */
+  | { field: "state"; to: string }
   /**
    * Only the text that was replaced, which is stored nowhere else. The newer one
    * is in the item or in the next entry; keeping both would store all texts twice.

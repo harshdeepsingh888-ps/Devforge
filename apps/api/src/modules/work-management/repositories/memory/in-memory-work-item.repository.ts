@@ -35,7 +35,7 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
       storyPoints: input.storyPoints ?? null,
       dueDate: input.dueDate ?? null,
       ideaSince: input.ideaSince ?? null,
-      completedAt: null,
+      completedAt: input.completedAt ?? null,
       createdAt: timestamp,
       updatedAt: timestamp,
     };

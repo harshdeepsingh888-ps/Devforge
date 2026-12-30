@@ -66,7 +66,8 @@ Create a key under **Account settings → Connect Claude** and run the command i
 ask Claude Code, in plain words:
 
 - "We need a live leaderboard, high priority, for Priya. The timer bug is urgent and mine."
-- "Look at this repository and add what is built and what is left."
+- "Look at this repository and fill the DevForge project "Agent Race" from it." An empty
+  project has this sentence ready to copy.
 - "Where did I leave the checkout project?"
 - "I am stopping for today. Write down where we are."
 

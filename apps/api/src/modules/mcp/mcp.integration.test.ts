@@ -215,7 +215,7 @@ test("asking for the same items twice does not add them twice", async (t) => {
     items: [items[0], { type: "FEATURE", title: "Receipts", parent: "e" }, { ...items[1], title: " refunds " }],
   });
   assert.equal(again.isError, false);
-  assert.match(again.text, new RegExp(`Skipped "Payments": it is already here as ${project}-1`));
+  assert.match(again.text, new RegExp(`Skipped "Payments": it is already here as ${project}-1, in Backlog\\.`));
   assert.match(again.text, /Skipped "refunds"/);
   assert.match((await call("get_item", { item: `${project}-3` })).text, /Receipts[^]*Part of: \w+-1/);
 });
@@ -574,4 +574,55 @@ test("an assistant records what an item waits for, and is told while it still ho
   await call("set_blocker", { item: page, blocked_by: endpoint, blocked: false });
   assert.doesNotMatch((await call("get_item", { item: page })).text, /Blocked by/);
   assert.match(await status(), new RegExp(`no longer blocked by ${endpoint}`));
+});
+
+test("a project is filled from code that exists: built, half built and left", async (t) => {
+  const { client, call, project, workspaceId, person, join, keyFor, connect } = await atWork(t);
+  const empty = (await call("get_project_status", { project })).text;
+  assert.match(empty, /No work is recorded yet\. .*offer to fill .*wait for a yes before you add anything/);
+  const { messages } = await client.getPrompt({ name: "fill_from_repository", arguments: { project } });
+  assert.match((messages[0]!.content as { text: string }).text, /wait for a yes before you add anything/);
+
+  const eve = await person("Eve");
+  await join(workspaceId, eve.id, "VIEWER");
+  const viewer = await connect(await keyFor(eve, workspaceId));
+  assert.doesNotMatch((await viewer.call("get_project_status", { project })).text, /offer to fill/);
+
+  const items = [
+    { ref: "accounts", type: "EPIC", title: "Accounts", state: "Done" },
+    { type: "TASK", title: "Sign up", parent: "accounts", state: "Done" },
+    { type: "TASK", title: "Sign in", parent: "accounts", state: "done" },
+    { type: "TASK", title: "Reset the password", state: "In Progress" },
+    { type: "TASK", title: "Delete an account" },
+    { type: "TASK", title: "Sign in with GitHub", idea: true },
+  ];
+  const made = await call("create_items", { project, items });
+  assert.equal(made.isError, false, made.text);
+  assert.match(made.text, new RegExp(`Created ${project}-2 TASK "Sign up" \\| Done`));
+
+  await call("add_comment", { item: `${project}-4`, text: "The mail is sent. Left: the form." });
+  await call("leave_note", { project, text: "Accounts work. Next: the reset form." });
+  const status = (await call("get_project_status", { project })).text;
+  assert.match(status, /2 of 4 items done, 1 in progress, 1 not started/);
+  assert.match(status, /Accounts: 2 of 2 done/);
+  assert.match(status, /Last note, .*: The mail is sent/);
+  assert.doesNotMatch(status, /offer to fill|Nobody recorded/);
+  assert.match(status, new RegExp(`${project}-1, ${project}-2, ${project}-3, created as Done by Ada Lovelace through an assistant`));
+  assert.match(status, new RegExp(`${project}-4 "Reset the password", created as In Progress by`));
+
+  // Asked again after more was built: nothing twice, and it says where each one stands.
+  const again = await call("create_items", { project, items });
+  assert.match(again.text, new RegExp(`"Sign up": it is already here as ${project}-2, in Done\\.`));
+  assert.match(again.text, new RegExp(`"Sign in with GitHub": it is already here as ${project}-6, an idea\\.`));
+
+  const refused = await call("create_items", {
+    project,
+    items: [
+      { type: "TASK", title: "One", state: "Shipped" },
+      { type: "TASK", title: "Two", state: "Done", idea: true },
+    ],
+  });
+  assert.equal(refused.isError, true);
+  assert.match(refused.text, /"One": There is no state "Shipped"\. The states are Backlog, In Progress, Done\./);
+  assert.match(refused.text, /"Two": This cannot be put with the ideas: it is in Done already/);
 });

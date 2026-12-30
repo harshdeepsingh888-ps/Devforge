@@ -15,6 +15,7 @@ import { Avatar } from "../ui/Avatar";
 import { TypeIcon } from "../ui/WorkItemMarks";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
 import { openOnArrow } from "../ui/open-on-arrow";
+import { DueDateField } from "./DueDateField";
 
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
 const NEW_TEAM = "new-team";
@@ -25,6 +26,8 @@ interface ItemPropertiesProps {
   allItems: WorkItem[];
   canEdit: boolean;
   canCreateTeam: boolean;
+  /** Neither finished nor an idea. */
+  isOpen: boolean;
   /** Saves the change. Answers whether it was saved. */
   onSave: (updates: UpdateWorkItemInput) => Promise<boolean>;
   onOpenItem: (item: WorkItem) => void;
@@ -36,6 +39,7 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   allItems,
   canEdit,
   canCreateTeam,
+  isOpen,
   onSave,
   onOpenItem,
 }) => {
@@ -215,6 +219,16 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
           Points are a whole number from 0 to 1000.
         </dd>
       )}
+
+      <dt>Due date</dt>
+      <dd>
+        <DueDateField
+          dueDate={item.dueDate ?? null}
+          isOpen={isOpen}
+          canEdit={canEdit}
+          onSave={(dueDate) => onSave({ dueDate })}
+        />
+      </dd>
 
       <dt>Team</dt>
       <dd>

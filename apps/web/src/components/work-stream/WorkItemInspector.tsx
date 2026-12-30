@@ -88,6 +88,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   const doneCount = workInside.filter((child) =>
     states.some((state) => state.id === child.workflowStateId && heatOf(state) === "cool"),
   ).length;
+  const isUnfinished =
+    !isIdea(item) &&
+    states.some(
+      (state) => state.id === item.workflowStateId && ["cold", "hot"].includes(heatOf(state)),
+    );
   const canHaveChildren = !isIdea(item) && (item.type === "EPIC" || item.type === "FEATURE");
   // The server refuses the rest, so this only leaves out what cannot work.
   const canBecomeIdea =
@@ -269,6 +274,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 allItems={allItems}
                 canEdit={canEdit}
                 canCreateTeam={role === "OWNER" || role === "ADMIN"}
+                isOpen={isUnfinished}
                 onSave={async (updates) => (await save(updates)) !== null}
                 onOpenItem={onSelectItem}
               />

@@ -29,8 +29,8 @@ Everything in this list is in the web app and covered by tests.
   workspace.
 - **Projects.** Create, archive, restore and delete projects inside a workspace.
 - **Work items.** Epics, features, tasks and bugs, with the hierarchy enforced
-  (a feature needs an epic, a task a feature). Priority, story points, assignee,
-  team and parent, and a short key such as `CR-42`. Ideas stay apart until
+  (a feature needs an epic, a task a feature). Priority, story points, due date,
+  assignee, team and parent, and a short key such as `CR-42`. Ideas stay apart until
   someone decides on them. A board you can drag cards on and a list, both with search
   and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,

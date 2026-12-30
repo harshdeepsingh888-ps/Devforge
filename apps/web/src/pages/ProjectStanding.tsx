@@ -6,7 +6,7 @@ import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { FormattedText } from "../components/ui/FormattedText";
 import { LinkedText } from "../components/ui/LinkedText";
 import { ListSection } from "../components/ui/ListSection";
-import { ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
+import { DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { describeChangeOf, formatWhen } from "../services/activity-labels";
@@ -325,6 +325,7 @@ const ItemHeading: React.FC<
       <TypeMark type={item.type} />
       <ItemKey itemKey={item.key} />
       <PriorityMark priority={item.priority} />
+      <DueMark dueDate={item.dueDate} />
       <span>{item.assignee ?? "Nobody"}</span>
       {item.partOf && <span className="min-w-0 truncate">Part of {item.partOf}</span>}
     </div>

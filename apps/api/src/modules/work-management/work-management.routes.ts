@@ -88,6 +88,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       priority?: WorkItemPriority;
       isIdea?: boolean;
       storyPoints?: number | null;
+      dueDate?: string | null;
     };
   }>(
     "/projects/:projectId/work-items",
@@ -111,6 +112,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           teamId: request.body.teamId,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          dueDate: request.body.dueDate,
           isIdea: request.body.isIdea,
         });
 
@@ -262,6 +264,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       priority?: WorkItemPriority;
       isIdea?: boolean;
       storyPoints?: number | null;
+      dueDate?: string | null;
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
@@ -285,6 +288,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           description: request.body.description,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          dueDate: request.body.dueDate,
           isIdea: request.body.isIdea,
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,
@@ -309,6 +313,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       priority?: WorkItemPriority;
       isIdea?: boolean;
       storyPoints?: number | null;
+      dueDate?: string | null;
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
@@ -333,6 +338,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           description: request.body.description,
           priority: request.body.priority,
           storyPoints: request.body.storyPoints,
+          dueDate: request.body.dueDate,
           isIdea: request.body.isIdea,
           assigneeUserId: request.body.assigneeUserId,
           teamId: request.body.teamId,

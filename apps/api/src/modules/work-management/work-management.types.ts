@@ -105,6 +105,8 @@ export interface BaseWorkItem {
   reporterUserId: string;
   priority: WorkItemPriority;
   storyPoints: number | null;
+  /** A day such as 2027-01-31, the same one wherever it is read. Never an instant. */
+  dueDate: string | null;
   /** Since when it is only an idea, which counts nowhere. Null for work. */
   ideaSince: string | null;
   completedAt: string | null;
@@ -140,6 +142,7 @@ export interface CreateWorkItemInput {
   reporterUserId: string;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  dueDate?: string | null | undefined;
 }
 
 export interface Comment {

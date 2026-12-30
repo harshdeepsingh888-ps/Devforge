@@ -15,6 +15,7 @@ export type FieldChange =
   | { field: "type"; from: WorkItemType; to: WorkItemType }
   | { field: "priority"; from: WorkItemPriority; to: WorkItemPriority }
   | { field: "storyPoints"; from: number | null; to: number | null }
+  | { field: "dueDate"; from: string | null; to: string | null }
   | { field: "team" | "parent"; from: string | null; to: string | null }
   | { field: "assignee" }
   | { field: "idea"; to: boolean }
@@ -109,6 +110,9 @@ export async function describeChanges(
   }
   if (updates.storyPoints !== undefined) {
     changes.push({ field: "storyPoints", from: existing.storyPoints, to: updates.storyPoints });
+  }
+  if (updates.dueDate !== undefined) {
+    changes.push({ field: "dueDate", from: existing.dueDate, to: updates.dueDate });
   }
   if (updates.assigneeUserId !== undefined) changes.push({ field: "assignee" });
   if (updates.teamId !== undefined) {

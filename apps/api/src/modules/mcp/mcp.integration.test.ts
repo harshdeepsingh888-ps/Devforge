@@ -515,3 +515,27 @@ test("an assistant sees the review column where there is one, and moves work thr
   assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Done/);
   assert.match((await call("move_item", { item, state: "Done" })).text, /^Moved .* Done/);
 });
+
+test("an assistant sets, reads and removes a due date", async (t) => {
+  const { call, project } = await atWork(t);
+  const item = `${project}-1`;
+  const made = await call("create_items", {
+    project,
+    items: [{ type: "TASK", title: "Send the invoice", due_date: "2026-12-31" }],
+  });
+  assert.match(made.text, /due 2026-12-31/);
+  assert.match((await call("get_item", { item })).text, /due 2026-12-31/);
+  assert.match((await call("get_project_status", { project })).text, /Send the invoice.*due 2026-12-31/);
+
+  assert.match((await call("update_item", { item, due_date: "2027-01-01" })).text, /due 2027-01-01/);
+  for (const due_date of ["2026-02-30", "2026-13-01", "0000-01-01", "next week"]) {
+    assert.equal((await call("update_item", { item, due_date })).isError, true, due_date);
+  }
+  assert.match((await call("get_item", { item })).text, /due 2027-01-01/);
+  assert.match(
+    (await call("get_project_status", { project, changes_since: "2020-01-01" })).text,
+    /due date from 2026-12-31 to 2027-01-01/,
+  );
+
+  assert.doesNotMatch((await call("update_item", { item, due_date: null })).text, /due /);
+});

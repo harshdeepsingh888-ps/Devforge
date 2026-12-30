@@ -7,6 +7,7 @@
  * ever shows a raw user id: when no name is known, the label says so.
  */
 
+import { formatDay } from "./due-date.ts";
 import { isOnlyTicks } from "./formatted-text.ts";
 import { priorityLabel, typeLabel } from "./labels.ts";
 
@@ -175,6 +176,14 @@ function describeChange(
     case "storyPoints":
       if (!isWord(to)) return isWord(from) ? `removed the points (${from})` : "changed the points";
       return isWord(from) ? `changed the points from ${from} to ${to}` : `set the points to ${to}`;
+
+    case "dueDate": {
+      const [before, after] = [from, to].map((day) => (typeof day === "string" ? formatDay(day) : ""));
+      if (!after) return `removed the due date${before && ` (${before})`}`;
+      return before
+        ? `changed the due date from ${before} to ${after}`
+        : `set the due date to ${after}`;
+    }
 
     case "assignee": {
       const before = nameOf(entry.fromAssignee, entry.fromAssigneeUserId, entry.actorUserId, context);

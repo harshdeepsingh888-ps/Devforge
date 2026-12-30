@@ -12,6 +12,10 @@ type WorkItemDatabaseClient = Pick<PrismaClient, "workItem">;
 /** The item key starts with the project's key, so every read brings it along. */
 const WITH_PROJECT_KEY = { project: { select: { key: true } } } as const;
 
+/** The driver hands a day over as midnight UTC, and takes it back the same way. */
+const dayOf = (date: Date): string => date.toISOString().slice(0, 10);
+const fromDay = (day: string): Date => new Date(`${day}T00:00:00Z`);
+
 function toWorkItemDomain(raw: any): WorkItem {
   return {
     id: raw.id,
@@ -31,6 +35,7 @@ function toWorkItemDomain(raw: any): WorkItem {
     reporterUserId: raw.reporterUserId,
     priority: raw.priority,
     storyPoints: raw.storyPoints ?? null,
+    dueDate: raw.dueDate ? dayOf(raw.dueDate) : null,
     ideaSince: raw.ideaSince ? raw.ideaSince.toISOString() : null,
     completedAt: raw.completedAt ? (raw.completedAt instanceof Date ? raw.completedAt.toISOString() : raw.completedAt) : null,
     createdAt: raw.createdAt instanceof Date ? raw.createdAt.toISOString() : raw.createdAt,
@@ -60,6 +65,7 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
         reporterUserId: input.reporterUserId,
         priority: input.priority ?? "MEDIUM",
         storyPoints: input.storyPoints ?? null,
+        dueDate: input.dueDate ? fromDay(input.dueDate) : null,
         ideaSince: input.ideaSince ?? null,
       },
       include: WITH_PROJECT_KEY,
@@ -181,6 +187,8 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     if (updates.description !== undefined) data.description = updates.description;
     if (updates.priority !== undefined) data.priority = updates.priority;
     if (updates.storyPoints !== undefined) data.storyPoints = updates.storyPoints;
+    if (updates.dueDate !== undefined)
+      data.dueDate = updates.dueDate ? fromDay(updates.dueDate) : null;
     if (updates.assigneeUserId !== undefined) data.assigneeUserId = updates.assigneeUserId;
     if (updates.teamId !== undefined) data.teamId = updates.teamId;
     if (updates.parentId !== undefined) data.parentId = updates.parentId;

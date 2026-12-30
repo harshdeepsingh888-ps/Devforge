@@ -1,6 +1,17 @@
 /** Far above any estimate, and far below what the database column can hold. */
 export const STORY_POINTS_MAX = 1_000;
 
+/** Years people plan in. It also stops a year that is only half typed, such as 0202. */
+export const DUE_DATE_PATTERN = "^20[0-9]{2}-";
+
+const dueDate = {
+  type: "string",
+  format: "date",
+  pattern: DUE_DATE_PATTERN,
+  nullable: true,
+  description: "A day such as 2027-01-31, without a time.",
+};
+
 export const createWorkItemSchema = {
   tags: ["Work Management"],
   summary: "Create a work item",
@@ -35,6 +46,7 @@ export const createWorkItemSchema = {
         maximum: STORY_POINTS_MAX,
         nullable: true,
       },
+      dueDate,
       isIdea: {
         type: "boolean",
         description: "An idea counts nowhere until it is moved or made real work.",
@@ -204,6 +216,7 @@ export const updateWorkItemSchema = {
         maximum: STORY_POINTS_MAX,
         nullable: true,
       },
+      dueDate,
       isIdea: {
         type: "boolean",
         description: "An idea counts nowhere until it is moved or made real work.",

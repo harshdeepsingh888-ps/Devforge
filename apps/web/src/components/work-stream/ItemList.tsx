@@ -5,7 +5,7 @@ import { heatOf, sortByUrgency } from "../../services/board";
 import type { WorkItem, WorkflowState } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { StateMark } from "../ui/StateMark";
-import { ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import type { ItemActions } from "./Board";
 import { ItemLink } from "./ItemLink";
 
@@ -51,6 +51,7 @@ export const ItemList: React.FC<ItemListProps> = ({
         {groups.map((state) => {
           const group = sorted.filter((item) => item.workflowStateId === state.id);
           if (group.length === 0) return null;
+          const isOpen = ["cold", "hot"].includes(heatOf(state));
 
           return (
             <tbody key={state.id}>
@@ -94,9 +95,15 @@ export const ItemList: React.FC<ItemListProps> = ({
                             {parent}
                           </span>
                         )}
-                        <span className="list-marks flex gap-3">
+                        {isOpen && item.dueDate && (
+                          <span className="list-inline shrink-0">
+                            <DueMark dueDate={item.dueDate} />
+                          </span>
+                        )}
+                        <span className="list-marks flex flex-wrap gap-x-3">
                           <TypeMark type={item.type} />
                           <PriorityMark priority={item.priority} />
+                          {isOpen && <DueMark dueDate={item.dueDate} />}
                         </span>
                       </span>
                     </td>

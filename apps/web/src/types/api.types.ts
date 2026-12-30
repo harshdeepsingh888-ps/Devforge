@@ -113,6 +113,8 @@ export interface WorkItem {
   teamId?: string | null;
   parentId?: string | null;
   storyPoints?: number | null;
+  /** A day such as 2027-01-31; see services/due-date. */
+  dueDate?: string | null;
   /** Since when it is only an idea. Null or absent for work. */
   ideaSince?: string | null;
   createdAt?: string;
@@ -164,6 +166,8 @@ export interface StandingItem {
   type: WorkItemType;
   title: string;
   priority: WorkItemPriority;
+  /** Absent from an older API. */
+  dueDate?: string | null;
   state: string;
   assignee: string | null;
   /** Such as "CR-1 Payments". */
@@ -425,6 +429,8 @@ export interface MyWorkItem {
   type: WorkItemType;
   title: string;
   priority: WorkItemPriority;
+  /** Absent from an older API. */
+  dueDate?: string | null;
   state: string;
   project: { id: string; name: string };
 }
@@ -450,6 +456,8 @@ export interface UpdateWorkItemInput {
   description?: string | null;
   priority?: WorkItemPriority;
   storyPoints?: number | null;
+  /** A day such as 2027-01-31; see services/due-date. */
+  dueDate?: string | null;
   assigneeUserId?: string | null;
   teamId?: string | null;
   parentId?: string | null;

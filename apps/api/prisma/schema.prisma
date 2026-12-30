@@ -325,6 +325,8 @@ model WorkItem {
   reporterUserId  String
   priority        WorkItemPriority @default(MEDIUM)
   storyPoints     Int?
+  /// A day on the calendar, without a time or a zone.
+  dueDate         DateTime?        @db.Date
 
   /// Since when it is only an idea. Null for work, which is what counts.
   ideaSince   DateTime?

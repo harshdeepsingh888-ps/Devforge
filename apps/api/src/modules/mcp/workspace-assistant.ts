@@ -51,6 +51,7 @@ export interface NewItem {
   description?: string | undefined;
   priority?: WorkItemPriority | undefined;
   story_points?: number | undefined;
+  due_date?: string | undefined;
   idea?: boolean | undefined;
   assignee?: string | undefined;
   /** An item key, or the `ref` of an earlier item. */
@@ -74,6 +75,7 @@ export interface ItemChanges {
   description_version?: string | undefined;
   priority?: WorkItemPriority | undefined;
   story_points?: number | null | undefined;
+  due_date?: string | null | undefined;
   assignee?: string | null | undefined;
   parent?: string | null | undefined;
 }
@@ -114,6 +116,8 @@ function describeField(field: FieldChange, change: StandingChange): string {
       return `assignee ${fromTo(change.fromAssignee?.displayName ?? null, change.toAssignee?.displayName ?? null)}`;
     case "title":
       return `renamed from "${field.from}"`;
+    case "dueDate":
+      return `due date ${fromTo(field.from, field.to)}`;
     default:
       return `${field.field === "storyPoints" ? "points" : field.field} ${fromTo(field.from, field.to)}`;
   }
@@ -226,6 +230,7 @@ export class WorkspaceAssistant {
         `${item.key} ${item.type} "${item.title}"`,
         item.priority,
         item.assignee ?? "unassigned",
+        ...(item.dueDate ? [`due ${item.dueDate}`] : []),
         ...(item.partOf ? [`part of ${item.partOf}`] : []),
       ].join(" | ");
     const note = (note: StandingNote) => `${signed(note)}: ${note.text}`;
@@ -459,6 +464,7 @@ export class WorkspaceAssistant {
           description: wanted.description,
           priority: wanted.priority,
           storyPoints: wanted.story_points,
+          dueDate: wanted.due_date,
           isIdea: wanted.idea,
           parentId: parent?.id,
           assigneeUserId: wanted.assignee && (await this.findPerson(wanted.assignee)),
@@ -507,6 +513,7 @@ export class WorkspaceAssistant {
       description: changes.description,
       priority: changes.priority,
       storyPoints: changes.story_points,
+      dueDate: changes.due_date,
       assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
       parentId: parent ? (await this.findItem(parent)).id : parent,
       seen: { descriptionVersion: item.descriptionVersion },
@@ -717,6 +724,7 @@ export class WorkspaceAssistant {
       name,
       item.priority,
       ...(item.storyPoints === null ? [] : [`${item.storyPoints} points`]),
+      ...(item.dueDate ? [`due ${item.dueDate}`] : []),
       item.assigneeUserId ? await this.nameOf(item.assigneeUserId) : "unassigned",
     ].join(" | ");
   }

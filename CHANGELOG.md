@@ -48,6 +48,10 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Due dates.** An item can have a day it is due. Open work says so on the board, in the
+  list, on My work and on Status, and says when it is late. Claude can set one when you
+  name it. Nobody gets a reminder yet.
+  ([#102](https://github.com/harshdeepsingh888-ps/Devforge/pull/102))
 - An optional In Review column, for work that is written but not checked yet. An owner or
   admin adds it from the menu of In Progress on the board.
   ([#101](https://github.com/harshdeepsingh888-ps/Devforge/pull/101))

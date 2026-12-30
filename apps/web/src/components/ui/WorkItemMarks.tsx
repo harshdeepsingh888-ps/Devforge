@@ -3,6 +3,7 @@ import {
   ArrowDown,
   Blocks,
   Bug,
+  CalendarClock,
   ChevronsUp,
   Flame,
   Layers,
@@ -11,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { describeDue, type Due } from "../../services/due-date";
 import { priorityLabel, typeLabel } from "../../services/labels";
 import type { WorkItemPriority, WorkItemType } from "../../types/api.types";
 
@@ -72,6 +74,33 @@ export const PriorityMark: React.FC<{
     >
       <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
       <span>{priorityLabel(key)}</span>
+    </span>
+  );
+};
+
+const DUE_TONES: Record<Due["urgency"], string> = {
+  late: "text-danger",
+  today: "text-warn",
+  later: "text-ink-muted",
+};
+
+/** When open work is due: "Due Jan 31", "Overdue, Jan 3". Finished work needs none. */
+export const DueMark: React.FC<{
+  dueDate: string | null | undefined;
+  /** Beside the date itself: speaks up only when it is late or today. */
+  isBrief?: boolean;
+  className?: string;
+}> = ({ dueDate, isBrief = false, className = "" }) => {
+  if (!dueDate) return null;
+  const { label, urgency } = describeDue(dueDate);
+  if (isBrief && urgency === "later") return null;
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium ${DUE_TONES[urgency]} ${className}`}
+    >
+      <CalendarClock className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>{isBrief && urgency === "late" ? "Overdue" : label}</span>
     </span>
   );
 };

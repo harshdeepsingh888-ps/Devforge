@@ -1,4 +1,4 @@
-import type { WorkItem, WorkItemPriority } from "./work-management.types.js";
+import type { WorkItem, WorkItemPriority, WorkItemType } from "./work-management.types.js";
 
 /** What did it, when it was not the person themself at the screen. */
 export type ChangedVia = "assistant" | { commit: { sha: string; by: string } };
@@ -12,6 +12,7 @@ export type ChangedVia = "assistant" | { commit: { sha: string; by: string } };
  */
 export type FieldChange =
   | { field: "title"; from: string; to: string }
+  | { field: "type"; from: WorkItemType; to: WorkItemType }
   | { field: "priority"; from: WorkItemPriority; to: WorkItemPriority }
   | { field: "storyPoints"; from: number | null; to: number | null }
   | { field: "team" | "parent"; from: string | null; to: string | null }
@@ -75,6 +76,9 @@ export async function describeChanges(
       from: existing.description || null,
       isEmptyNow: !updates.description,
     });
+  }
+  if (updates.type !== undefined) {
+    changes.push({ field: "type", from: existing.type, to: updates.type });
   }
   if (updates.priority !== undefined) {
     changes.push({ field: "priority", from: existing.priority, to: updates.priority });

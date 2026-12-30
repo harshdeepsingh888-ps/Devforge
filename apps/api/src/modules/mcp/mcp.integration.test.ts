@@ -257,6 +257,11 @@ test("only the given fields change, and null clears one", async (t) => {
   assert.match((await call("get_item", { item })).text, /Keep me/);
   assert.match((await call("find_items", { priority: "HIGH", text: "keep" })).text, /"One"/);
   assert.match((await call("find_items", { assignee: "me" })).text, /No item matches/);
+
+  assert.match((await call("update_item", { item, type: "BUG" })).text, new RegExp(`${project}-1 BUG "One"`));
+  const refused = await call("update_item", { item, type: "FEATURE" });
+  assert.equal(refused.isError, true);
+  assert.match(refused.text, /must have an EPIC parent/);
 });
 
 test("a key reaches its own workspace and nothing else", async (t) => {

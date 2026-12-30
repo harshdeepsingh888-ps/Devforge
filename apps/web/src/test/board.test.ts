@@ -12,6 +12,7 @@ import {
   progressOf,
   sortByUrgency,
   toggled,
+  typesFor,
 } from "../services/board.ts";
 import type { WorkItem, WorkflowState } from "../types/api.types.ts";
 
@@ -143,4 +144,15 @@ test("board: an idea is not counted, and does not turn its epic into a group", (
 test("board: toggled adds and removes", () => {
   assert.deepEqual(toggled(["a"], "b"), ["a", "b"]);
   assert.deepEqual(toggled(["a", "b"], "a"), ["b"]);
+});
+
+test("board: an item can only become what still holds everything in it", () => {
+  const all = [
+    item("epic", { type: "EPIC" }),
+    item("feature", { type: "FEATURE", parentId: "epic" }),
+    item("task", { type: "TASK", parentId: "feature" }),
+  ];
+  assert.deepEqual(typesFor(all[0]!, all), ["EPIC"]);
+  assert.deepEqual(typesFor(all[1]!, all), ["FEATURE", "EPIC"]);
+  assert.deepEqual(typesFor(all[2]!, all), ["TASK", "BUG", "FEATURE", "EPIC"]);
 });

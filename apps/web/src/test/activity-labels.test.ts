@@ -198,6 +198,7 @@ test("activity: an edit says what changed, from what, to what", () => {
     [{ field: "description", from: null, isEmptyNow: false }, "wrote the description"],
     [{ field: "description", from: "Old", isEmptyNow: false }, "changed the description"],
     [{ field: "description", from: "Old", isEmptyNow: true }, "removed the description"],
+    [{ field: "type", from: "TASK", to: "BUG" }, "changed the type from Task to Bug"],
   ];
   for (const [change, phrase] of cases) assert.equal(updated(details(change)), phrase);
 

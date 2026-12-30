@@ -197,6 +197,9 @@ export function createMcpServer(
         "Changes only the fields you give. The description is replaced as a whole: read it with get_item first and keep what others wrote. null clears a field. To change the state, use move_item.",
       inputSchema: z.strictObject({
         item: itemKey,
+        type: type
+          .optional()
+          .describe("A FEATURE needs an epic as parent and an EPIC has none; give the parent, or null, in the same call"),
         title: title.optional(),
         description: description.nullable().optional(),
         description_version: z

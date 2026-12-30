@@ -153,6 +153,15 @@ becomes work, and nothing has to be copied.
 - Only an item nobody has begun, with nothing in it, can become an idea, and nothing can be
   put below one. Otherwise work would be counted that no screen shows.
 
+## Changing an item's type
+
+An item keeps its key, comments and history when a task turns out to be a bug.
+
+- The new type, what the item belongs to and what is in it are checked together, so the type
+  and the parent can be sent in one request. A task becomes a feature only with an epic.
+- The change is stored only if type and parent are still what was checked. An item added
+  inside at the same moment is not seen by this.
+
 ## Commits that move items
 
 Off until an admin or owner switches it on for a repository. Then the first commit that

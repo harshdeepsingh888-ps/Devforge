@@ -181,6 +181,16 @@ export const toggled = <T>(values: readonly T[], value: T): T[] =>
     ? values.filter((candidate) => candidate !== value)
     : [...values, value];
 
+const TYPES: readonly WorkItemType[] = ["TASK", "BUG", "FEATURE", "EPIC"];
+
+/** What an item can be with what is in it now. The server checks the same. */
+export function typesFor(item: WorkItem, all: readonly WorkItem[]): readonly WorkItemType[] {
+  const inside = all.filter(({ parentId }) => parentId === item.id);
+  return TYPES.filter((type) =>
+    inside.every((child) => parentTypesFor(child.type ?? "TASK").includes(type)),
+  );
+}
+
 /** What may be the parent of an item of this type. An epic has none. */
 export function parentTypesFor(type: WorkItemType): readonly WorkItemType[] {
   switch (type) {

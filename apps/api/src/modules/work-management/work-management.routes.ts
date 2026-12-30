@@ -219,6 +219,7 @@ export const workManagementRoutes: FastifyPluginAsync<
   app.patch<{
     Params: { workspaceId: string; workItemId: string };
     Body: {
+      type?: WorkItemType;
       title?: string;
       description?: string | null;
       priority?: WorkItemPriority;
@@ -242,6 +243,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           workspaceId: request.params.workspaceId,
           workItemId: request.params.workItemId,
           actorUserId,
+          type: request.body.type,
           title: request.body.title,
           description: request.body.description,
           priority: request.body.priority,
@@ -264,6 +266,7 @@ export const workManagementRoutes: FastifyPluginAsync<
   app.patch<{
     Params: { workspaceId: string; projectId: string; workItemId: string };
     Body: {
+      type?: WorkItemType;
       title?: string;
       description?: string | null;
       priority?: WorkItemPriority;
@@ -288,6 +291,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           projectId: request.params.projectId,
           workItemId: request.params.workItemId,
           actorUserId,
+          type: request.body.type,
           title: request.body.title,
           description: request.body.description,
           priority: request.body.priority,

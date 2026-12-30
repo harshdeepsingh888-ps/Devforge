@@ -361,6 +361,7 @@ export interface NewWorkItemInput {
 }
 
 export interface UpdateWorkItemInput {
+  type?: WorkItemType;
   isIdea?: boolean;
   title?: string;
   description?: string | null;

@@ -28,6 +28,9 @@ date. Smaller changes are in the
 - **A text that is too long is no longer cut.** It stays whole in the field, which says how
   much is too much.
   ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))
+- **An arrow key no longer changes an item or a member's role by itself.** On Windows it
+  saved the next entry of a closed list at once. Now it opens the list.
+  ([#93](https://github.com/harshdeepsingh888-ps/Devforge/pull/93))
 - A refusal says which field is wrong and what the limit is, and the keyboard is back where
   it was after a dialog closes.
   ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))
@@ -43,6 +46,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **An item's type can be changed**, by you and by Claude. A task that turns out to be a bug
+  no longer has to be written again; it keeps its key, comments and history.
+  ([#93](https://github.com/harshdeepsingh888-ps/Devforge/pull/93))
 - **A new item can have a description and an assignee from the start.** What you began to
   write is still there after the form was closed by accident or the page was reloaded.
   ([#92](https://github.com/harshdeepsingh888-ps/Devforge/pull/92))

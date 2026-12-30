@@ -9,6 +9,7 @@ export interface MyWorkItem {
   type: WorkItemType;
   title: string;
   priority: WorkItemPriority;
+  dueDate: string | null;
   state: string;
   project: { id: string; name: string };
 }
@@ -53,7 +54,8 @@ export async function describeMyWork(
       MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] ||
       Date.parse(a.createdAt) - Date.parse(b.createdAt),
   );
-  for (const { id, key, type, title, priority, ideaSince, projectId, workflowStateId } of inOrder) {
+  for (const item of inOrder) {
+    const { id, key, type, title, priority, dueDate, ideaSince, projectId, workflowStateId } = item;
     const project = inUse.get(projectId);
     const state = states.get(workflowStateId);
     if (!project || ideaSince || state?.category === "COMPLETED" || state?.category === "CANCELED") {
@@ -65,6 +67,7 @@ export async function describeMyWork(
       type,
       title,
       priority,
+      dueDate,
       state: state?.name ?? "",
       project: { id: project.id, name: project.name },
     });

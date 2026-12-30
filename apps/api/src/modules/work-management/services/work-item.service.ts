@@ -51,6 +51,8 @@ export interface CreateWorkItemParams {
   teamId?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  /** A day such as 2027-01-31. */
+  dueDate?: string | null | undefined;
   /** Written down, but not decided on. */
   isIdea?: boolean | undefined;
   via?: ChangedVia | undefined;
@@ -92,6 +94,8 @@ export interface UpdateWorkItemParams {
   description?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
   storyPoints?: number | null | undefined;
+  /** A day such as 2027-01-31. */
+  dueDate?: string | null | undefined;
   /** Written down, but not decided on. */
   isIdea?: boolean | undefined;
   assigneeUserId?: string | null | undefined;
@@ -247,6 +251,7 @@ export class WorkItemService {
       reporterUserId: params.actorUserId,
       priority: params.priority ?? "MEDIUM",
       storyPoints: params.storyPoints,
+      dueDate: params.dueDate,
       ideaSince: params.isIdea ? new Date().toISOString() : null,
     });
 
@@ -644,6 +649,7 @@ export class WorkItemService {
     if (params.description !== undefined) sent.description = params.description;
     if (params.priority !== undefined) sent.priority = params.priority;
     if (params.storyPoints !== undefined) sent.storyPoints = params.storyPoints;
+    if (params.dueDate !== undefined) sent.dueDate = params.dueDate;
     if (params.assigneeUserId !== undefined) sent.assigneeUserId = params.assigneeUserId;
     if (params.teamId !== undefined) sent.teamId = params.teamId;
     if (params.parentId !== undefined) sent.parentId = params.parentId;

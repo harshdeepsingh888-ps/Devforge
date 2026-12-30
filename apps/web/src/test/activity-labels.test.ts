@@ -332,3 +332,14 @@ test("activity: in a list about many items, an entry is a whole sentence", () =>
     "Commit 1a2b3c4 by Lee moved it to Done",
   );
 });
+
+test("activity: a due date is named as a day, whatever the time zone", () => {
+  const said = (from: unknown, to: unknown) =>
+    describeHistoryAction(
+      { action: "UPDATED", actorUserId: "a", metadataJson: details({ field: "dueDate", from, to }) },
+      { currentUserId: "a", states: [], members: [] },
+    );
+  assert.match(said(null, "2027-01-31"), /^set the due date to .*31.*2027/);
+  assert.match(said("2027-01-31", "2027-02-01"), /^changed the due date from .*31.* to .*1.*2027/);
+  assert.match(said("2027-01-31", null), /^removed the due date \(.*31.*\)$/);
+});

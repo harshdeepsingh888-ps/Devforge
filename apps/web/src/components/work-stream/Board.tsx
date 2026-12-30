@@ -13,7 +13,7 @@ import type { WorkItem, WorkflowDetails, WorkflowState } from "../../types/api.t
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
-import { ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import { BUTTON_ICON } from "../ui/controls";
 import { ItemLink } from "./ItemLink";
 
@@ -213,6 +213,7 @@ const Card: React.FC<CardProps> = ({
           {(item.priority ?? "MEDIUM") !== "MEDIUM" && (
             <PriorityMark priority={item.priority} />
           )}
+          {!isDone && <DueMark dueDate={item.dueDate} />}
           {item.storyPoints != null && (
             <span className="text-xs tabular-nums text-ink-muted">
               {item.storyPoints} {item.storyPoints === 1 ? "pt" : "pts"}

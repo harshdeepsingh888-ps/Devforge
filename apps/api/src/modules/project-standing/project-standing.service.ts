@@ -36,6 +36,8 @@ export interface StandingItem {
   type: WorkItemType;
   title: string;
   priority: WorkItemPriority;
+  /** A day such as 2027-01-31. */
+  dueDate: string | null;
   /** The name of the state it is in, such as "In Progress". */
   state: string;
   assignee: string | null;
@@ -260,6 +262,7 @@ export class ProjectStandingService {
         type: item.type,
         title: item.title,
         priority: item.priority,
+        dueDate: item.dueDate,
         state: states.get(item.workflowStateId)?.name ?? "",
         assignee: item.assigneeUserId
           ? (people.get(item.assigneeUserId)?.displayName ?? null)

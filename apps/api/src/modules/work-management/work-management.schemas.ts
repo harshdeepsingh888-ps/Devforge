@@ -136,6 +136,12 @@ export const updateWorkItemSchema = {
     type: "object",
     additionalProperties: false,
     properties: {
+      type: {
+        type: "string",
+        enum: ["EPIC", "FEATURE", "TASK", "BUG"],
+        description:
+          "Must fit what the item belongs to and what is in it. Send parentId along when that has to change too.",
+      },
       title: { type: "string", minLength: 1, maxLength: 255 },
       description: { type: "string", nullable: true },
       priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "URGENT"] },

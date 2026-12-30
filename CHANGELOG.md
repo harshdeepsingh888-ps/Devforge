@@ -43,6 +43,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **An item's type can be changed**, by you and by Claude. A task that turns out to be a bug
+  no longer has to be written again; it keeps its key, comments and history.
+  ([#93](https://github.com/harshdeepsingh888-ps/Devforge/pull/93))
 - **A new item can have a description and an assignee from the start.** What you began to
   write is still there after the form was closed by accident or the page was reloaded.
   ([#92](https://github.com/harshdeepsingh888-ps/Devforge/pull/92))

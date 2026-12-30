@@ -34,7 +34,9 @@ export interface WorkItemRepository {
     workspaceId: string,
     workItemId: string,
     updates: Partial<WorkItem>,
-    onlyIf?: Partial<Pick<WorkItem, "title" | "description" | "workflowStateId">>,
+    onlyIf?: Partial<
+      Pick<WorkItem, "title" | "description" | "workflowStateId" | "type" | "parentId">
+    >,
   ): Promise<WorkItem | null>;
 
   delete(

@@ -3,15 +3,16 @@ import { ChevronDown, CornerLeftUp } from "lucide-react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
-import { isIdea, parentTypesFor } from "../../services/board";
+import { isIdea, parentTypesFor, typesFor } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
 import type {
   UpdateWorkItemInput,
   WorkItem,
   WorkItemPriority,
+  WorkItemType,
 } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
-import { TypeMark } from "../ui/WorkItemMarks";
+import { TypeIcon } from "../ui/WorkItemMarks";
 import { BUTTON_PRIMARY, BUTTON_QUIET } from "../ui/controls";
 
 const PRIORITIES: WorkItemPriority[] = ["URGENT", "HIGH", "MEDIUM", "LOW"];
@@ -41,6 +42,7 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   const [points, setPoints] = useState(item.storyPoints?.toString() ?? "");
   const [werePointsRefused, setPointsRefused] = useState(false);
   const [isNamingTeam, setIsNamingTeam] = useState(false);
+  const [isChoosingEpic, setIsChoosingEpic] = useState(false);
 
   // Someone else can change them too. Leaving the field must not put the old
   // number back.
@@ -59,6 +61,19 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
       !isIdea(candidate) &&
       parentTypesFor(type).includes(candidate.type ?? "TASK"),
   );
+
+  const epics = allItems.filter(
+    (candidate) =>
+      candidate.id !== item.id && candidate.type === "EPIC" && !isIdea(candidate),
+  );
+
+  /** The new type and what it can belong to, in one save. */
+  const changeType = (next: WorkItemType): void => {
+    const isNewFeature = next === "FEATURE" && type !== "FEATURE";
+    setIsChoosingEpic(isNewFeature && parent?.type !== "EPIC");
+    if (next === type || (isNewFeature && parent?.type !== "EPIC")) return;
+    void onSave({ type: next, ...(next === "EPIC" && item.parentId && { parentId: null }) });
+  };
 
   const savePoints = async (field: HTMLInputElement): Promise<void> => {
     // A stray "e" or "-" reads as empty, which would erase the points.
@@ -79,9 +94,56 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
   return (
     <dl className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-y-0.5 text-sm [&>dt]:text-ink-muted">
       <dt>Type</dt>
-      <dd className="flex h-10 items-center px-2 md:h-8">
-        <TypeMark type={type} className="text-sm text-ink" />
+      <dd className="flex items-center pl-2">
+        <TypeIcon type={isChoosingEpic ? "FEATURE" : type} />
+        <Choice
+          label="Type"
+          value={isChoosingEpic ? "FEATURE" : type}
+          disabled={!canEdit}
+          onChange={(value) => changeType(value as WorkItemType)}
+        >
+          {typesFor(item, allItems).map((option) => {
+            const lacksEpic = option === "FEATURE" && type !== "FEATURE" && epics.length === 0;
+            return (
+              <option key={option} value={option} disabled={lacksEpic}>
+                {typeLabel(option)}
+                {lacksEpic && " (needs an epic)"}
+              </option>
+            );
+          })}
+        </Choice>
       </dd>
+      {isChoosingEpic && (
+        <dd className="col-span-2 mb-2 rounded-md border border-line p-3">
+          <label htmlFor="feature-epic" className="mb-2 block">
+            Which epic does the feature belong to?
+          </label>
+          <select
+            id="feature-epic"
+            autoFocus
+            value=""
+            onChange={(event) => {
+              setIsChoosingEpic(false);
+              void onSave({ type: "FEATURE", parentId: event.target.value });
+            }}
+            className="field"
+          >
+            <option value="" disabled>
+              Choose an epic
+            </option>
+            {epics.map((epic) => (
+              <option key={epic.id} value={epic.id}>
+                {epic.title}
+              </option>
+            ))}
+          </select>
+          <div className="mt-2 flex justify-end">
+            <button type="button" onClick={() => setIsChoosingEpic(false)} className={BUTTON_QUIET}>
+              Do not change it
+            </button>
+          </div>
+        </dd>
+      )}
 
       <dt>Priority</dt>
       <dd>

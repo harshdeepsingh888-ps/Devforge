@@ -85,6 +85,8 @@ export interface UpdateWorkItemParams {
   projectId?: string | undefined;
   workItemId: string;
   actorUserId: string;
+  /** Checked together with the parent, so send both when both change. */
+  type?: WorkItemType | undefined;
   title?: string | undefined;
   description?: string | null | undefined;
   priority?: WorkItemPriority | undefined;
@@ -275,6 +277,18 @@ export class WorkItemService {
     }
     if (children.length > 0) {
       throw new WorkItemCannotBeIdeaError("there are items in it.");
+    }
+  }
+
+  /** Everything in the item has to fit into one of the new type as well. */
+  private async assertCanHoldItsItems(item: WorkItem, type: WorkItemType): Promise<void> {
+    if (type === "EPIC") return;
+    const children = await this.workItemRepo.findChildren(item.workspaceId, item.id);
+    const misfit = children.find((child) => type !== "FEATURE" || child.type === "FEATURE");
+    if (misfit) {
+      throw new WorkItemHierarchyInvalidError(
+        `${misfit.key} is in ${item.key}, and a ${type} cannot hold a ${misfit.type}. Move it out first.`,
+      );
     }
   }
 
@@ -601,23 +615,29 @@ export class WorkItemService {
       }
     }
 
-    if (params.parentId !== undefined) {
-      if (params.parentId === null) {
-        if (existing.type === "FEATURE") {
+    const type = params.type ?? existing.type;
+    const isNewType = type !== existing.type;
+    if (isNewType) await this.assertCanHoldItsItems(existing, type);
+
+    if (params.parentId !== undefined || isNewType) {
+      const parentId = params.parentId === undefined ? existing.parentId : params.parentId;
+      if (parentId === null) {
+        if (type === "FEATURE") {
           throw new WorkItemHierarchyInvalidError("FEATURE must have an EPIC parent.");
         }
       } else {
         await this.validateParentHierarchy({
           workspaceId: params.workspaceId,
           projectId: existing.projectId,
-          childType: existing.type,
-          parentId: params.parentId,
+          childType: type,
+          parentId,
           childId: existing.id,
         });
       }
     }
 
     const sent: Partial<typeof existing> = {};
+    if (params.type !== undefined) sent.type = params.type;
     if (params.title !== undefined) sent.title = params.title.trim();
     if (params.description !== undefined) sent.description = params.description;
     if (params.priority !== undefined) sent.priority = params.priority;
@@ -661,6 +681,11 @@ export class WorkItemService {
         }),
         // It may have been started since it was read.
         ...(updates.ideaSince && { workflowStateId: existing.workflowStateId }),
+        // The two were checked against each other as they were read.
+        ...((updates.type !== undefined || updates.parentId !== undefined) && {
+          type: existing.type,
+          parentId: existing.parentId,
+        }),
       },
     );
 
@@ -672,6 +697,11 @@ export class WorkItemService {
       if (!current) throw new WorkItemNotFoundError();
       if (updates.ideaSince && current.workflowStateId !== existing.workflowStateId) {
         throw new WorkItemCannotBeIdeaError("someone moved it a moment ago.");
+      }
+      if (current.type !== existing.type || current.parentId !== existing.parentId) {
+        throw new WorkItemHierarchyInvalidError(
+          `Someone changed the type of ${current.key} or what it belongs to a moment ago. Look at it again.`,
+        );
       }
       throw new WorkItemTextChangedError(
         current.title !== existing.title ? "title" : "description",

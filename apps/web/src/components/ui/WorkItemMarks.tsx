@@ -37,23 +37,24 @@ const PRIORITY_MARKS: Record<
   URGENT: { icon: Flame, tone: "text-danger" },
 };
 
+/** Only the icon, where the name stands beside it. */
+export const TypeIcon: React.FC<{ type: WorkItemType | undefined }> = ({ type }) => {
+  const { icon: Icon, tone } = TYPE_MARKS[type ?? "TASK"] ?? TYPE_MARKS.TASK;
+  return <Icon className={`h-3.5 w-3.5 shrink-0 ${tone}`} strokeWidth={2} aria-hidden="true" />;
+};
+
 /** The type's icon and name: "Bug", "Feature". */
 export const TypeMark: React.FC<{
   type: WorkItemType | undefined;
   className?: string;
-}> = ({ type, className = "" }) => {
-  const mark = TYPE_MARKS[type ?? "TASK"] ?? TYPE_MARKS.TASK;
-  const Icon = mark.icon;
-
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary ${className}`}
-    >
-      <Icon className={`h-3.5 w-3.5 ${mark.tone}`} strokeWidth={2} aria-hidden="true" />
-      <span>{typeLabel(type)}</span>
-    </span>
-  );
-};
+}> = ({ type, className = "" }) => (
+  <span
+    className={`inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary ${className}`}
+  >
+    <TypeIcon type={type} />
+    <span>{typeLabel(type)}</span>
+  </span>
+);
 
 /** The priority's icon and name: "Urgent", "Low". */
 export const PriorityMark: React.FC<{

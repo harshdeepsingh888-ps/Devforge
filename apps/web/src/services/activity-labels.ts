@@ -7,7 +7,7 @@
  * ever shows a raw user id: when no name is known, the label says so.
  */
 
-import { priorityLabel } from "./labels.ts";
+import { priorityLabel, typeLabel } from "./labels.ts";
 
 export interface PersonRef {
   id: string;
@@ -157,6 +157,11 @@ function describeChange(
     case "description":
       if (isEmptyNow) return "removed the description";
       return isWord(from) ? "changed the description" : "wrote the description";
+
+    case "type":
+      return isWord(from) && isWord(to)
+        ? `changed the type from ${typeLabel(String(from))} to ${typeLabel(String(to))}`
+        : "changed the type";
 
     case "priority":
       return isWord(from) && isWord(to)

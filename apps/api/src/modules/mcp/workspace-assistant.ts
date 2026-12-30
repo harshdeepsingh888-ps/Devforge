@@ -62,6 +62,7 @@ export interface ItemFilter {
 }
 
 export interface ItemChanges {
+  type?: WorkItemType | undefined;
   title?: string | undefined;
   description?: string | null | undefined;
   description_version?: string | undefined;
@@ -419,6 +420,7 @@ export class WorkspaceAssistant {
       workspaceId: this.workspaceId,
       workItemId: item.id,
       actorUserId: this.userId,
+      type: changes.type,
       title: changes.title,
       description: changes.description,
       priority: changes.priority,

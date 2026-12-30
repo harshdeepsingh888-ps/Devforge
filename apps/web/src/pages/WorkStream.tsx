@@ -303,7 +303,9 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
               New item
             </button>
           )}
-          {canEdit && items.length === 0 && <FillFromRepository projectName={project.name} />}
+          {canEdit && items.length === 0 && (
+            <FillFromRepository workspaceId={workspace.id} projectName={project.name} />
+          )}
         </Notice>
       );
     }

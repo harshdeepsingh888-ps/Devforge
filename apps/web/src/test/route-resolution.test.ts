@@ -204,6 +204,10 @@ test("@devforge/web: Route resolution — delivery and decisions open without a 
     view: "workspace-page",
     workspace: WS_A,
   });
+  assert.deepEqual(resolve({ kind: "claude", workspaceId: "ws-a" }), {
+    view: "workspace-page",
+    workspace: WS_A,
+  });
   assert.deepEqual(resolve({ kind: "delivery", workspaceId: "someone-elses" }), {
     view: "not-found",
     reason: "workspace",

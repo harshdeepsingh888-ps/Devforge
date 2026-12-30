@@ -27,6 +27,7 @@ import { BUTTON_PRIMARY } from "./components/ui/controls";
 import { NavigateProvider } from "./context/NavigateContext";
 import { AppShell } from "./layout/AppShell";
 import { AuthGate } from "./pages/AuthGate";
+import { Claude } from "./pages/Claude";
 import { Decisions } from "./pages/Decisions";
 import { Delivery } from "./pages/Delivery";
 import { Github } from "./pages/Github";
@@ -858,7 +859,8 @@ export const App: React.FC = () => {
     : route.kind === "search" ||
         route.kind === "my-work" ||
         route.kind === "delivery" ||
-        route.kind === "github"
+        route.kind === "github" ||
+        route.kind === "claude"
       ? route.kind
       : "decisions";
 
@@ -920,6 +922,8 @@ export const App: React.FC = () => {
           <MyWork key={workspace.id} workspaceId={workspace.id} />
         ) : route.kind === "github" ? (
           <Github key={workspace.id} workspace={workspace} />
+        ) : route.kind === "claude" ? (
+          <Claude key={workspace.id} workspace={workspace} />
         ) : (
           <Delivery key={workspace.id} workspaceId={workspace.id} />
         )}

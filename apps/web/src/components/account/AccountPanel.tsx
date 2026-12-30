@@ -8,18 +8,13 @@ import {
   passwordProblem,
 } from "../../services/account";
 import type { Account } from "../../types/api.types";
-import { ConnectClaude } from "./ConnectClaude";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL } from "../ui/controls";
 
 const messageOf = (error: unknown, fallback: string): string =>
   error instanceof Error && error.message ? error.message : fallback;
 
-/** A person's own settings. Only new access keys depend on the open workspace. */
-export const AccountPanel: React.FC<{
-  workspace: { id: string; name: string };
-  onRenamed: () => void;
-}> = ({ workspace, onRenamed }) => {
-  const keys = useLoad("access-keys", () => api.listAccessKeys());
+/** A person's own settings, the same in every workspace. */
+export const AccountPanel: React.FC<{ onRenamed: () => void }> = ({ onRenamed }) => {
   const { data, error, reload, setData } = useLoad("account", () => api.getAccount());
 
   if (error) {
@@ -52,13 +47,10 @@ export const AccountPanel: React.FC<{
       {data.isDemo ? (
         <p className="border-t border-line pt-6 text-[13px] text-ink-muted">
           This is a demo account. It is deleted a day after it was made, so it has no
-          password to change and cannot be connected to Claude.
+          password to change.
         </p>
       ) : (
-        <>
-          <ConnectClaude workspace={workspace} keys={keys} />
-          <PasswordForm email={data.email} onKeysDeleted={keys.reload} />
-        </>
+        <PasswordForm email={data.email} />
       )}
     </div>
   );
@@ -141,11 +133,9 @@ const NameForm: React.FC<{ account: Account; onSaved: (account: Account) => void
 
 const EMPTY = { current: "", next: "", repeated: "" };
 
-const PasswordForm: React.FC<{ email: string; onKeysDeleted: () => void }> = ({
-  email,
-  onKeysDeleted,
-}) => {
+const PasswordForm: React.FC<{ email: string }> = ({ email }) => {
   const id = useId();
+  const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState(EMPTY);
   const [isSaving, setIsSaving] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -164,7 +154,6 @@ const PasswordForm: React.FC<{ email: string; onKeysDeleted: () => void }> = ({
     try {
       const ended = await api.changePassword(form.current, form.next);
       setForm(EMPTY);
-      if (ended.deletedKeys > 0) onKeysDeleted();
       setDone(passwordChangedMessage(ended.endedSessions, ended.deletedKeys));
     } catch (err) {
       setError(messageOf(err, "Your password could not be changed."));
@@ -186,6 +175,8 @@ const PasswordForm: React.FC<{ email: string; onKeysDeleted: () => void }> = ({
       <input
         id={`${id}-${part}`}
         type="password"
+        // The button that was pressed is gone.
+        autoFocus={part === "current"}
         required
         maxLength={128}
         autoComplete={autoComplete}
@@ -206,6 +197,17 @@ const PasswordForm: React.FC<{ email: string; onKeysDeleted: () => void }> = ({
       )}
     </div>
   );
+
+  if (!isOpen) {
+    return (
+      <div className="border-t border-line pt-6">
+        <p className={FIELD_LABEL}>Password</p>
+        <button type="button" onClick={() => setIsOpen(true)} className={BUTTON_SECONDARY}>
+          Change password…
+        </button>
+      </div>
+    );
+  }
 
   return (
     <form

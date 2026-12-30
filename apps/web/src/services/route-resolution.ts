@@ -77,6 +77,7 @@ export function resolveView<
     route.kind === "delivery" ||
     route.kind === "decisions" ||
     route.kind === "github" ||
+    route.kind === "claude" ||
     route.kind === "new-decision" ||
     route.kind === "decision"
   ) {

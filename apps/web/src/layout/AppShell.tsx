@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Menu as MenuIcon } from "lucide-react";
 
 import { AccountPanel } from "../components/account/AccountPanel";
 import { MembersPanel } from "../components/workspace/MembersPanel";
 import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
-import { AccountSettingsProvider } from "../context/AccountSettingsContext";
 import { ItemRefsProvider } from "../context/ItemRefsContext";
 import { useNavigate } from "../context/NavigateContext";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
@@ -51,10 +50,6 @@ const Shell: React.FC<AppShellProps> = ({
   const [isMembersOpen, setIsMembersOpen] = useState(false);
   const [isAccountOpen, setIsAccountOpen] = useState(false);
   const { reload } = usePeople();
-  const openAccount = useCallback((): void => {
-    setIsNavOpen(false);
-    setIsAccountOpen(true);
-  }, []);
 
   const navigate = useNavigate();
   useEffect(() => {
@@ -115,17 +110,18 @@ const Shell: React.FC<AppShellProps> = ({
             setIsNavOpen(false);
             setIsMembersOpen(true);
           }}
-          onOpenAccount={openAccount}
+          onOpenAccount={() => {
+            setIsNavOpen(false);
+            setIsAccountOpen(true);
+          }}
         />
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <AccountSettingsProvider value={openAccount}>{children}</AccountSettingsProvider>
-      </div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
 
       {isAccountOpen && (
         <Dialog title="Account settings" shape="sheet" onClose={() => setIsAccountOpen(false)}>
-          <AccountPanel workspace={workspace} onRenamed={reload} />
+          <AccountPanel onRenamed={reload} />
         </Dialog>
       )}
 

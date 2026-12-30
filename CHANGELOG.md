@@ -48,6 +48,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Connect Claude has a page of its own**, in the sidebar: three steps, and it says by itself
+  when Claude is connected. Account settings hold only your name, email and password.
+  ([#106](https://github.com/harshdeepsingh888-ps/Devforge/pull/106))
 - **Start from code that exists.** An empty project says how to connect Claude Code and has a
   sentence to give it in the repository's folder. What is built already is added as done and what is half built as in
   progress, instead of moving each item there one by one.

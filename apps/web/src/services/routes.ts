@@ -13,6 +13,7 @@
  *   /w/<workspaceId>/decisions/new         writing a decision
  *   /w/<workspaceId>/decisions/<decisionId>   one decision
  *   /w/<workspaceId>/github                the repositories it hears from
+ *   /w/<workspaceId>/claude                connecting Claude to it
  *   /w/<workspaceId>/p/<projectId>         a project
  *   /w/<workspaceId>/p/<projectId>/standing   where that project stands
  *   /w/<workspaceId>/p/<projectId>/items/<itemId>   a work item
@@ -31,6 +32,7 @@ export type AppRoute =
   | { kind: "delivery"; workspaceId: string }
   | { kind: "decisions"; workspaceId: string }
   | { kind: "github"; workspaceId: string }
+  | { kind: "claude"; workspaceId: string }
   | { kind: "new-decision"; workspaceId: string }
   | { kind: "decision"; workspaceId: string; decisionId: string }
   | { kind: "project"; workspaceId: string; projectId: string }
@@ -107,7 +109,8 @@ export function parseRoute(pathname: string): AppRoute {
       section === "my-work" ||
       section === "delivery" ||
       section === "decisions" ||
-      section === "github") &&
+      section === "github" ||
+      section === "claude") &&
     isRouteId(workspaceId)
   ) {
     return { kind: section, workspaceId };
@@ -179,6 +182,7 @@ export function buildPath(route: AppRoute): string {
     case "delivery":
     case "decisions":
     case "github":
+    case "claude":
       return `/w/${requireId(route.workspaceId)}/${route.kind}`;
     case "new-decision":
       return `/w/${requireId(route.workspaceId)}/decisions/new`;

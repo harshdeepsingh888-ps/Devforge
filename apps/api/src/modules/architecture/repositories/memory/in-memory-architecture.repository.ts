@@ -24,6 +24,8 @@ export class InMemoryArchitectureDecisionRepository
       decision: input.decision.trim(),
       consequences: input.consequences.trim(),
       createdByUserId: input.actorUserId,
+      byAssistant: input.byAssistant ?? false,
+      assistantName: input.assistantName ?? null,
       createdAt: timestamp,
       updatedAt: timestamp,
     };

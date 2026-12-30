@@ -357,6 +357,9 @@ export interface DecisionSummary {
   title: string;
   status: DecisionStatus;
   createdByUserId: string;
+  /** Proposed by an assistant in that person's name. Absent from an older API. */
+  byAssistant?: boolean;
+  assistantName?: string | null;
   createdAt: string;
   updatedAt: string;
 }

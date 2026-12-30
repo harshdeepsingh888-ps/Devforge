@@ -23,6 +23,8 @@ export class PrismaArchitectureDecisionRepository
         decision: input.decision,
         consequences: input.consequences,
         createdByUserId: input.actorUserId,
+        byAssistant: input.byAssistant ?? false,
+        assistantName: input.assistantName ?? null,
       },
     });
 
@@ -123,6 +125,8 @@ export class PrismaArchitectureDecisionRepository
       decision: raw.decision,
       consequences: raw.consequences,
       createdByUserId: raw.createdByUserId,
+      byAssistant: raw.byAssistant,
+      assistantName: raw.assistantName,
       createdAt: raw.createdAt.toISOString(),
       updatedAt: raw.updatedAt.toISOString(),
     };

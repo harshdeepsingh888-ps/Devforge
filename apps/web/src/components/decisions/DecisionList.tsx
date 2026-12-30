@@ -6,6 +6,7 @@ import { RouteLink } from "../../context/NavigateContext";
 import { usePeople } from "../../context/PeopleContext";
 import { useLoad } from "../../hooks/useLoad";
 import { canPropose, formatDate, groupDecisions } from "../../services/decisions";
+import { signature } from "../../services/standing";
 import type { DecisionSummary, Project, Workspace } from "../../types/api.types";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY } from "../ui/controls";
 
@@ -102,7 +103,8 @@ const DecisionRow: React.FC<{
 }> = ({ decision, workspaceId, projects }) => {
   const { membersById } = usePeople();
   const project = projects.find(({ id }) => id === decision.projectId);
-  const author = membersById.get(decision.createdByUserId)?.user.displayName;
+  const name = membersById.get(decision.createdByUserId)?.user.displayName;
+  const author = name && signature({ ...decision, by: name });
 
   return (
     <li className="relative border-t border-line transition-colors hover:bg-hover">

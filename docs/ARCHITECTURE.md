@@ -221,7 +221,7 @@ from a description does not remove it from the history**; deleting the item does
 
 - A connection or an access key decides whom a request acts for and in which workspace. Changes go through
   the same services as the web app, as that person, so the same rules apply. The history
-  marks changes to items, comments and notes as done through it, by name: "Ada through
+  marks changes to items, comments, notes and proposed decisions as done through it, by name: "Ada through
   Claude Code". The name is what the assistant calls itself; the person is who signed in.
   With an access key there is no name, only "an assistant".
 - The tools take the names people use, such as `CR-42` or "In Progress". A refusal says

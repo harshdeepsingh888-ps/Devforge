@@ -12,6 +12,7 @@ import {
   MoreHorizontal,
   Pin,
   PinOff,
+  Plug,
   Plus,
   Rocket,
   Search,
@@ -48,7 +49,7 @@ import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 /** The screens that belong to the workspace and not to one project. */
-export type WorkspaceSection = "search" | "my-work" | "delivery" | "decisions" | "github";
+export type WorkspaceSection = "search" | "my-work" | "delivery" | "decisions" | "github" | "claude";
 
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
   search: "Search",
@@ -56,6 +57,7 @@ export const SECTION_NAMES: Record<WorkspaceSection, string> = {
   delivery: "Delivery",
   decisions: "Decisions",
   github: "GitHub",
+  claude: "Claude",
 };
 
 const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
@@ -64,6 +66,7 @@ const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
   { section: "decisions", icon: Diamond },
   { section: "delivery", icon: Rocket },
   { section: "github", icon: FolderGit2 },
+  { section: "claude", icon: Plug },
 ];
 
 interface SidebarProps {

@@ -93,7 +93,9 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
                 next.
               </p>
               <div className="mt-6">{noteForm}</div>
-              {noteForm && <FillFromRepository projectName={project.name} />}
+              {noteForm && (
+                <FillFromRepository workspaceId={workspace.id} projectName={project.name} />
+              )}
             </div>
           ) : (
             <Answer

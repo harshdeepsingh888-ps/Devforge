@@ -11,6 +11,7 @@ import {
   readDetails,
   replacedDescription,
 } from "../../services/activity-labels";
+import { loadDraft, storeDraft } from "../../services/draft-storage";
 import { COMMENT_MAX_LENGTH } from "../../services/comments";
 import type {
   Comment,
@@ -43,9 +44,15 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
   const { members } = usePeople();
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [history, setHistory] = useState<WorkItemHistory[]>([]);
-  const [draft, setDraft] = useState("");
+  const draftKey = `devforge_comment_${currentUserId}_${item.id}`;
+  const [draft, setDraft] = useState(() => loadDraft(draftKey) ?? "");
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Another screen is one key away, which must not lose what was being written.
+  useEffect(() => {
+    storeDraft(draftKey, draft.trim() ? draft : null);
+  }, [draftKey, draft]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -90,6 +97,8 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
       const created = await api.addComment(workspaceId, item.id, content);
       setComments((current) => [...(current ?? []), created]);
       setDraft("");
+      // Also when the item was closed while it was being posted.
+      storeDraft(draftKey, null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The comment was not posted.");
     } finally {

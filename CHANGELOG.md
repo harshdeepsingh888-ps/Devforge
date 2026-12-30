@@ -31,6 +31,8 @@ date. Smaller changes are in the
 - **An arrow key no longer changes an item or a member's role by itself.** On Windows it
   saved the next entry of a closed list at once. Now it opens the list.
   ([#93](https://github.com/harshdeepsingh888-ps/Devforge/pull/93))
+- A comment you began to write is still there when you come back to the item.
+  ([#95](https://github.com/harshdeepsingh888-ps/Devforge/pull/95))
 - A refusal says which field is wrong and what the limit is, and the keyboard is back where
   it was after a dialog closes.
   ([#91](https://github.com/harshdeepsingh888-ps/Devforge/pull/91))

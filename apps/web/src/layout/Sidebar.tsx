@@ -43,6 +43,7 @@ import { useNavigate } from "../context/NavigateContext";
 import { usePeople } from "../context/PeopleContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleLabel } from "../services/labels";
+import { IS_MAC } from "../services/search";
 import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
@@ -84,8 +85,6 @@ interface SidebarProps {
   /** Called when something here changes the main area, to close the phone drawer. */
   onNavigate: () => void;
 }
-
-const SEARCH_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘ K" : "Ctrl K";
 
 const PINNED_STORAGE_KEY_PREFIX = "devforge_pinned_";
 
@@ -317,7 +316,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {SECTION_NAMES[section]}
             {section === "search" && (
               <kbd className="ml-auto hidden font-sans text-xs font-normal text-ink-muted md:inline">
-                {SEARCH_KEYS}
+                {IS_MAC ? "⌘ K" : "Ctrl K"}
               </kbd>
             )}
           </button>

@@ -2,6 +2,10 @@
 
 /** So that Ctrl+K finds the field when the page is open already. */
 export const SEARCH_FIELD_ID = "search-everywhere";
+
+/** Ctrl+K, and on a Mac ⌘K: there Ctrl+K deletes to the end of the line. */
+export const IS_MAC = /Mac|iPhone|iPad/.test(globalThis.navigator?.platform ?? "");
+
 export const SEARCH_TEXT_MIN = 2;
 export const SEARCH_TEXT_MAX = 200;
 

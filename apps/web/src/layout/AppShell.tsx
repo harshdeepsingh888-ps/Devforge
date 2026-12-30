@@ -7,7 +7,7 @@ import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
 import { useNavigate } from "../context/NavigateContext";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
-import { SEARCH_FIELD_ID } from "../services/search";
+import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
 import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
 
@@ -51,7 +51,10 @@ const Shell: React.FC<AppShellProps> = ({
   const navigate = useNavigate();
   useEffect(() => {
     const openSearch = (event: KeyboardEvent): void => {
-      if (event.key.toLowerCase() !== "k" || !(event.ctrlKey || event.metaKey)) return;
+      const isPressed = IS_MAC
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey;
+      if (event.key.toLowerCase() !== "k" || !isPressed) return;
       if (event.shiftKey || event.altKey || document.querySelector("dialog[open]")) return;
       event.preventDefault();
       const field = document.getElementById(SEARCH_FIELD_ID);

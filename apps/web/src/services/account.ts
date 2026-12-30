@@ -42,6 +42,13 @@ export const fillRequest = (projectName: string): string =>
   `Look at this repository and fill the DevForge project "${projectName}" from it.`;
 
 /**
+ * Adds DevForge to Claude Code and opens the browser to sign in. The semicolon works
+ * in PowerShell and in the terminals of a Mac or Linux.
+ */
+export const claudeSignInCommand = (origin: string): string =>
+  `claude mcp add --scope user --transport http devforge ${origin}/mcp; claude mcp login devforge`;
+
+/**
  * What to run once in a terminal. For every folder on the computer ("user"),
  * because one workspace holds the projects of several repositories.
  */

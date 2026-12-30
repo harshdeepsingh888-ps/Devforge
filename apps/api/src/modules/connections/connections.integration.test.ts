@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+import { createServer, type AddressInfo } from "node:net";
 import test, { type TestContext } from "node:test";
 
 import {
@@ -31,6 +32,14 @@ import { PrismaConnectionRepository } from "./prisma-connection.repository.js";
 
 const MINUTE = 60_000;
 const HERE = "http://localhost:3118/callback";
+const freePort = (): Promise<number> =>
+  new Promise((resolve, reject) => {
+    const probe = createServer().once("error", reject);
+    probe.listen(0, "127.0.0.1", () => {
+      const { port } = probe.address() as AddressInfo;
+      probe.close(() => resolve(port));
+    });
+  });
 const random = () => randomBytes(12).toString("base64url");
 
 /** The real app on a real port and database, reached with the official client's own sign-in. */
@@ -43,7 +52,7 @@ async function setup(t: TestContext) {
   const clock = { ahead: 0 };
   const users = authentication.userRepository;
   // The address must be known before the server listens, as it is in production.
-  const port = 20_000 + Math.floor(Math.random() * 20_000);
+  const port = await freePort();
   const origin = `http://127.0.0.1:${port}`;
   const app = buildApp({
     serverOptions: { logger: false },

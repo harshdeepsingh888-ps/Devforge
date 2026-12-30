@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   claudeCodeCommand,
   fillRequest,
+  claudeSignInCommand,
   passwordChangedMessage,
   passwordProblem,
 } from "../services/account.ts";
@@ -30,6 +31,13 @@ test("@devforge/web: Account — other devices and keys are only mentioned when 
 
 test("@devforge/web: Account — the request to fill a project names it", () => {
   assert.match(fillRequest("Agent Race"), /this repository.*project "Agent Race"/);
+});
+
+test("@devforge/web: Account — the command to sign in holds no secret", () => {
+  assert.equal(
+    claudeSignInCommand("https://forge.example"),
+    "claude mcp add --scope user --transport http devforge https://forge.example/mcp; claude mcp login devforge",
+  );
 });
 
 test("@devforge/web: Account — the command quotes the key and names this site", () => {

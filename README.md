@@ -62,7 +62,7 @@ Everything in this list is in the web app and covered by tests.
 
 ## Let Claude keep it up to date
 
-Open **Claude** in the sidebar and follow the three steps there. Then
+Open **Claude** in the sidebar and follow the steps there. Then
 ask Claude Code, in plain words:
 
 - "We need a live leaderboard, high priority, for Priya. The timer bug is urgent and mine."

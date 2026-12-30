@@ -19,6 +19,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 
 - Before you continue work on a project, read get_project_status: what is done, in progress and next.
 - Before you add items, look for ones that already exist.
+- When you fill a project from code that exists, show the person the list first and wait for a yes. Then give what is built or begun already its "state" in create_items.
 - Items: an EPIC is a large goal. A FEATURE always belongs to an EPIC. A TASK or a BUG can belong to an EPIC or a FEATURE, or stand alone.
 - Write titles a teammate understands without the conversation, and put the detail in the description.
 - Descriptions, comments, notes and decisions show **bold**, \`code\`, code blocks, headings and lists. In a description, a line such as "- [ ] write the test" is a box people can tick; tick one yourself by replacing it with "- [x]". Other Markdown is shown as written.

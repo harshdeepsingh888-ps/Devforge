@@ -580,6 +580,8 @@ test("a project is filled from code that exists: built, half built and left", as
   const { client, call, project, workspaceId, person, join, keyFor, connect } = await atWork(t);
   const empty = (await call("get_project_status", { project })).text;
   assert.match(empty, /No work is recorded yet\. .*offer to fill .*wait for a yes before you add anything/);
+  // Told at once as well: not everyone reads the status of an empty project first.
+  assert.match(client.getInstructions() ?? "", /from code that exists, show the person the list first and wait for a yes/);
   const { messages } = await client.getPrompt({ name: "fill_from_repository", arguments: { project } });
   assert.match((messages[0]!.content as { text: string }).text, /wait for a yes before you add anything/);
 

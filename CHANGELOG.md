@@ -31,6 +31,9 @@ date. Smaller changes are in the
 
 ### Added
 
+- **The board shows every item.** Projects with more than 20 items showed only the newest
+  20, on the board, in the list and in the count.
+  ([#89](https://github.com/harshdeepsingh888-ps/Devforge/pull/89))
 - **Commits move their items.** On the GitHub screen an admin can switch it on per
   repository: the first commit that names an item starts it, and "closes CR-42" on the default
   branch finishes it. The history names the commit. Off until you switch it on.

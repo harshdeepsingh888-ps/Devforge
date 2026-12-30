@@ -1,3 +1,4 @@
+import { PAGE_SIZE, loadAllPages } from "../services/all-pages";
 import {
   apiFetch,
   logoutSession,
@@ -285,12 +286,15 @@ export const api = {
    * WORK ITEMS
    */
 
+  /** All of them: the board and its counts would be wrong with only a part. */
   async getWorkItems(
     workspaceId: string,
     projectId: string,
   ): Promise<WorkItem[]> {
-    return apiFetch<WorkItem[]>(
-      `/api/workspaces/${workspaceId}/projects/${projectId}/work-items`,
+    return loadAllPages((page) =>
+      apiFetch<WorkItem[]>(
+        `/api/workspaces/${workspaceId}/projects/${projectId}/work-items?limit=${PAGE_SIZE}&page=${page}`,
+      ),
     );
   },
 

@@ -167,7 +167,9 @@ export const workManagementRoutes: FastifyPluginAsync<
         filtered.sort((a, b) => {
           const valA = Date.parse(a[orderBy]);
           const valB = Date.parse(b[orderBy]);
-          return order === "asc" ? valA - valB : valB - valA;
+          // Items made in the same moment need an order too, the same on every page.
+          const difference = valA - valB || a.number - b.number;
+          return order === "asc" ? difference : -difference;
         });
 
         const total = filtered.length;

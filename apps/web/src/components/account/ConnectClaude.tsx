@@ -77,8 +77,9 @@ export const ConnectClaude: React.FC<{
             hint="It holds your key, which is shown only now. Treat it like a password."
           />
           <p className="text-[13px] text-ink-secondary">
-            Then start Claude Code in your project and ask, for example: “Look at this
-            repository and add what is left to do to DevForge.”
+            Then start Claude Code anew in your project’s folder: one that is open already does
+            not know DevForge yet. Ask, for example: “Look at this repository and add what is
+            left to do to DevForge.”
           </p>
           <button type="button" onClick={() => setCreated(null)} className={BUTTON_SECONDARY}>
             Done

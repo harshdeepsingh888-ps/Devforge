@@ -4,10 +4,12 @@ import { createWorkspaceTenantGuard } from "../plugins/workspace-tenant.plugin.j
 import type { WorkspaceService } from "../services/workspace.service.js";
 import type { WorkspaceRole } from "../workspace.types.js";
 import {
+  countOpenItemsSchema,
   removeWorkspaceMemberSchema,
   updateWorkspaceMemberRoleSchema,
 } from "../workspace.schemas.js";
 import {
+  HandOverNotPossibleError,
   WorkspaceMembershipNotFoundError,
   WorkspaceNotFoundError,
   WorkspaceOwnerRequiredError,
@@ -30,7 +32,7 @@ export function handleMemberError(error: unknown, reply: FastifyReply) {
     return reply.code(403).send({ error: "FORBIDDEN", message: error.message });
   }
 
-  if (error instanceof WorkspaceOwnerRequiredError) {
+  if (error instanceof WorkspaceOwnerRequiredError || error instanceof HandOverNotPossibleError) {
     return reply.code(409).send({ error: error.code, message: error.message });
   }
 
@@ -72,14 +74,27 @@ export const workspaceMemberRoutes: FastifyPluginAsync<
     }
   });
 
+  app.get<{
+    Params: { workspaceId: string; userId: string };
+  }>("/:userId/open-items", { schema: countOpenItemsSchema }, async (request, reply) => {
+    try {
+      const { workspaceId, userId } = request.params;
+      return { data: { count: await workspaceService.countOpenItems(workspaceId, userId) } };
+    } catch (error) {
+      return handleMemberError(error, reply);
+    }
+  });
+
   app.delete<{
     Params: { workspaceId: string; userId: string };
+    Querystring: { handOverTo?: string };
   }>("/:userId", { schema: removeWorkspaceMemberSchema }, async (request, reply) => {
     try {
       await workspaceService.removeMember({
         workspaceId: request.params.workspaceId,
         actorUserId: request.auth!.userId,
         targetUserId: request.params.userId,
+        handOverTo: request.query.handOverTo,
       });
 
       return reply.code(204).send();

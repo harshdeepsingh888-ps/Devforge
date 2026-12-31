@@ -17,6 +17,8 @@ interface People {
   addTeam: (team: Team) => void;
   /** After someone joined, left or changed role. */
   reload: () => void;
+  /** Goes up with every reload. Whoever was removed no longer has open items either. */
+  version: number;
 }
 
 const PeopleContext = createContext<People | null>(null);
@@ -63,8 +65,9 @@ export const PeopleProvider: React.FC<{
       teams,
       addTeam,
       reload,
+      version,
     }),
-    [members, teams, addTeam, reload],
+    [members, teams, addTeam, reload, version],
   );
 
   return (

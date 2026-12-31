@@ -305,17 +305,60 @@ export const updateWorkspaceMemberRoleSchema = {
   },
 } as const;
 
+export const countOpenItemsSchema = {
+  tags: ["Workspaces"],
+  summary: "Count the open work items of a member",
+  description: "What a removal would hand over: everything assigned to them that is neither done nor decided against.",
+  params: workspaceMemberParamsSchema,
+  response: {
+    200: {
+      type: "object",
+      additionalProperties: false,
+      required: ["data"],
+      properties: {
+        data: {
+          type: "object",
+          additionalProperties: false,
+          required: ["count"],
+          properties: { count: { type: "integer" } },
+        },
+      },
+    },
+    404: memberNotFoundSchema,
+  },
+} as const;
+
 export const removeWorkspaceMemberSchema = {
   tags: ["Workspaces"],
   summary: "Remove a member or leave the workspace",
   description:
-    "Removes a member from the workspace, including their team memberships and work item assignments there. OWNER may remove anyone; ADMIN may remove DEVELOPERs and VIEWERs; any member may remove themselves. The last OWNER cannot be removed.",
+    "Removes a member from the workspace, including their team memberships there. Their open work items go to handOverTo, another member who can edit, or to nobody; what is finished stays in their name. OWNER may remove anyone; ADMIN may remove DEVELOPERs and VIEWERs; any member may remove themselves. The last OWNER cannot be removed.",
   params: workspaceMemberParamsSchema,
+  querystring: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      handOverTo: {
+        type: "string",
+        minLength: 1,
+        maxLength: 100,
+        description: "The user id of the member who gets the open work items.",
+      },
+    },
+  },
   response: {
     204: { type: "null", description: "Member removed." },
     403: forbiddenSchema,
     404: memberNotFoundSchema,
-    409: ownerRequiredSchema,
+    409: {
+      type: "object",
+      additionalProperties: false,
+      required: ["error", "message"],
+      properties: {
+        error: { type: "string", enum: ["WORKSPACE_OWNER_REQUIRED", "HAND_OVER_NOT_POSSIBLE"] },
+        message: { type: "string" },
+      },
+    },
   },
 } as const;
 

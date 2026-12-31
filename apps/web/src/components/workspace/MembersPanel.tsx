@@ -9,6 +9,7 @@ import {
   BUTTON_SECONDARY,
 } from "../ui/controls";
 import { Avatar } from "../ui/Avatar";
+import { RemoveMemberDialog } from "./RemoveMemberDialog";
 import { openOnArrow } from "../ui/open-on-arrow";
 import {
   buildInvitationLink,
@@ -68,7 +69,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
 
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
   const [memberError, setMemberError] = useState<string | null>(null);
-  const [confirmRemoveUserId, setConfirmRemoveUserId] = useState<string | null>(null);
+  const [memberToRemove, setMemberToRemove] = useState<WorkspaceMember | null>(null);
 
   const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
   const [isLeaving, setIsLeaving] = useState(false);
@@ -109,7 +110,6 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
     if (busyUserId || nextRole === member.role) return;
     setBusyUserId(member.userId);
     setMemberError(null);
-    setConfirmRemoveUserId(null);
     try {
       const updated = await api.updateMemberRole(workspace.id, member.userId, nextRole);
       setMembers((current) =>
@@ -120,21 +120,6 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
       if (updated.userId === selfUserId) onOwnRoleChanged(updated.role);
     } catch (err) {
       setMemberError(errorMessage(err, "Failed to change role."));
-    } finally {
-      setBusyUserId(null);
-    }
-  };
-
-  const handleRemove = async (member: WorkspaceMember) => {
-    if (busyUserId) return;
-    setBusyUserId(member.userId);
-    setMemberError(null);
-    try {
-      await api.removeMember(workspace.id, member.userId);
-      setMembers((current) => current.filter((item) => item.userId !== member.userId));
-      setConfirmRemoveUserId(null);
-    } catch (err) {
-      setMemberError(errorMessage(err, "Failed to remove member."));
     } finally {
       setBusyUserId(null);
     }
@@ -209,6 +194,7 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
   const mayLeave = !isLoading && canLeaveWorkspace(selfUserId, members);
 
   return (
+    <>
       <div className="space-y-7">
         {loadError && (
           <div role="alert" className={ALERT}>
@@ -237,8 +223,6 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                 const isSelf = member.userId === selfUserId;
                 const options = canManage ? roleOptionsFor(role, member, members, selfUserId) : [];
                 const removable = canManage && canRemoveMember(role, selfUserId, member, members);
-                const isBusy = busyUserId === member.userId;
-                const isConfirmingRemove = confirmRemoveUserId === member.userId;
                 const name = member.user.displayName;
 
                 return (
@@ -285,42 +269,20 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
                         <span className="shrink-0 text-[13px] text-ink-secondary">{roleLabel(member.role)}</span>
                       )}
 
-                      {removable &&
-                        (isConfirmingRemove ? (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleRemove(member)}
-                              disabled={busyUserId !== null}
-                              aria-label={`Confirm removing ${name}`}
-                              className={dangerButtonClass}
-                            >
-                              {isBusy ? "Removing…" : "Confirm"}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmRemoveUserId(null)}
-                              disabled={busyUserId !== null}
-                              aria-label={`Cancel removing ${name}`}
-                              className={secondaryButtonClass}
-                            >
-                              Cancel
-                            </button>
-                          </>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setMemberError(null);
-                              setConfirmRemoveUserId(member.userId);
-                            }}
-                            disabled={busyUserId !== null}
-                            aria-label={`Remove ${name} from the workspace`}
-                            className={secondaryButtonClass}
-                          >
-                            Remove
-                          </button>
-                        ))}
+                      {removable && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMemberError(null);
+                            setMemberToRemove(member);
+                          }}
+                          disabled={busyUserId !== null}
+                          aria-label={`Remove ${name} from the workspace`}
+                          className={secondaryButtonClass}
+                        >
+                          Remove…
+                        </button>
+                      )}
                     </div>
                   </li>
                 );
@@ -488,8 +450,8 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
             {mayLeave ? (
               <div className="mt-2 space-y-2">
                 <p className="text-[13px] text-ink-secondary">
-                  You will lose access to {workspace.name}, its teams and your assignments
-                  there. An owner or admin can invite you back.
+                  You will lose access to {workspace.name} and its teams, and your open items
+                  there go to nobody. An owner or admin can invite you back.
                 </p>
                 {isConfirmingLeave ? (
                   <div className="flex items-center gap-2">
@@ -531,5 +493,22 @@ export const MembersPanel: React.FC<MembersPanelProps> = ({
           </section>
         )}
       </div>
+
+      {/* Not among the sections: their spacing would move it off the centre. */}
+      {memberToRemove && (
+        <RemoveMemberDialog
+          workspaceId={workspace.id}
+          member={memberToRemove}
+          members={members}
+          onClose={() => setMemberToRemove(null)}
+          onRemoved={() => {
+            setMembers((current) =>
+              current.filter(({ userId }) => userId !== memberToRemove.userId),
+            );
+            setMemberToRemove(null);
+          }}
+        />
+      )}
+    </>
   );
 };

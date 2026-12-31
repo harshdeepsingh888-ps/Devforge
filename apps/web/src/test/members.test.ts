@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   canLeaveWorkspace,
   canRemoveMember,
+  canTakeWork,
   countOwners,
   isLastOwner,
   roleOptionsFor,
@@ -132,4 +133,9 @@ test("@devforge/web: Members — an ADMIN may change only their own role among A
 
   // An OWNER may still change any ADMIN
   assert.deepEqual(roleOptionsFor("OWNER", peerAdmin, team, "owner"), everyRole);
+});
+
+test("whoever can only look gets no work handed over", () => {
+  const who = (role: "OWNER" | "ADMIN" | "DEVELOPER" | "VIEWER") => canTakeWork({ userId: "u", role });
+  assert.deepEqual((["OWNER", "ADMIN", "DEVELOPER", "VIEWER"] as const).map(who), [true, true, true, false]);
 });

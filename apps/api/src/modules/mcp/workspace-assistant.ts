@@ -473,7 +473,11 @@ export class WorkspaceAssistant {
 
   async findItems(filter: ItemFilter): Promise<string> {
     const project = filter.project ? await this.findProject(filter.project) : undefined;
-    const assignee = filter.assignee ? await this.findPerson(filter.assignee) : undefined;
+    const assignee = !filter.assignee
+      ? undefined
+      : same(filter.assignee, "nobody")
+        ? null
+        : await this.findPerson(filter.assignee);
     const text = filter.text?.trim().toLowerCase();
 
     const items = await this.deps.workItems.findByWorkspace(this.workspaceId, project?.id);
@@ -481,7 +485,7 @@ export class WorkspaceAssistant {
     for (const item of items) {
       if (filter.type && item.type !== filter.type) continue;
       if (filter.priority && item.priority !== filter.priority) continue;
-      if (assignee && item.assigneeUserId !== assignee) continue;
+      if (assignee !== undefined && item.assigneeUserId !== assignee) continue;
       if (text && !`${item.key} ${item.title} ${item.description ?? ""}`.toLowerCase().includes(text)) continue;
       if (filter.state && !same(await this.stateName(item), filter.state)) continue;
       found.push(item);

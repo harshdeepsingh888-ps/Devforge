@@ -108,9 +108,10 @@ test("only another member who can edit gets them, or nobody is removed", async (
 });
 
 test("a viewer who leaves gives work to nobody, and a stranger learns nothing", async (t) => {
-  const { w, owner, person, add, assigneeOf } = await setup(t);
-  const [vera, stranger] = [await person("Vera", "VIEWER"), await person("Stranger")];
-  const item = await add("Hers all the same", vera.id);
+  const { w, send, owner, person, add, assigneeOf } = await setup(t);
+  const [vera, stranger] = [await person("Vera", "DEVELOPER"), await person("Stranger")];
+  const item = await add("From before", vera.id);
+  assert.equal((await send("PATCH", `${w}/members/${vera.id}`, { role: "VIEWER" })).status, 200);
   assert.equal((await vera.call("DELETE", `${w}/members/${vera.id}?handOverTo=${owner}`)).status, 403);
   assert.equal(await assigneeOf(item), vera.id);
   assert.equal((await stranger.call("GET", `${w}/members/${vera.id}/open-items`)).status, 404);

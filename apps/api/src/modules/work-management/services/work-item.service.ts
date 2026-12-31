@@ -27,6 +27,7 @@ import {
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
+  AssigneeCannotEditError,
   ProjectArchivedError,
   TargetProjectNotFoundError,
   WorkItemTiedToProjectError,
@@ -273,17 +274,8 @@ export class WorkItemService {
       }
     }
 
-    // Validate assignee membership if provided
     if (params.assigneeUserId) {
-      const assigneeMembership = await this.workspaceRepo.findMembership(
-        params.workspaceId,
-        params.assigneeUserId,
-      );
-      if (!assigneeMembership) {
-        throw new WorkItemTenantMismatchError(
-          "Assignee user is not an active member of this workspace.",
-        );
-      }
+      await this.assertCanBeAssigned(params.workspaceId, params.assigneeUserId);
     }
 
     // Validate team if provided
@@ -341,6 +333,16 @@ export class WorkItemService {
     }
 
     return workItem;
+  }
+
+  private async assertCanBeAssigned(workspaceId: string, userId: string): Promise<void> {
+    const membership = await this.workspaceRepo.findMembership(workspaceId, userId);
+    if (!membership) {
+      throw new WorkItemTenantMismatchError(
+        "Assignee user is not an active member of this workspace.",
+      );
+    }
+    if (membership.role === "VIEWER") throw new AssigneeCannotEditError();
   }
 
   /**
@@ -855,16 +857,9 @@ export class WorkItemService {
       }
     }
 
-    if (params.assigneeUserId) {
-      const assigneeMembership = await this.workspaceRepo.findMembership(
-        params.workspaceId,
-        params.assigneeUserId,
-      );
-      if (!assigneeMembership) {
-        throw new WorkItemTenantMismatchError(
-          "Assignee user is not an active member of this workspace.",
-        );
-      }
+    // Whoever has it already may have left or become a viewer since.
+    if (params.assigneeUserId && params.assigneeUserId !== existing.assigneeUserId) {
+      await this.assertCanBeAssigned(params.workspaceId, params.assigneeUserId);
     }
 
     if (params.teamId && this.teamRepo) {

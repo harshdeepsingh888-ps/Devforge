@@ -5,6 +5,7 @@ import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
 import { isIdea, parentTypesFor, typesFor } from "../../services/board";
 import { priorityLabel, typeLabel } from "../../services/labels";
+import { canTakeWork } from "../../services/members";
 import type {
   UpdateWorkItemInput,
   WorkItem,
@@ -185,11 +186,13 @@ export const ItemProperties: React.FC<ItemPropertiesProps> = ({
           onChange={(value) => void onSave({ assigneeUserId: value || null })}
         >
           <option value="">Nobody</option>
-          {members.map(({ userId, user }) => (
-            <option key={userId} value={userId}>
-              {user.displayName || user.email}
-            </option>
-          ))}
+          {members
+            .filter((member) => canTakeWork(member) || member.userId === item.assigneeUserId)
+            .map(({ userId, user }) => (
+              <option key={userId} value={userId}>
+                {user.displayName || user.email}
+              </option>
+            ))}
           {item.assigneeUserId && !assignee && (
             <option value={item.assigneeUserId} disabled>
               Someone who left

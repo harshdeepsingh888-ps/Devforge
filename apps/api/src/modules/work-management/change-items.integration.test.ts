@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomBytes } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
 import { prisma } from "../../infrastructure/database/prisma.js";
@@ -46,6 +47,41 @@ test("several items go to a state step by step, each with its own history", asyn
     const moves = (await historyOf(id)).filter(({ action }) => action === "TRANSITIONED");
     assert.deepEqual(moves.map(({ toStateId }) => toStateId), [inProgress, done]);
   }
+});
+
+test("a viewer is given no work, and keeps what they had before they became one", async (t) => {
+  const { app, send, workspaceId, items, first, add, change, save, read } = await setup(t);
+  const { user: vera } = (
+    await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: `viewer-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(9).toString("base64url"),
+        displayName: "Vera",
+      },
+    })
+  ).json();
+  t.after(() => prisma.user.deleteMany({ where: { id: vera.id } }));
+  const members = `/${workspaceId}/members`;
+  await send("POST", members, { userId: vera.id, role: "DEVELOPER" });
+  assert.equal((await save({ assigneeUserId: vera.id })).status, 200);
+  assert.equal((await send("PATCH", `${members}/${vera.id}`, { role: "VIEWER" })).status, 200);
+
+  // The same person again is no news, so the rest of the change goes through.
+  assert.equal((await save({ assigneeUserId: vera.id, priority: "HIGH" })).status, 200);
+  assert.equal((await read(first.id)).assigneeUserId, vera.id);
+
+  const second = await add("Second");
+  const made = await send("POST", items, { type: "TASK", title: "Third", assigneeUserId: vera.id });
+  const given = await send("PATCH", `/${workspaceId}/work-items/${second.id}`, { assigneeUserId: vera.id });
+  for (const { status, body } of [made, given]) {
+    assert.deepEqual([status, body.error], [400, "ASSIGNEE_CANNOT_EDIT"]);
+  }
+  const { changed, refused } = await change([second.id], { assigneeUserId: vera.id });
+  assert.deepEqual([changed.length, refused.length], [0, 1]);
+  assert.match(refused[0]!.reason, /viewer can only look/);
+  assert.equal((await read(second.id)).assigneeUserId, null);
 });
 
 test("priority, assignee and due date change, and what is the same is left alone", async (t) => {

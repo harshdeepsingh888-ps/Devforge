@@ -65,6 +65,16 @@ export class TargetProjectNotFoundError extends Error {
   }
 }
 
+/** A viewer could neither begin nor finish it. */
+export class AssigneeCannotEditError extends Error {
+  readonly code = "ASSIGNEE_CANNOT_EDIT";
+
+  constructor() {
+    super("A viewer can only look, so nothing can be assigned to them. An owner or admin can change their role.");
+    this.name = "AssigneeCannotEditError";
+  }
+}
+
 /** Only work that nobody has begun can be what comes next. */
 export class WorkItemCannotBeNextError extends Error {
   readonly code = "WORK_ITEM_CANNOT_BE_NEXT";

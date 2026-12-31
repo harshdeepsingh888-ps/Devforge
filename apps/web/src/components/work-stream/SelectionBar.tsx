@@ -7,6 +7,7 @@ import { COMMENT_MAX_LENGTH } from "../../services/comments";
 import { DUE_DATE_MAX, DUE_DATE_MIN } from "../../services/due-date";
 import { itemCount } from "../../services/item-selection";
 import { priorityLabel } from "../../services/labels";
+import { canTakeWork } from "../../services/members";
 import type {
   ItemsChange,
   WorkItem,
@@ -102,7 +103,7 @@ export const SelectionBar: React.FC<{
           "Assignee",
           <>
             <MenuItem onSelect={() => onChange({ assigneeUserId: null })}>Nobody</MenuItem>
-            {members.map(({ userId, user }) => (
+            {members.filter(canTakeWork).map(({ userId, user }) => (
               <MenuItem
                 key={userId}
                 mark={<Avatar name={user.displayName} tone={userId} />}

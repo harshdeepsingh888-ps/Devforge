@@ -5,6 +5,7 @@ import type { WorkItemRepository } from "../repositories/work-item.repository.js
 import type { WorkflowRepository } from "../repositories/workflow.repository.js";
 import { findStatePath } from "../state-path.js";
 import {
+  AssigneeCannotEditError,
   InvalidStateTransitionError,
   WorkItemAlreadyDoneError,
   WorkItemNotFoundError,
@@ -197,6 +198,7 @@ function reasonOf(error: unknown, item: WorkItem | undefined): string | null {
     return `${item.key} has no such state in its workflow.`;
   }
   if (
+    error instanceof AssigneeCannotEditError ||
     error instanceof WorkItemTenantMismatchError ||
     error instanceof WorkspacePermissionDeniedError
   ) {

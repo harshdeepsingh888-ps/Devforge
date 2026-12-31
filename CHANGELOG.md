@@ -16,6 +16,9 @@ date. Smaller changes are in the
   `release_version`.
   ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131),
   [#132](https://github.com/harshdeepsingh888-ps/Devforge/pull/132))
+- **Items of nobody.** The people above the board and the list include "Nobody", to see what still
+  needs somebody. Claude can search for them too.
+  ([#136](https://github.com/harshdeepsingh888-ps/Devforge/pull/136))
 - **Hand over the work of somebody who goes.** Before a member is removed, DevForge says how many
   open items they have and asks who gets them. Each item says so in its history. What they
   finished stays in their name; until now it went to nobody too.
@@ -99,6 +102,9 @@ date. Smaller changes are in the
 
 ### Fixed
 
+- Work can no longer be assigned to a viewer, who could neither begin nor finish it. What a viewer
+  has already stays theirs until somebody changes it.
+  ([#136](https://github.com/harshdeepsingh888-ps/Devforge/pull/136))
 - An archived project takes no new items until it is restored. A link to an item that was
   deleted says so. On a phone, Escape closes the navigation.
   ([#117](https://github.com/harshdeepsingh888-ps/Devforge/pull/117))

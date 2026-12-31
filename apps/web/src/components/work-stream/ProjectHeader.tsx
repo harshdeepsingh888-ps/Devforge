@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { ChevronDown, Plus, Search } from "lucide-react";
+import { ChevronDown, Plus, Search, User } from "lucide-react";
 
 import { usePeople } from "../../context/PeopleContext";
 import {
@@ -66,6 +66,8 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
   // Only people who have something here; anyone else would filter to nothing.
   const assigned = new Set(items.map((item) => item.assigneeUserId ?? UNASSIGNED));
   const people = members.filter(({ userId }) => assigned.has(userId));
+  const isNobodyOn = filters.assignees.includes(UNASSIGNED);
+  const hasUnassigned = assigned.has(UNASSIGNED) || isNobodyOn;
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -152,7 +154,7 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
           />
         </label>
 
-        {people.length > 0 && (
+        {(people.length > 0 || isNobodyOn) && (
           <div role="group" aria-label="Assignee" className="flex items-center px-2">
             {people.map(({ userId, user }) => {
               const isOn = filters.assignees.includes(userId);
@@ -176,6 +178,22 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
                 </button>
               );
             })}
+            {hasUnassigned && (
+              <button
+                type="button"
+                aria-label="Nobody"
+                title="Nobody"
+                aria-pressed={isNobodyOn}
+                onClick={() =>
+                  onFilters({ ...filters, assignees: toggled(filters.assignees, UNASSIGNED) })
+                }
+                className={`-ml-1 grid h-8 w-8 place-items-center rounded-full border border-dashed border-line-strong bg-page text-ink-muted transition-opacity first:ml-0 hover:opacity-100 md:h-7 md:w-7 ${
+                  isNobodyOn ? "relative z-10 outline outline-2 outline-accent" : ""
+                } ${filters.assignees.length > 0 && !isNobodyOn ? "opacity-45" : ""}`}
+              >
+                <User className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
           </div>
         )}
 

@@ -221,6 +221,11 @@ export const updateWorkItemSchema = {
         type: "boolean",
         description: "An idea counts nowhere until it is moved or made real work.",
       },
+      isNext: {
+        type: "boolean",
+        description:
+          "Chosen to be done next: listed before all other work nobody has begun, the last choice first. Ends when the item is begun.",
+      },
       assigneeUserId: { type: "string", nullable: true },
       teamId: { type: "string", nullable: true },
       parentId: { type: "string", nullable: true },

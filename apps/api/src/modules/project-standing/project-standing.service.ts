@@ -8,6 +8,7 @@ import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import { openBlockers } from "../work-management/blockers.js";
+import { byChosenNext } from "../work-management/do-next.js";
 import { byDueDate } from "../work-management/due-date.js";
 import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
 import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
@@ -47,6 +48,8 @@ export interface StandingItem {
   dueDate: string | null;
   /** The keys of what it still waits for. */
   blockedBy: string[];
+  /** Somebody chose it to be done next, so it is listed before the others. */
+  isNext: boolean;
   /** The name of the state it is in, such as "In Progress". */
   state: string;
   assignee: string | null;
@@ -495,6 +498,7 @@ export class ProjectStandingService {
     const { groupIds, done, doing, waiting, counts } = sortOut(items, states);
     waiting.sort(
       (a, b) =>
+        byChosenNext(a, b) ||
         MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] ||
         byDueDate(a, b) ||
         a.number - b.number,
@@ -529,6 +533,7 @@ export class ProjectStandingService {
         priority: item.priority,
         dueDate: item.dueDate,
         blockedBy: openBlockers(item, byId, states).map(({ key }) => key),
+        isNext: item.nextSince !== null,
         state: states.get(item.workflowStateId)?.name ?? "",
         assignee: item.assigneeUserId
           ? (people.get(item.assigneeUserId)?.displayName ?? null)

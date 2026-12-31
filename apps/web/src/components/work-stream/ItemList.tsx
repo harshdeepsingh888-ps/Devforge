@@ -5,7 +5,7 @@ import { blockedBy, heatOf, sortByUrgency } from "../../services/board";
 import type { WorkItem, WorkflowState } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { StateMark } from "../ui/StateMark";
-import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import type { ItemActions } from "./Board";
 import { ItemLink } from "./ItemLink";
 
@@ -100,12 +100,14 @@ export const ItemList: React.FC<ItemListProps> = ({
                           <span className="list-marks flex flex-wrap gap-x-3">
                             <TypeMark type={item.type} />
                             <PriorityMark priority={item.priority} />
+                            <NextMark isNext={Boolean(item.nextSince)} />
                             {isOpen && <DueMark dueDate={item.dueDate} />}
                             <BlockedMark by={waitsFor} />
                           </span>
                         </span>
-                        {((isOpen && item.dueDate) || waitsFor.length > 0) && (
+                        {((isOpen && item.dueDate) || item.nextSince || waitsFor.length > 0) && (
                           <span className="list-flags shrink-0 flex-wrap gap-x-3">
+                            <NextMark isNext={Boolean(item.nextSince)} />
                             {isOpen && <DueMark dueDate={item.dueDate} />}
                             <BlockedMark by={waitsFor} />
                           </span>

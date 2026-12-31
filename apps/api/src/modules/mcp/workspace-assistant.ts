@@ -86,6 +86,7 @@ export interface ItemChanges {
   due_date?: string | null | undefined;
   assignee?: string | null | undefined;
   parent?: string | null | undefined;
+  do_next?: boolean | undefined;
 }
 
 export interface NewDecision {
@@ -125,6 +126,8 @@ function describeField(field: FieldChange, change: StandingChange): string {
       return `as ${field.to}`;
     case "idea":
       return field.to ? "put with the ideas" : "made real work";
+    case "next":
+      return field.to ? "chosen to be done next" : "no longer chosen to be done next";
     case "description":
       return field.isEmptyNow ? "description removed" : `description ${field.from ? "changed" : "written"}`;
     case "assignee":
@@ -292,6 +295,7 @@ export class WorkspaceAssistant {
     const line = (item: StandingItem) =>
       [
         `${item.key} ${item.type} "${item.title}"`,
+        ...(item.isNext ? ["do next"] : []),
         item.priority,
         item.assignee ?? "unassigned",
         ...(item.dueDate ? [`due ${item.dueDate}`] : []),
@@ -335,7 +339,9 @@ export class WorkspaceAssistant {
         "Nothing.",
       ) + more(counts.doing, doing),
       "",
-      "Not started, most urgent first:",
+      next.some(({ isNext }) => isNext)
+        ? 'Not started. First what somebody chose to be done next ("do next"), then the most urgent:'
+        : "Not started, most urgent first:",
       list(next.map(line), "Nothing.") + more(counts.waiting, next),
       ...(standing.looseCommits.count > 0
         ? [
@@ -644,6 +650,7 @@ export class WorkspaceAssistant {
       dueDate: changes.due_date,
       assigneeUserId: assignee ? await this.findPerson(assignee) : assignee,
       parentId: parent ? (await this.findItem(parent)).id : parent,
+      isNext: changes.do_next,
       seen: { descriptionVersion: item.descriptionVersion },
       via: this.via,
     });
@@ -920,6 +927,7 @@ export class WorkspaceAssistant {
     return [
       `${item.key} ${item.type} "${item.title}"`,
       name,
+      ...(item.nextSince ? ["do next"] : []),
       item.priority,
       ...(item.storyPoints === null ? [] : [`${item.storyPoints} points`]),
       ...(item.dueDate ? [`due ${item.dueDate}`] : []),

@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Do next.** Choose what comes next in an item's menu. It then stands before the more urgent
+  work on the board, the Status page and My work, until somebody begins it. Claude offers it
+  first too. ([#124](https://github.com/harshdeepsingh888-ps/Devforge/pull/124))
 - **Commits that name no item.** Choose once, on the GitHub page, which project a repository
   belongs to. The Status page then lists the commits nobody linked to an item, from after the
   last note, and Claude reads them too.

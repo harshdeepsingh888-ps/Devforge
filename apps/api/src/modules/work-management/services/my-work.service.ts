@@ -1,4 +1,5 @@
 import { openBlockers } from "../blockers.js";
+import { byChosenNext } from "../do-next.js";
 import { byDueDate } from "../due-date.js";
 import type { ProjectRepository } from "../../projects/project.repository.js";
 import type { WorkItemRepository } from "../repositories/work-item.repository.js";
@@ -14,6 +15,8 @@ export interface MyWorkItem {
   dueDate: string | null;
   /** The keys of what it still waits for. */
   blockedBy: string[];
+  /** Somebody chose it to be done next. */
+  isNext: boolean;
   state: string;
   project: { id: string; name: string };
 }
@@ -59,6 +62,7 @@ export async function describeMyWork(
   const work: MyWork = { doing: [], waiting: [] };
   const inOrder = [...items].sort(
     (a, b) =>
+      byChosenNext(a, b) ||
       MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] ||
       byDueDate(a, b) ||
       Date.parse(a.createdAt) - Date.parse(b.createdAt),
@@ -78,6 +82,7 @@ export async function describeMyWork(
       priority,
       dueDate,
       blockedBy: openBlockers(item, byId, states).map((blocker) => blocker.key),
+      isNext: item.nextSince !== null,
       state: state?.name ?? "",
       project: { id: project.id, name: project.name },
     });

@@ -14,7 +14,7 @@ import type { WorkItem, WorkflowDetails, WorkflowState } from "../../types/api.t
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
-import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
 import { BUTTON_ICON } from "../ui/controls";
 import { ItemLink } from "./ItemLink";
 
@@ -238,6 +238,7 @@ const Card: React.FC<CardProps> = ({
         <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <TypeMark type={item.type} />
           <ItemKey itemKey={item.key} className="relative" />
+          <NextMark isNext={Boolean(item.nextSince)} />
           {/* Medium is what everything starts as, so it says nothing. */}
           {(item.priority ?? "MEDIUM") !== "MEDIUM" && (
             <PriorityMark priority={item.priority} />

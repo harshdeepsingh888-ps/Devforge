@@ -260,6 +260,11 @@ test("activity: a move made by a commit names the commit", () => {
   assert.equal(commitLabel({ metadataJson: null }), null);
 });
 
+test("activity: choosing what comes next has its words", () => {
+  assert.equal(updated(details({ field: "next", to: true })), "chose it to be done next");
+  assert.equal(updated(details({ field: "next", to: false })), "took it off what comes next");
+});
+
 test("activity: ideas are named as such", () => {
   assert.equal(updated(details({ field: "idea", to: true })), "put it with the ideas");
   assert.equal(updated(details({ field: "idea", to: false })), "made it real work");

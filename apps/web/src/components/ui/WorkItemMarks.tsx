@@ -8,6 +8,7 @@ import {
   Flame,
   Hourglass,
   Layers,
+  ListStart,
   Minus,
   SquareCheck,
   type LucideIcon,
@@ -105,6 +106,15 @@ export const DueMark: React.FC<{
     </span>
   );
 };
+
+/** On work that somebody chose to be done before everything else. */
+export const NextMark: React.FC<{ isNext: boolean | undefined }> = ({ isNext }) =>
+  isNext ? (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-accent">
+      <ListStart className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>Do next</span>
+    </span>
+  ) : null;
 
 /** What open work still waits for: "Blocked by CR-3", or "CR-3 and 2 more". */
 export const BlockedMark: React.FC<{ by: readonly string[] | undefined }> = ({ by = [] }) =>

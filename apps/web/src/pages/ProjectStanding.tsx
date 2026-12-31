@@ -8,7 +8,7 @@ import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { FormattedText } from "../components/ui/FormattedText";
 import { LinkedText } from "../components/ui/LinkedText";
 import { ListSection } from "../components/ui/ListSection";
-import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { useReturns } from "../hooks/useReturns";
@@ -267,7 +267,14 @@ const Answer: React.FC<
       )}
 
       {next.length > 0 && (
-        <ListSection title="Next, most urgent first">
+        <ListSection
+          title={next[0]!.isNext ? "Next" : "Next, most urgent first"}
+          hint={
+            next[0]!.isNext
+              ? "What was chosen to be done next, then the most urgent."
+              : "To put one on top, choose “Do next” in its menu."
+          }
+        >
           {next.map((item) => (
             <li key={item.id} className="py-3">
               <ItemHeading item={item} {...place} />
@@ -383,6 +390,7 @@ const ItemHeading: React.FC<
       )}
       <TypeMark type={item.type} />
       <ItemKey itemKey={item.key} />
+      <NextMark isNext={item.isNext} />
       <PriorityMark priority={item.priority} />
       <DueMark dueDate={item.dueDate} />
       <BlockedMark by={item.blockedBy} />

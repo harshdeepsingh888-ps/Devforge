@@ -184,6 +184,8 @@ export function blockedBy(
 export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
   return [...items].sort(
     (a, b) =>
+      // What somebody chose to be done next, the last choice on top.
+      (b.nextSince ?? "").localeCompare(a.nextSince ?? "") ||
       PRIORITY_ORDER[a.priority ?? "MEDIUM"] -
         PRIORITY_ORDER[b.priority ?? "MEDIUM"] ||
       // Written this way, days sort like text. Without one it can wait.

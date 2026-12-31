@@ -46,6 +46,16 @@ export class ProjectArchivedError extends Error {
   }
 }
 
+/** Only work that nobody has begun can be what comes next. */
+export class WorkItemCannotBeNextError extends Error {
+  readonly code = "WORK_ITEM_CANNOT_BE_NEXT";
+
+  constructor(reason: string) {
+    super(`This cannot be done next: ${reason}`);
+    this.name = "WorkItemCannotBeNextError";
+  }
+}
+
 /** Only what nobody has begun can go back to being an idea. */
 export class WorkItemCannotBeIdeaError extends Error {
   readonly code = "WORK_ITEM_CANNOT_BE_IDEA";

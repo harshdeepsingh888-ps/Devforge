@@ -170,7 +170,7 @@ export function createMcpServer(
     "get_item",
     {
       title: "Read a work item",
-      description: "One item with its description, the items below it and its comments.",
+      description: "One item with its description, the items below it, the decisions and commits behind it, and its comments.",
       inputSchema: z.strictObject({ item: itemKey }),
       annotations: READS,
     },

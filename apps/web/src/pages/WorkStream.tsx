@@ -17,6 +17,8 @@ import {
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
 import { useNavigate } from "../context/NavigateContext";
+import { useReturns } from "../hooks/useReturns";
+import { useTitle } from "../hooks/useTitle";
 import { NO_FILTERS, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
@@ -168,7 +170,35 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     };
   }, [workspace.id, project.id, reloads]);
 
+  const returns = useReturns();
+  const lastReturns = useRef(returns);
+  /** Goes up with every change made here, which a list asked for before does not have. */
+  const changesRef = useRef(0);
+  useEffect(() => {
+    if (lastReturns.current === returns) return;
+    lastReturns.current = returns;
+    // Nothing to bring up to date yet.
+    if (itemsLoadedFor !== project.id) return;
+    let isCurrent = true;
+    const changes = changesRef.current;
+
+    api.getWorkItems(workspace.id, project.id).then(
+      (loaded) => {
+        if (!isCurrent || changes !== changesRef.current) return;
+        // The first item brings the columns along.
+        if (!workflow && loaded.length > 0) setReloads((current) => current + 1);
+        else setItems(loaded);
+      },
+      (err: unknown) => console.error("Failed to refresh the work items:", err),
+    );
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [returns, workspace.id, project.id, itemsLoadedFor, workflow]);
+
   const replaceItem = useCallback((updated: WorkItem): void => {
+    changesRef.current += 1;
     setItems((current) =>
       current.map((item) => (item.id === updated.id ? updated : item)),
     );
@@ -197,6 +227,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   }, []);
 
   const handleCreated = async (created: WorkItem): Promise<void> => {
+    changesRef.current += 1;
     setItems((current) => [created, ...current]);
     setCreating(null);
     // It is work, which the ideas do not show.
@@ -213,6 +244,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
   const handleDeleted = (itemId: string): void => {
     deletedHereRef.current = itemId;
+    changesRef.current += 1;
     setItems((current) => current.filter(({ id }) => id !== itemId));
     setItemToDelete(null);
 
@@ -232,6 +264,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     projectId: project.id,
   });
   const itemIsMissing = selection.state === "missing";
+  useTitle(
+    selection.state === "open"
+      ? `${selection.item.key} ${selection.item.title}`
+      : project.name,
+  );
 
   // An address naming an item this project does not have: ask for it to be
   // dropped from the address instead of leaving an empty panel behind.

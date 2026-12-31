@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { useReturns } from "./useReturns";
+
 interface Loaded<T> {
   /** Null until the first answer for this key. */
   data: T | null;
@@ -9,8 +11,18 @@ interface Loaded<T> {
   setData: (data: T) => void;
 }
 
-/** Loads something for a screen, again whenever `key` changes. */
-export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
+/**
+ * Loads something for a screen, again whenever `key` changes. With `isLive` also when
+ * somebody comes back to the window; if that fails, what was there stays.
+ */
+export function useLoad<T>(
+  key: string,
+  load: () => Promise<T>,
+  { isLive = false }: { isLive?: boolean } = {},
+): Loaded<T> {
+  const count = useReturns();
+  const returns = isLive ? count : 0;
+  const lastReturns = useRef(returns);
   const [state, setState] = useState<{ key: string; data: T | null; error: unknown }>({
     key,
     data: null,
@@ -22,16 +34,24 @@ export function useLoad<T>(key: string, load: () => Promise<T>): Loaded<T> {
 
   useEffect(() => {
     let isCurrent = true;
+    const isReturn = returns !== lastReturns.current;
+    lastReturns.current = returns;
 
     loadRef.current().then(
       (data) => isCurrent && setState({ key, data, error: null }),
-      (error: unknown) => isCurrent && setState({ key, data: null, error }),
+      (error: unknown) =>
+        isCurrent &&
+        setState((current) =>
+          isReturn && current.key === key && current.data !== null
+            ? current
+            : { key, data: null, error },
+        ),
     );
 
     return () => {
       isCurrent = false;
     };
-  }, [key, attempt]);
+  }, [key, attempt, returns]);
 
   const isFor = state.key === key;
   return {

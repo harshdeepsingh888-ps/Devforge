@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
+import { useReturns } from "../../hooks/useReturns";
 import {
   commitLabel,
   describeHistoryAction,
@@ -49,6 +50,8 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
   const [draft, setDraft] = useState(() => loadDraft(draftKey) ?? "");
   const [isPosting, setIsPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const returns = useReturns();
+  const isShown = useRef(false);
 
   // Another screen is one key away, which must not lose what was being written.
   useEffect(() => {
@@ -59,9 +62,13 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     let isCurrent = true;
 
     api.getComments(workspaceId, item.id).then(
-      (loaded) => isCurrent && setComments(loaded),
+      (loaded) => {
+        if (!isCurrent) return;
+        isShown.current = true;
+        setComments(loaded);
+      },
       () => {
-        if (isCurrent) {
+        if (isCurrent && !isShown.current) {
           setComments([]);
           setError("Comments could not be loaded.");
         }
@@ -71,7 +78,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId, item.id]);
+  }, [workspaceId, item.id, returns]);
 
   // Again after every change, which is what adds a line here.
   useEffect(() => {
@@ -85,7 +92,7 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId, item.id, item.updatedAt]);
+  }, [workspaceId, item.id, item.updatedAt, returns]);
 
   const isTooLong = draft.trim().length > COMMENT_MAX_LENGTH;
   const post = async (): Promise<void> => {

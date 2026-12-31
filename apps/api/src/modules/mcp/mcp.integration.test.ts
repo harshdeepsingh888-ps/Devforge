@@ -14,6 +14,7 @@ import { createAuthenticationModule } from "../auth/auth.module.js";
 import { isDemoEmail } from "../demo/demo.service.js";
 import { PrismaSearchRepository } from "../search/search.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
+import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
 import { PrismaCommentRepository } from "../work-management/repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "../work-management/repositories/prisma/prisma-work-item-history.repository.js";
 import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
@@ -57,6 +58,7 @@ async function setup(t: TestContext) {
     adrRepository: new PrismaArchitectureDecisionRepository(prisma),
     architectureLinkRepository: new PrismaArchitectureLinkRepository(prisma),
     searchRepository: new PrismaSearchRepository(prisma),
+    itemThreadRepository: new PrismaItemThreadRepository(prisma),
   });
   const address = await app.listen({ port: 0, host: "127.0.0.1" });
 
@@ -207,6 +209,44 @@ for (const era of ["auto", "legacy"] as const) {
     assert.match(item, new RegExp(`Part of: ${project}-2`));
   });
 }
+
+test("an item comes with the decisions and commits behind it", async (t) => {
+  const { call, project, workspaceId } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Refunds" }] });
+  const read = async () => (await call("get_item", { item: `${project}-1` })).text;
+  assert.doesNotMatch(await read(), /Commits|Decisions/);
+
+  await call("propose_decision", {
+    title: "Refund to the same card",
+    context: "c",
+    decision: "Never to another one.",
+    consequences: "e",
+    project,
+    items: [`${project}-1`],
+  });
+  const { id } = await prisma.workItem.findFirstOrThrow({ where: { workspaceId } });
+  const repository = await prisma.repository.create({
+    data: { workspaceId, name: "shop", externalId: random(), url: "https://github.com/x/shop" },
+  });
+  await prisma.commit.create({
+    data: {
+      workspaceId,
+      repositoryId: repository.id,
+      externalId: "abcdef0123",
+      message: "feat: refunds\n\nThe long story.",
+      authorName: "Lee",
+      authorEmail: "lee-private@example.test",
+      committedAt: new Date("2026-01-03T00:00:00Z"),
+      url: "https://github.com/x/shop/commit/1",
+      workItemLinks: { create: [{ workItemId: id, workspaceId }] },
+    },
+  });
+
+  const text = await read();
+  assert.match(text, /Decisions about it:\n- Refund to the same card \(PROPOSED\): Never to another one\./);
+  assert.match(text, /Commits:\n- abcdef0 by Lee on 2026-01-03: feat: refunds\n/);
+  assert.doesNotMatch(text, /lee-private|long story/);
+});
 
 test("asking for the same items twice does not add them twice", async (t) => {
   const { call, project } = await atWork(t);

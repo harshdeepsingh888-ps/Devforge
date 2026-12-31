@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "../api/api";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
@@ -10,6 +10,8 @@ import { ListSection } from "../components/ui/ListSection";
 import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
+import { useReturns } from "../hooks/useReturns";
+import { useTitle } from "../hooks/useTitle";
 import { describeChangeOf, formatWhen } from "../services/activity-labels";
 import { countNew, daysAgo, signature, splitByTrace } from "../services/standing";
 import { commitHref, commitTitle, decisionLabel } from "../services/thread-labels";
@@ -37,6 +39,9 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
   /** When this person was here before, or null when this is the first time. */
   const [lastVisit, setLastVisit] = useState<string | null>(null);
   const userId = workspace.membership?.userId;
+  const returns = useReturns();
+  const isShown = useRef(false);
+  useTitle(`${project.name}: Status`);
 
   useEffect(() => {
     let isCurrent = true;
@@ -48,14 +53,15 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
         // Only now: a page that did not load was not seen.
         setLastVisit(recordVisit(`devforge_status_visit_${userId}_${project.id}`));
         setStanding(loaded);
+        isShown.current = true;
       },
-      () => isCurrent && setFailed(true),
+      () => isCurrent && !isShown.current && setFailed(true),
     );
 
     return () => {
       isCurrent = false;
     };
-  }, [workspace.id, project.id, userId, attempt]);
+  }, [workspace.id, project.id, userId, attempt, returns]);
 
   const noteForm = workspace.membership?.role !== "VIEWER" && (
     <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />

@@ -6,6 +6,7 @@ import type {
   StandingItem,
   StandingNote,
 } from "../project-standing/project-standing.service.js";
+import type { ItemThreadRepository } from "../traceability/item-thread.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
@@ -39,6 +40,7 @@ export interface AssistantDependencies {
   workItemService: WorkItemService;
   architectureService: ArchitectureService;
   projectStandingService: ProjectStandingService;
+  threads: ItemThreadRepository;
   search?: SearchRepository | undefined;
   projects: ProjectRepository;
   workItems: WorkItemRepository;
@@ -421,12 +423,13 @@ export class WorkspaceAssistant {
 
   async describeItem(key: string): Promise<string> {
     const item = await this.findItem(key);
-    const [parent, children, blockers, blocked, comments, next] = await Promise.all([
+    const [parent, children, blockers, blocked, comments, thread, next] = await Promise.all([
       item.parentId ? this.deps.workItems.findById(this.workspaceId, item.parentId) : null,
       this.deps.workItems.findChildren(this.workspaceId, item.id),
       this.deps.workItems.findByIds(this.workspaceId, item.blockerIds),
       this.deps.workItems.findBlockedBy(this.workspaceId, item.id),
       this.deps.comments.findByWorkItem(this.workspaceId, item.id),
+      this.deps.threads.findByWorkItem(this.workspaceId, item.id),
       this.reachableStates(item),
     ]);
 
@@ -446,6 +449,31 @@ export class WorkspaceAssistant {
         : []),
       ...(blocked.length > 0
         ? ["", "These wait for it:", list(await Promise.all(blocked.map((one) => this.line(one))), "")]
+        : []),
+      ...(thread.decisions.length > 0
+        ? [
+            "",
+            "Decisions about it:",
+            list(
+              thread.decisions.map(({ title, status, decision }) => `${title} (${status}): ${decision}`),
+              "",
+            ),
+          ]
+        : []),
+      ...(thread.commits.length > 0
+        ? [
+            "",
+            thread.commitCount > thread.commits.length
+              ? `Commits, the newest ${thread.commits.length} of ${thread.commitCount}:`
+              : "Commits:",
+            list(
+              thread.commits.map(
+                ({ sha, authorName, committedAt, message }) =>
+                  `${sha.slice(0, 7)} by ${authorName} on ${day(committedAt)}: ${message.split("\n")[0]}`,
+              ),
+              "",
+            ),
+          ]
         : []),
       "",
       "Comments:",

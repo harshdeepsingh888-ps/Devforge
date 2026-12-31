@@ -7,6 +7,7 @@ import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
 import { ItemRefsProvider } from "../context/ItemRefsContext";
 import { useNavigate } from "../context/NavigateContext";
+import { useTitle } from "../hooks/useTitle";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
 import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
@@ -52,6 +53,7 @@ const Shell: React.FC<AppShellProps> = ({
   const { reload } = usePeople();
 
   const navigate = useNavigate();
+  useTitle(!activeProject && sidebar.openSection ? SECTION_NAMES[sidebar.openSection] : null);
   useEffect(() => {
     const openSearch = (event: KeyboardEvent): void => {
       const isPressed = IS_MAC

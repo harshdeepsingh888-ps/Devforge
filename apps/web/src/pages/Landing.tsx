@@ -3,6 +3,7 @@ import React from "react";
 import type { DemoSession } from "../api/api";
 import { BrandMark } from "../components/Brand";
 import { ForgeHero } from "../components/forge/ForgeHero";
+import { inApp } from "../components/in-app";
 import { TryDemoButton } from "../components/TryDemoButton";
 
 import "./landing.css";
@@ -18,28 +19,6 @@ interface LandingProps {
  * product today: the screenshots are the real app with made-up data, and the
  * list at the end says which parts have no screen yet.
  */
-
-/**
- * A real link that still navigates inside the app. Modified clicks (new tab,
- * new window) and middle clicks keep their browser behaviour.
- */
-const inApp =
-  (go: () => void) =>
-  (event: React.MouseEvent<HTMLAnchorElement>): void => {
-    if (
-      event.defaultPrevented ||
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    go();
-  };
 
 const SOURCE_URL = "https://github.com/harshdeepsingh888-ps/Devforge";
 

@@ -7,6 +7,13 @@ date. Smaller changes are in the
 
 ## 31 December 2026
 
+### Changed
+
+- **The landing page can be reached from every sign-in page.** Whoever opened a link into
+  the app without being signed in saw only the sign-in form, with no way to the page that
+  shows what DevForge is.
+  ([#113](https://github.com/harshdeepsingh888-ps/Devforge/pull/113))
+
 ### Security
 
 - **Guessing passwords is stopped early.** After 10 wrong passwords for an account from one

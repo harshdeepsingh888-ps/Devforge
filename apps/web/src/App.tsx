@@ -34,6 +34,7 @@ import { Delivery } from "./pages/Delivery";
 import { Github } from "./pages/Github";
 import { Landing } from "./pages/Landing";
 import { MyWork } from "./pages/MyWork";
+import { Overview } from "./pages/Overview";
 import { Search } from "./pages/Search";
 import { ProjectGate } from "./pages/ProjectGate";
 import { ProjectStanding } from "./pages/ProjectStanding";
@@ -884,6 +885,7 @@ export const App: React.FC = () => {
   const section = project
     ? null
     : route.kind === "search" ||
+        route.kind === "overview" ||
         route.kind === "my-work" ||
         route.kind === "delivery" ||
         route.kind === "github" ||
@@ -945,6 +947,8 @@ export const App: React.FC = () => {
           />
         ) : route.kind === "search" ? (
           <Search key={workspace.id} workspaceId={workspace.id} />
+        ) : route.kind === "overview" ? (
+          <Overview key={workspace.id} workspaceId={workspace.id} />
         ) : route.kind === "my-work" ? (
           <MyWork key={workspace.id} workspaceId={workspace.id} />
         ) : route.kind === "github" ? (

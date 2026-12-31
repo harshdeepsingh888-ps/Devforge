@@ -38,6 +38,7 @@ import type {
   WorkItem,
   WorkItemHistory,
   MyWork,
+  WorkspaceOverview,
   NewWorkItemInput,
   ItemRef,
   RecentEntry,
@@ -636,6 +637,11 @@ export const api = {
   /** The signed-in person's own unfinished items, from all projects. */
   async getMyWork(workspaceId: string): Promise<MyWork> {
     return apiFetch<MyWork>(`/api/workspaces/${workspaceId}/my-work`);
+  },
+
+  /** Where every project of the workspace stands. */
+  async getOverview(workspaceId: string): Promise<WorkspaceOverview> {
+    return apiFetch<WorkspaceOverview>(`/api/workspaces/${workspaceId}/overview`);
   },
 
   async getProjectStanding(

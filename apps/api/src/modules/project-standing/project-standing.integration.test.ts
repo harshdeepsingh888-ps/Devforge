@@ -11,7 +11,11 @@ import { PrismaWorkItemHistoryRepository } from "../work-management/repositories
 import { PrismaWorkItemRepository } from "../work-management/repositories/prisma/prisma-work-item.repository.js";
 import { InMemoryProjectActivityRepository } from "./in-memory-project-activity.repository.js";
 import { PrismaProjectActivityRepository } from "./prisma-project-activity.repository.js";
-import type { ProjectStanding, RecentEntry } from "./project-standing.service.js";
+import type {
+  ProjectStanding,
+  RecentEntry,
+  WorkspaceOverview,
+} from "./project-standing.service.js";
 
 /** A project somebody left half done. */
 async function setup(t: TestContext) {
@@ -133,6 +137,72 @@ test("a project says where it stopped, what comes next and what was decided", as
   const created = found.recent.find(({ items }) => items.length === 6)!;
   assert.deepEqual(created.items.map(({ key }) => key), [first, epic, silent, stopped, done, urgent].map(({ key }) => key));
   assert.doesNotMatch(JSON.stringify(found), /lee-private|@example/);
+});
+
+test("the overview says of every project what its own page says", async (t) => {
+  const { item, add, move, note, commit, save, send, workspaceId, projectId } = await setup(t);
+  const overview = async () => {
+    const { status, body } = await send("GET", `/${workspaceId}/overview`);
+    assert.equal(status, 200);
+    return body.data as WorkspaceOverview;
+  };
+  const project = async (name: string) =>
+    (await send("POST", `/${workspaceId}/projects`, { name })).body.data as { id: string };
+  const leave = (id: string, content: string) =>
+    send("POST", `/${workspaceId}/projects/${id}/notes`, { content });
+
+  // Everything that could be counted or dated in two ways.
+  const epic = await add({ type: "EPIC", title: "Payments" });
+  const stopped = await add({ title: "Stopped", parentId: epic.id });
+  const silent = await add({ title: "Silent" });
+  const done = await add({ title: "Done", parentId: epic.id });
+  await send("POST", `/${workspaceId}/projects/${projectId}/work-items`, {
+    type: "TASK", title: "An idea", isIdea: true,
+  });
+  await move(stopped, "In Progress");
+  await note(stopped, "Next: fix Safari.");
+  await commit("wip", "2026-01-03T00:00:00Z", stopped);
+  await move(done, "In Progress", "Done");
+  await move(silent, "In Progress");
+  await leave(projectId, `Login works. ${"x".repeat(1_000)}`);
+  await save({ title: "Went on" });
+
+  const empty = await project("Nothing yet");
+  const noted = await project("Only a note");
+  await leave(noted.id, "Begin with the map.");
+  const decided = await project("Only a decision");
+  await send("POST", `/${workspaceId}/adrs`, {
+    title: "Map", context: "c", decision: "d", consequences: "e", projectId: decided.id,
+  });
+  // Holds for the whole workspace, so it is no activity of any one project.
+  await send("POST", `/${workspaceId}/adrs`, {
+    title: "Node", context: "c", decision: "d", consequences: "e",
+  });
+  const archived = await project("Over");
+  await send("PATCH", `/${workspaceId}/projects/${archived.id}/status`, { status: "ARCHIVED" });
+
+  const { projects, projectCount } = await overview();
+  assert.deepEqual(projects.map(({ id }) => id), [decided.id, noted.id, projectId, empty.id]);
+  assert.equal(projectCount, 4);
+  for (const { id, name, counts, lastActivityAt, note: left, stoppedAt } of projects) {
+    const { body } = await send("GET", `/${workspaceId}/projects/${id}/standing`);
+    const own = body.data as ProjectStanding;
+    assert.deepEqual({ counts, lastActivityAt }, { counts: own.counts, lastActivityAt: own.lastActivityAt }, name);
+    assert.deepEqual(left && { ...left, text: "" }, own.note && { ...own.note, text: "" }, name);
+    const first = own.doing.find(({ hasNoTrace }) => !hasNoTrace);
+    assert.deepEqual(stoppedAt, first ? { id: first.id, key: first.key, title: first.title } : null, name);
+  }
+  const main = projects[2]!;
+  assert.deepEqual(main.counts, { done: 1, doing: 2, waiting: 1, total: 4 });
+  assert.equal(main.stoppedAt!.id, stopped.id);
+  assert.equal(main.note!.isOutdated, true);
+  assert.equal(main.note!.text.length, 401);
+  assert.notEqual(item.id, stopped.id);
+  assert.equal(projects[3]!.lastActivityAt, null);
+
+  // Not a member there.
+  const theirs = await setup(t);
+  assert.equal((await send("GET", `/${theirs.workspaceId}/overview`)).status, 404);
 });
 
 test("a comment counts as activity, though it does not change the item", async (t) => {

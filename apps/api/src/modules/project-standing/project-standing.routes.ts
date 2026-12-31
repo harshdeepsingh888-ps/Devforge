@@ -5,6 +5,7 @@ import type { WorkspaceService } from "../workspaces/services/workspace.service.
 import { requireWorkspaceRole } from "../workspaces/plugins/workspace-tenant.plugin.js";
 import {
   CHANGES_LIMIT,
+  OVERVIEW_LIMIT,
   PROJECT_NOTE_LIMIT,
   type ProjectStandingService,
 } from "./project-standing.service.js";
@@ -31,6 +32,23 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
   { workspaceService, projectStandingService },
 ) => {
   app.addHook("preHandler", createWorkspaceTenantGuard(workspaceService));
+
+  app.get<{ Params: { workspaceId: string } }>(
+    "/overview",
+    {
+      schema: {
+        tags: ["Projects"],
+        summary: "See where every project stands",
+        description:
+          `Every project that is not archived, the one worked on last first: how much is done, when something last happened, how it was left, and the item the work stopped at. At most ${OVERVIEW_LIMIT} are described.`,
+        params: { type: "object", required: ["workspaceId"], properties: { workspaceId: text } },
+        response: { 200: standingResponse },
+      },
+    },
+    async (request) => ({
+      data: await projectStandingService.describeAll(request.params.workspaceId),
+    }),
+  );
 
   app.get<{ Params: { workspaceId: string; projectId: string } }>(
     "/projects/:projectId/standing",

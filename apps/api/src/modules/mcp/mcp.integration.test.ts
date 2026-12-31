@@ -196,6 +196,12 @@ for (const era of ["auto", "legacy"] as const) {
     assert.match(status, /Keep attempts for 30 days \(PROPOSED\)/);
     assert.match(status, /Last note, Ada Lovelace through an assistant on .*: Half done/);
 
+    const inShort = (await call("get_workspace")).text;
+    assert.match(
+      inShort,
+      new RegExp(`${project}: .* \\| 0 of 2 done, 1 in progress \\| last activity [-\\d]+ \\| worked on last: ${project}-\\d`),
+    );
+
     const item = (await call("get_item", { item: `${project.toLowerCase()}-3` })).text;
     assert.match(item, /Ada Lovelace through an assistant, .*: Half done/);
     assert.match(item, new RegExp(`Part of: ${project}-2`));

@@ -27,6 +27,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 - Where get_workspace lists a state In Review, work that is written but not yet tried out or approved goes there, not to Done.
 - "blocked by CR-3" means that an item waits for CR-3. Say so, and offer to work on what it waits for instead of starting it. Record what blocks an item with set_blocker, only when the person said so or you ran into it.
 - When you stop before an item is finished, comment on it: what works, what does not, and the next step.
+- When the work cannot go on without the person and they are not there to ask, put the question in a comment with "needs_answer": true. It waits for them on their Overview. When they answer you here instead, write the answer down in a comment with "is_answer": true.
 - When a working session ends, use leave_note once for the project as a whole. The next reader, a person or another assistant, starts from it. No passwords or keys in it.
 - An item in progress with no note and no commit may never have been begun. Say so and ask; do not guess.
 - Something the person may do one day, but has not decided on, is an idea: add it with "idea": true. Ideas are not counted as work. When the person decides to do one, move it to a state.
@@ -107,7 +108,7 @@ export function createMcpServer(
     "get_workspace",
     {
       title: "Look at the workspace",
-      description: "The projects with how far each is and when something last happened, what waits for the person (reviews, due dates, proposed decisions), the people, and the states of work. Start here when you do not know them.",
+      description: "The projects with how far each is and when something last happened, what waits for the person (questions, reviews, due dates, proposed decisions), the people, and the states of work. Start here when you do not know them.",
       inputSchema: z.strictObject({}),
       annotations: READS,
     },
@@ -290,10 +291,22 @@ export function createMcpServer(
       title: "Comment on a work item",
       description:
         "For progress, findings and what is left to do. It appears under the name of the person you act for.",
-      inputSchema: z.strictObject({ item: itemKey, text: words(5_000) }),
+      inputSchema: z.strictObject({
+        item: itemKey,
+        text: words(5_000),
+        needs_answer: z
+          .boolean()
+          .optional()
+          .describe("True for a question the person has to answer before the work can go on"),
+        is_answer: z
+          .boolean()
+          .optional()
+          .describe("True when this passes on the person's answer to an open question on the item"),
+      }),
       annotations: ADDS,
     },
-    ({ item, text }) => change(() => assistant.addComment(item, text)),
+    ({ item, text, needs_answer: needsAnswer, is_answer: isAnswer }) =>
+      change(() => assistant.addComment(item, text, { needsAnswer, isAnswer })),
   );
 
   server.registerTool(

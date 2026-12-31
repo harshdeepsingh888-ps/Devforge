@@ -683,3 +683,22 @@ test("a project is filled from code that exists: built, half built and left", as
   assert.match(refused.text, /"One": There is no state "Shipped"\. The states are Backlog, In Progress, Done\./);
   assert.match(refused.text, /"Two": This cannot be put with the ideas: it is in Done already/);
 });
+
+test("an assistant's question waits for the person until the answer is there", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Refunds" }] });
+  const item = `${project}-1`;
+  const waits = async () => /to answer on \S+ Refunds: Cash or card\?/.test((await call("get_workspace")).text);
+
+  const asked = await call("add_comment", { item, text: "Cash or\ncard?", needs_answer: true });
+  assert.match(asked.text, /waits for the person/);
+  assert.ok(await waits());
+  assert.match((await call("get_item", { item })).text, /\(waits for an answer\): Cash or/);
+
+  // Its own progress is no answer. What the person told it is.
+  await call("add_comment", { item, text: "Went on with the form." });
+  assert.ok(await waits());
+  await call("add_comment", { item, text: "Ada says: card.", is_answer: true });
+  assert.ok(!(await waits()));
+  assert.doesNotMatch((await call("get_item", { item })).text, /waits for an answer/);
+});

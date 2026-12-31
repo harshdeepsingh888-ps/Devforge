@@ -19,6 +19,19 @@ export function commentRights(
   };
 }
 
+/**
+ * The comments once a person has posted one: it answers every open question but their
+ * own. The server decides the same way.
+ */
+export const withPosted = (comments: readonly Comment[], posted: Comment): Comment[] => [
+  ...comments.map((comment) =>
+    comment.needsAnswer && (comment.byAssistant || comment.authorUserId !== posted.authorUserId)
+      ? { ...comment, needsAnswer: false }
+      : comment,
+  ),
+  posted,
+];
+
 /** The two times of an untouched comment can differ by a moment. */
 export const isEdited = ({ createdAt, updatedAt }: Pick<Comment, "createdAt" | "updatedAt">): boolean =>
   updatedAt !== undefined && Date.parse(updatedAt) - Date.parse(createdAt) > 1000;

@@ -18,6 +18,7 @@ import {
   WorkspaceNotFoundError,
   WorkspacePermissionDeniedError,
 } from "../workspaces/workspace.errors.js";
+import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
 import type {
@@ -293,6 +294,7 @@ export class ProjectStandingService {
       workItems: WorkItemRepository;
       workflows: WorkflowRepository;
       adrs: ArchitectureDecisionRepository;
+      comments: Pick<CommentRepository, "findOpenQuestions">;
       users: Pick<UserRepository, "findById">;
       activity: ProjectActivityRepository;
       notes: ProjectNoteRepository;

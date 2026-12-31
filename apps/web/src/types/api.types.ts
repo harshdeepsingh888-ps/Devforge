@@ -140,6 +140,8 @@ export interface Comment {
   /** Written by an assistant in the author's name. Absent from an older API. */
   byAssistant?: boolean;
   assistantName?: string | null;
+  /** Asks for an answer nobody has given yet. */
+  needsAnswer?: boolean;
   createdAt: string;
   updatedAt?: string;
 }
@@ -280,6 +282,16 @@ export interface WaitingItem {
 
 /** What stands still until the signed-in person does something. */
 export interface Waiting {
+  questions: {
+    id: string;
+    /** Only the beginning. */
+    text: string;
+    by: string | null;
+    byAssistant: boolean;
+    assistantName: string | null;
+    at: string;
+    item: WaitingItem;
+  }[];
   reviews: WaitingItem[];
   /** Can reach a day further than what is shown; the reader's own day decides. */
   dated: WaitingItem[];

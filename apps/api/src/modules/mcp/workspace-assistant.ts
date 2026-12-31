@@ -258,6 +258,10 @@ export class WorkspaceAssistant {
       "Waits for the person you act for:",
       list(
         [
+          ...waiting.questions.map(
+            ({ item: { key, title }, text }) =>
+              `to answer on ${key} ${title}: ${text.replace(/\s+/g, " ")}`,
+          ),
           ...waiting.reviews.map(({ key, title }) => `to review: ${key} ${title}`),
           ...waiting.dated.map(({ key, title, dueDate }) => `due ${dueDate}: ${key} ${title}`),
           ...waiting.decisions.map(({ title }) => `to accept or reject: ${title}`),
@@ -495,8 +499,8 @@ export class WorkspaceAssistant {
       list(
         await Promise.all(
           comments.map(
-            async ({ authorUserId, createdAt, content, ...author }) =>
-              `${signature({ ...author, by: await this.nameOf(authorUserId) })}, ${day(createdAt)}: ${content}`,
+            async ({ authorUserId, createdAt, content, needsAnswer, ...author }) =>
+              `${signature({ ...author, by: await this.nameOf(authorUserId) })}, ${day(createdAt)}${needsAnswer ? " (waits for an answer)" : ""}: ${content}`,
           ),
         ),
         "None.",
@@ -674,7 +678,14 @@ export class WorkspaceAssistant {
     return `${isChanged ? "Changed" : "Nothing to change:"} ${await this.line(updated)}`;
   }
 
-  async addComment(key: string, content: string): Promise<string> {
+  async addComment(
+    key: string,
+    content: string,
+    { needsAnswer = false, isAnswer = false }: {
+      needsAnswer?: boolean | undefined;
+      isAnswer?: boolean | undefined;
+    } = {},
+  ): Promise<string> {
     const item = await this.findItem(key);
     await this.deps.workItemService.addComment({
       workspaceId: this.workspaceId,
@@ -683,8 +694,10 @@ export class WorkspaceAssistant {
       content: content.trim(),
       byAssistant: true,
       assistantName: this.assistantName,
+      needsAnswer,
+      isAnswer,
     });
-    return `Added the comment to ${item.key}.`;
+    return `Added the comment to ${item.key}.${needsAnswer ? " It waits for the person on their Overview until somebody answers." : ""}`;
   }
 
   async leaveNote(projectName: string, content: string): Promise<string> {

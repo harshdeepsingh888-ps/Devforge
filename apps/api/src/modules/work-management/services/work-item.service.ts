@@ -85,6 +85,10 @@ export interface AddCommentParams {
   content: string;
   byAssistant?: boolean;
   assistantName?: string | null;
+  /** Asks for an answer. The item then waits for somebody until there is one. */
+  needsAnswer?: boolean;
+  /** For an assistant that passes on an answer. What a person writes always is one. */
+  isAnswer?: boolean;
 }
 
 export interface DeleteWorkItemParams {
@@ -564,7 +568,16 @@ export class WorkItemService {
       content: params.content,
       byAssistant: params.byAssistant ?? false,
       assistantName: params.assistantName ?? null,
+      needsAnswer: params.needsAnswer ?? false,
     });
+
+    if (!params.byAssistant || params.isAnswer) {
+      await this.commentRepo.settleQuestions(params.workspaceId, params.workItemId, {
+        except: comment.id,
+        // Adding to one's own question does not answer it.
+        askedBy: params.byAssistant ? null : params.actorUserId,
+      });
+    }
 
     if (this.historyRepo) {
       await this.historyRepo.create({

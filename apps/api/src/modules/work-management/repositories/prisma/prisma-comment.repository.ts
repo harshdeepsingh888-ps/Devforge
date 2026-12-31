@@ -14,6 +14,7 @@ function toCommentDomain(raw: any): Comment {
     content: raw.content,
     byAssistant: raw.byAssistant,
     assistantName: raw.assistantName,
+    needsAnswer: raw.needsAnswer,
     createdAt: raw.createdAt instanceof Date ? raw.createdAt.toISOString() : raw.createdAt,
     updatedAt: raw.updatedAt instanceof Date ? raw.updatedAt.toISOString() : raw.updatedAt,
   };
@@ -33,6 +34,7 @@ export class PrismaCommentRepository implements CommentRepository {
         content: input.content.trim(),
         byAssistant: input.byAssistant,
         assistantName: input.assistantName,
+        needsAnswer: input.needsAnswer,
       },
     });
 
@@ -58,6 +60,47 @@ export class PrismaCommentRepository implements CommentRepository {
       orderBy: { createdAt: "asc" },
     });
     return comments.map(toCommentDomain);
+  }
+
+  async findOpenQuestions(workspaceId: string, limit: number): Promise<Comment[]> {
+    const comments = await this.database.comment.findMany({
+      where: {
+        workspaceId,
+        needsAnswer: true,
+        workItem: { workflowState: { category: { notIn: ["COMPLETED", "CANCELED"] } } },
+      },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+    });
+    return comments.map(toCommentDomain);
+  }
+
+  async settleQuestions(
+    workspaceId: string,
+    workItemId: string,
+    { except, askedBy }: { except: string; askedBy: string | null },
+  ): Promise<void> {
+    const open = await this.database.comment.findMany({
+      where: {
+        workspaceId,
+        workItemId,
+        needsAnswer: true,
+        id: { not: except },
+        ...(askedBy && { NOT: { authorUserId: askedBy, byAssistant: false } }),
+      },
+      select: { id: true },
+    });
+    for (const { id } of open) await this.settleQuestion(workspaceId, id);
+  }
+
+  async settleQuestion(workspaceId: string, commentId: string): Promise<Comment | null> {
+    const existing = await this.findById(workspaceId, commentId);
+    if (!existing) return null;
+    const [settled] = await this.database.comment.updateManyAndReturn({
+      where: { id: commentId, workspaceId },
+      data: { needsAnswer: false, updatedAt: new Date(existing.updatedAt) },
+    });
+    return settled ? toCommentDomain(settled) : null;
   }
 
   async update(

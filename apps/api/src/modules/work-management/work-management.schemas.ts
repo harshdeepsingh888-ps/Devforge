@@ -454,7 +454,8 @@ const commentContent = { type: "string", pattern: "\\S", maxLength: 5_000 } as c
 export const createCommentSchema = {
   tags: ["Work Item Comments"],
   summary: "Add a comment",
-  description: "Adds a comment to a work item.",
+  description:
+    "Adds a comment to a work item. With `needsAnswer` the item waits for somebody until a person comments on it or the question is marked as answered. Every comment by a person answers the open questions of others on that item.",
   params: {
     type: "object",
     required: ["workspaceId", "workItemId"],
@@ -469,6 +470,7 @@ export const createCommentSchema = {
     additionalProperties: false,
     properties: {
       content: commentContent,
+      needsAnswer: { type: "boolean", default: false },
     },
   },
   response: {
@@ -531,6 +533,14 @@ export const updateCommentSchema = {
       },
     },
   },
+};
+
+export const settleQuestionSchema = {
+  tags: ["Work Item Comments"],
+  summary: "Mark a question as answered",
+  description: "For a question that was answered somewhere else, or needs no answer any more.",
+  params: updateCommentSchema.params,
+  response: updateCommentSchema.response,
 };
 
 export const deleteCommentSchema = {

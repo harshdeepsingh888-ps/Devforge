@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
+import { useWaiting } from "../../context/WaitingContext";
 import { useReturns } from "../../hooks/useReturns";
 import {
   commitLabel,
@@ -14,7 +15,7 @@ import {
   replacedDescription,
 } from "../../services/activity-labels";
 import { loadDraft, storeDraft } from "../../services/draft-storage";
-import { COMMENT_MAX_LENGTH } from "../../services/comments";
+import { COMMENT_MAX_LENGTH, withPosted } from "../../services/comments";
 import type {
   Comment,
   WorkItem,
@@ -48,7 +49,9 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
   const [history, setHistory] = useState<WorkItemHistory[]>([]);
   const draftKey = `devforge_comment_${currentUserId}_${item.id}`;
   const [draft, setDraft] = useState(() => loadDraft(draftKey) ?? "");
+  const [needsAnswer, setNeedsAnswer] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
+  const { reload: reloadWaiting } = useWaiting();
   const [error, setError] = useState<string | null>(null);
   const returns = useReturns();
   const isShown = useRef(false);
@@ -102,9 +105,11 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     setIsPosting(true);
     setError(null);
     try {
-      const created = await api.addComment(workspaceId, item.id, content);
-      setComments((current) => [...(current ?? []), created]);
+      const created = await api.addComment(workspaceId, item.id, content, needsAnswer);
+      setComments((current) => withPosted(current ?? [], created));
       setDraft("");
+      setNeedsAnswer(false);
+      reloadWaiting();
       // Also when the item was closed while it was being posted.
       storeDraft(draftKey, null);
     } catch (err) {
@@ -140,7 +145,17 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
           />
           <TooLong text={draft.trim()} limit={COMMENT_MAX_LENGTH} />
           {draft.trim() && (
-            <div className="mt-2 flex items-center justify-end gap-3">
+            <div className="mt-2 flex flex-wrap items-center justify-end gap-3">
+              <label className="mr-auto flex min-h-8 items-center gap-2 text-[13px] text-ink-secondary">
+                <input
+                  type="checkbox"
+                  checked={needsAnswer}
+                  disabled={isPosting}
+                  onChange={(event) => setNeedsAnswer(event.target.checked)}
+                  className="h-4 w-4 accent-accent"
+                />
+                Needs an answer
+              </label>
               <span className="hidden text-[13px] text-ink-muted md:inline">
                 Ctrl + Enter
               </span>
@@ -174,16 +189,18 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
                   comment={comment}
                   currentUserId={currentUserId}
                   role={role}
-                  onChanged={(changed) =>
+                  onChanged={(changed) => {
                     setComments((current) =>
                       (current ?? []).map((one) => (one.id === changed.id ? changed : one)),
-                    )
-                  }
-                  onDeleted={() =>
+                    );
+                    if (comment.needsAnswer) reloadWaiting();
+                  }}
+                  onDeleted={() => {
                     setComments((current) =>
                       (current ?? []).filter((one) => one.id !== comment.id),
-                    )
-                  }
+                    );
+                    if (comment.needsAnswer) reloadWaiting();
+                  }}
                 />
               );
             }

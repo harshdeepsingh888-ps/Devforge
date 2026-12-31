@@ -10,9 +10,16 @@ interface WaitingState {
   waiting: Waiting | null;
   hasFailed: boolean;
   count: number;
+  /** For a change made here that answers something. */
+  reload: () => void;
 }
 
-const WaitingContext = createContext<WaitingState>({ waiting: null, hasFailed: false, count: 0 });
+const WaitingContext = createContext<WaitingState>({
+  waiting: null,
+  hasFailed: false,
+  count: 0,
+  reload: () => undefined,
+});
 
 /** What waits for the signed-in person. Asked for again on every other screen they open. */
 export const WaitingProvider: React.FC<{
@@ -41,10 +48,14 @@ export const WaitingProvider: React.FC<{
       waiting,
       hasFailed: error !== null,
       count: waiting
-        ? waiting.reviews.length + waiting.dated.length + waiting.decisions.length
+        ? waiting.questions.length +
+          waiting.reviews.length +
+          waiting.dated.length +
+          waiting.decisions.length
         : 0,
+      reload,
     };
-  }, [data, error]);
+  }, [data, error, reload]);
 
   return <WaitingContext.Provider value={value}>{children}</WaitingContext.Provider>;
 };

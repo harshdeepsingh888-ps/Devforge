@@ -2,6 +2,8 @@ import React from "react";
 
 import { RouteLink } from "../../context/NavigateContext";
 import { useWaiting } from "../../context/WaitingContext";
+import { withoutMarks } from "../../services/formatted-text";
+import { daysAgo, signature } from "../../services/standing";
 import type { WaitingItem } from "../../types/api.types";
 import { DueMark, ItemKey } from "../ui/WorkItemMarks";
 
@@ -39,6 +41,26 @@ export const WaitingList: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
         Waiting for you ({count})
       </h2>
       <ul className="mt-2 divide-y divide-line border-y border-line">
+        {waiting.questions.map(({ id, text, item, at, ...author }) => (
+          <Row key={id} what="Answer">
+            <RouteLink
+              to={{ kind: "work-item", workspaceId, projectId: item.project.id, itemId: item.id }}
+              className={LINK}
+            >
+              {item.title}
+            </RouteLink>
+            <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-ink-secondary [overflow-wrap:anywhere]">
+              {withoutMarks(text)}
+            </p>
+            <Marks>
+              <span className="min-w-0 truncate text-ink-secondary">{item.project.name}</span>
+              <ItemKey itemKey={item.key} />
+              <span>
+                {signature(author)}, {daysAgo(at)}
+              </span>
+            </Marks>
+          </Row>
+        ))}
         {waiting.dated.map((item) => itemRow("Do", item))}
         {waiting.reviews.map((item) => itemRow("Review", item))}
         {waiting.decisions.map(({ id, title, project }) => (

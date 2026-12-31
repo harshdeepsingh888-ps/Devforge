@@ -98,6 +98,7 @@ export async function setupItem(
   return {
     app,
     user: user as { id: string },
+    accessToken: accessToken as string,
     workspaceId: workspace.id as string,
     projectId: project.id as string,
     item: created.body.data,

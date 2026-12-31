@@ -29,6 +29,7 @@ import {
   demoRoutes,
   type DemoRoutesOptions,
 } from "./modules/demo/demo.routes.js";
+import { hasNullCharacter } from "./http/null-character.js";
 import { pathOnly } from "./http/path-only.js";
 import { readinessRoutes } from "./routes/readiness.routes.js";
 import { webAssetsPlugin, type WebAssetsOptions } from "./routes/web-assets.js";
@@ -532,6 +533,16 @@ export function buildApp(
   if (options.webAssets) {
     void app.register(webAssetsPlugin, options.webAssets);
   }
+
+  app.addHook("preValidation", async (request, reply) => {
+    if (hasNullCharacter(request.body, request.query, request.params)) {
+      return reply.code(400).send({
+        error: "VALIDATION_ERROR",
+        message: "The text has a character that cannot be stored.",
+        requestId: request.id,
+      });
+    }
+  });
 
   app.addHook(
     "onResponse",

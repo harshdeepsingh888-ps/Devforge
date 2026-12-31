@@ -12,6 +12,10 @@ date. Smaller changes are in the
 - **Guessing passwords is stopped early.** After 10 wrong passwords for an account from one
   address, signing in there has to wait up to 15 minutes. Guessing from many addresses is
   limited too. ([#110](https://github.com/harshdeepsingh888-ps/Devforge/pull/110))
+- **Every route is attacked in the tests**, by somebody signed out, a stranger and a viewer.
+  This closed a few small gaps: a workflow could name another workspace's project, a commit
+  could have an address that is not a web page, and a build could be recorded in somebody
+  else's name. ([#111](https://github.com/harshdeepsingh888-ps/Devforge/pull/111))
 
 ## 30 December 2026
 

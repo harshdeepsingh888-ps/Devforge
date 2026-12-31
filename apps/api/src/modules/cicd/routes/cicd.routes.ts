@@ -75,7 +75,6 @@ export const cicdRoutes: FastifyPluginAsync<CicdRoutesOptions> = async (
       startedAt?: string;
       finishedAt?: string | null;
       durationMs?: number | null;
-      triggeredByUserId?: string | null;
       externalRunId: string;
     };
   }>(
@@ -92,7 +91,7 @@ export const cicdRoutes: FastifyPluginAsync<CicdRoutesOptions> = async (
           startedAt: request.body.startedAt,
           finishedAt: request.body.finishedAt,
           durationMs: request.body.durationMs,
-          triggeredByUserId: request.body.triggeredByUserId,
+          triggeredByUserId: request.auth!.userId,
           externalRunId: request.body.externalRunId,
         });
 

@@ -45,7 +45,7 @@ import { CommentNotFoundError, WorkflowNotFoundError, WorkItemNotFoundError } fr
 export interface WorkManagementRoutesOptions {
   workspaceService: WorkspaceService;
   workItemService: WorkItemService;
-  projectRepository: Pick<ProjectRepository, "findAllByWorkspaceId">;
+  projectRepository: Pick<ProjectRepository, "findAllByWorkspaceId" | "findById">;
   workflowRepository: WorkflowRepository;
   workItemRepository: WorkItemRepository;
   commentRepository: CommentRepository;
@@ -541,10 +541,18 @@ export const workManagementRoutes: FastifyPluginAsync<
     },
     async (request, reply) => {
       try {
+        const { workspaceId } = request.params;
+        const { projectId } = request.body;
+        if (projectId && !(await projectRepository.findById(workspaceId, projectId))) {
+          return reply.code(404).send({
+            error: "PROJECT_NOT_FOUND",
+            message: "Project not found.",
+          });
+        }
         const workflow = await workflowRepository.createWorkflow({
-          workspaceId: request.params.workspaceId,
+          workspaceId,
           name: request.body.name,
-          projectId: request.body.projectId,
+          projectId,
           isDefault: request.body.isDefault,
         });
 

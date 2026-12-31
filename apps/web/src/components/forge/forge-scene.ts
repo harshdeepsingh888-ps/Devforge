@@ -150,27 +150,21 @@ export function createForgeScene(canvas: HTMLCanvasElement): ForgeScene {
   const word = new THREE.Group();
   scene.add(word);
   let layout: HeroLayout = heroLayout(1.78);
-  let wordWidth = 1;
   const letterGeometries = new Map<string, THREE.BufferGeometry>();
 
-  const setWord = (rows: readonly string[]): void => {
-    word.clear();
-    const placed = layoutWord(rows);
-    wordWidth = placed.width;
-    for (const { letter, glyph, x, y } of placed.letters) {
-      let geometry = letterGeometries.get(letter);
-      if (!geometry) {
-        geometry = letterGeometry(glyph);
-        letterGeometries.set(letter, geometry);
-      }
-      const mesh = new THREE.Mesh(geometry, wordSteel);
-      // A gentle curve, so each letter catches the lights a little differently.
-      mesh.position.set(x, y, (x / placed.width) ** 2 * 7);
-      mesh.rotation.y = -(x / placed.width) * 0.42;
-      word.add(mesh);
+  const { width: wordWidth, letters } = layoutWord("DEVFORGE");
+  for (const { letter, glyph, x } of letters) {
+    let geometry = letterGeometries.get(letter);
+    if (!geometry) {
+      geometry = letterGeometry(glyph);
+      letterGeometries.set(letter, geometry);
     }
-  };
-  setWord(layout.rows);
+    const mesh = new THREE.Mesh(geometry, wordSteel);
+    // A gentle curve, so each letter catches the lights a little differently.
+    mesh.position.set(x, 0, (x / wordWidth) ** 2 * 7);
+    mesh.rotation.y = -(x / wordWidth) * 0.42;
+    word.add(mesh);
+  }
 
   /* Light and fire */
 
@@ -339,11 +333,7 @@ export function createForgeScene(canvas: HTMLCanvasElement): ForgeScene {
       }
       embers.material.uniforms.uPixels!.value = (height * ratio) / tanHalf;
 
-      const next = heroLayout(aspect);
-      if (next.rows !== layout.rows) {
-        setWord(next.rows);
-      }
-      layout = next;
+      layout = heroLayout(aspect);
     },
 
     dispose() {

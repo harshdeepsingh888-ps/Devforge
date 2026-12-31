@@ -71,7 +71,7 @@ test("the word fits every screen and leaves the lower half free", () => {
   ] as const) {
     const aspect = width / height;
     const layout = heroLayout(aspect);
-    const word = layoutWord(layout.rows);
+    const word = layoutWord("DEVFORGE");
     const wordHeight = ((layout.wordWidth * word.height) / word.width) * aspect;
 
     assert.ok(layout.wordWidth < 1);
@@ -81,7 +81,7 @@ test("the word fits every screen and leaves the lower half free", () => {
 });
 
 test("letters never overlap and spell the name", () => {
-  const word = layoutWord(["DEVFORGE"]);
+  const word = layoutWord("DEVFORGE");
 
   assert.equal(word.letters.map((l) => l.letter).join(""), "DEVFORGE");
   for (let i = 1; i < word.letters.length; i++) {
@@ -93,5 +93,5 @@ test("letters never overlap and spell the name", () => {
 });
 
 test("the flat word has one outline per letter plus the holes of D, O and R", () => {
-  assert.equal(wordPath(layoutWord(["DEVFORGE"])).match(/M/g)?.length, 11);
+  assert.equal(wordPath(layoutWord("DEVFORGE")).match(/M/g)?.length, 11);
 });

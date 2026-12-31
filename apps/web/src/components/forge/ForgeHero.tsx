@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 
 import { layoutWord, wordPath } from "./forge-glyphs";
 import type { ForgeScene } from "./forge-scene";
-import { COPY_AT, INTRO_END, heroLayout } from "./forge-timeline";
+import { COPY_AT, INTRO_END } from "./forge-timeline";
 
 /** Longest wait for the text: for the 3D to load, then for it to get there. */
 const LOAD_DEADLINE_MS = 5_000;
@@ -26,8 +26,7 @@ const wantsLessMotion = (): boolean =>
 
 /** The name drawn flat, for browsers without 3D. */
 const FlatWord: React.FC = () => {
-  const { rows } = heroLayout(window.innerWidth / window.innerHeight);
-  const word = layoutWord(rows);
+  const word = layoutWord("DEVFORGE");
 
   return (
     <svg

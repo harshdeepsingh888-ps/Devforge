@@ -48,6 +48,8 @@ export const Dialog: React.FC<DialogProps> = ({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Of a dialog inside this one, which closes alone.
+        if (event.target !== event.currentTarget) return;
         // The parent decides, by no longer rendering this.
         event.preventDefault();
         requestClose();

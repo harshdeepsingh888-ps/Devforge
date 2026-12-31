@@ -100,6 +100,8 @@ export interface RemoveMemberParams {
   workspaceId: string;
   actorUserId: string;
   targetUserId: string;
+  /** Who gets their open items. Nobody when left out. */
+  handOverTo?: string | undefined;
 }
 
 export class WorkspaceService {
@@ -327,6 +329,11 @@ export class WorkspaceService {
       }
     }
 
+    // Anyone may leave, but giving work to somebody is a change like any other.
+    if (params.handOverTo !== undefined && actor.role === "VIEWER") {
+      throw new WorkspacePermissionDeniedError("Action requires DEVELOPER or higher role.");
+    }
+
     if (target.role === "OWNER") {
       await this.assertAnotherOwner(params.workspaceId);
     }
@@ -334,11 +341,20 @@ export class WorkspaceService {
     const removed = await this.repository.removeMember(
       params.workspaceId,
       params.targetUserId,
+      { actorUserId: params.actorUserId, handOverTo: params.handOverTo },
     );
 
     if (!removed) {
       throw new WorkspaceMembershipNotFoundError();
     }
+  }
+
+  /** To be asked before somebody is removed. */
+  async countOpenItems(workspaceId: string, userId: string): Promise<number> {
+    if (!(await this.repository.findMembership(workspaceId, userId))) {
+      throw new WorkspaceMembershipNotFoundError();
+    }
+    return this.repository.countOpenItems(workspaceId, userId);
   }
 
   private async requireMembership(

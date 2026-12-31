@@ -823,10 +823,19 @@ export const api = {
   },
 
   /** Removes a member, or leaves the workspace when userId is the caller's own id. */
-  async removeMember(workspaceId: string, userId: string): Promise<void> {
-    return apiFetch<void>(`/api/workspaces/${workspaceId}/members/${userId}`, {
+  /** Their open items go to `handOverTo`, or to nobody. */
+  async removeMember(workspaceId: string, userId: string, handOverTo?: string): Promise<void> {
+    const query = handOverTo ? `?handOverTo=${encodeURIComponent(handOverTo)}` : "";
+    return apiFetch<void>(`/api/workspaces/${workspaceId}/members/${userId}${query}`, {
       method: "DELETE",
     });
+  },
+
+  async countOpenItems(workspaceId: string, userId: string): Promise<number> {
+    const { count } = await apiFetch<{ count: number }>(
+      `/api/workspaces/${workspaceId}/members/${userId}/open-items`,
+    );
+    return count;
   },
 
   async getTeams(workspaceId: string): Promise<Team[]> {

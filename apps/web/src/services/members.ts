@@ -15,6 +15,9 @@ export interface MemberLike {
 
 export const ALL_ROLES: readonly WorkspaceRole[] = ["OWNER", "ADMIN", "DEVELOPER", "VIEWER"];
 
+/** Whoever can only look cannot finish anything either. */
+export const canTakeWork = ({ role }: MemberLike): boolean => role !== "VIEWER";
+
 export function countOwners(members: readonly MemberLike[]): number {
   return members.filter((member) => member.role === "OWNER").length;
 }

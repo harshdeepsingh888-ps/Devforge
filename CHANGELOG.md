@@ -16,6 +16,10 @@ date. Smaller changes are in the
   `release_version`.
   ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131),
   [#132](https://github.com/harshdeepsingh888-ps/Devforge/pull/132))
+- **Hand over the work of somebody who goes.** Before a member is removed, DevForge says how many
+  open items they have and asks who gets them. Each item says so in its history. What they
+  finished stays in their name; until now it went to nobody too.
+  ([#135](https://github.com/harshdeepsingh888-ps/Devforge/pull/135))
 - **Move an item to another project.** From the item's menu. It gets a key of the other project
   and keeps its comments, history, commits and pull requests. The key it had still leads to it, in
   addresses, texts, commit messages and pull requests. An item that belongs to another one, has

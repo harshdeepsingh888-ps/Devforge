@@ -18,6 +18,7 @@ import {
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
 import { useNavigate } from "../context/NavigateContext";
+import { usePeople } from "../context/PeopleContext";
 import { useCreatedItems, useNewItemForm } from "../context/NewItemContext";
 import { useReturns } from "../hooks/useReturns";
 import { useTitle } from "../hooks/useTitle";
@@ -184,7 +185,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     };
   }, [workspace.id, project.id, reloads]);
 
-  const returns = useReturns();
+  const returns = useReturns() + usePeople().version;
   const lastReturns = useRef(returns);
   /** Goes up with every change made here, which a list asked for before does not have. */
   const changesRef = useRef(0);

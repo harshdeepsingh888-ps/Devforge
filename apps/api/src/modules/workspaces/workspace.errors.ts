@@ -63,6 +63,16 @@ export class WorkspaceOwnerRequiredError extends Error {
   }
 }
 
+/** Whoever should get the open items of somebody who goes cannot take them. */
+export class HandOverNotPossibleError extends Error {
+  readonly code = "HAND_OVER_NOT_POSSIBLE";
+
+  constructor() {
+    super("The open items can only go to another member who can edit. Nobody was removed.");
+    this.name = "HandOverNotPossibleError";
+  }
+}
+
 export class WorkspacePermissionDeniedError extends Error {
   readonly code = "WORKSPACE_PERMISSION_DENIED";
 

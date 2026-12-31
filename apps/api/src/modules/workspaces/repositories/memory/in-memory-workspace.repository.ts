@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import type { WorkItemRepository } from "../../../work-management/repositories/work-item.repository.js";
+import type { WorkItem } from "../../../work-management/work-management.types.js";
 import {
+  HandOverNotPossibleError,
   WorkspaceOwnerRequiredError,
   WorkspaceSlugAlreadyExistsError,
 } from "../../workspace.errors.js";
@@ -15,7 +17,7 @@ import type {
   WorkspaceRole,
   WorkspaceWithMembership,
 } from "../../workspace.types.js";
-import type { WorkspaceRepository } from "../../workspace.repository.js";
+import type { MemberRemoval, WorkspaceRepository } from "../../workspace.repository.js";
 import type { TeamRepository } from "../team.repository.js";
 
 /**
@@ -253,9 +255,21 @@ export class InMemoryWorkspaceRepository
     return updatedMembership;
   }
 
+  private async openItemsOf(workspaceId: string, userId: string): Promise<WorkItem[]> {
+    const items = await this.collaborators.workItemRepository?.findByWorkspace(workspaceId);
+    return (items ?? []).filter(
+      ({ assigneeUserId, completedAt }) => assigneeUserId === userId && !completedAt,
+    );
+  }
+
+  async countOpenItems(workspaceId: string, userId: string): Promise<number> {
+    return (await this.openItemsOf(workspaceId, userId)).length;
+  }
+
   async removeMember(
     workspaceId: string,
     userId: string,
+    { handOverTo }: MemberRemoval = {},
   ): Promise<boolean> {
     const key = this.membershipKey(workspaceId, userId);
     const membership = this.memberships.get(key);
@@ -266,6 +280,13 @@ export class InMemoryWorkspaceRepository
 
     if (membership.role === "OWNER") {
       this.assertAnotherOwner(workspaceId, userId);
+    }
+
+    if (handOverTo !== undefined) {
+      const receiver = this.memberships.get(this.membershipKey(workspaceId, handOverTo));
+      if (!receiver || receiver.role === "VIEWER" || handOverTo === userId) {
+        throw new HandOverNotPossibleError();
+      }
     }
 
     this.memberships.delete(key);
@@ -279,15 +300,8 @@ export class InMemoryWorkspaceRepository
       }
     }
 
-    if (workItemRepository) {
-      const workItems = await workItemRepository.findByWorkspace(workspaceId);
-      for (const workItem of workItems) {
-        if (workItem.assigneeUserId === userId) {
-          await workItemRepository.update(workspaceId, workItem.id, {
-            assigneeUserId: null,
-          });
-        }
-      }
+    for (const { id } of await this.openItemsOf(workspaceId, userId)) {
+      await workItemRepository?.update(workspaceId, id, { assigneeUserId: handOverTo ?? null });
     }
 
     return true;

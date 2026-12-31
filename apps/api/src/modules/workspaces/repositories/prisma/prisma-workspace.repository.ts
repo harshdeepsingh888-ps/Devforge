@@ -5,11 +5,13 @@ import type {
 import { prisma } from "../../../../infrastructure/database/prisma.js";
 
 import {
+  HandOverNotPossibleError,
   WorkspaceOwnerRequiredError,
   WorkspaceSlugAlreadyExistsError,
   PersonNotFoundError,
 } from "../../workspace.errors.js";
-import type { WorkspaceRepository } from "../../workspace.repository.js";
+import type { MemberRemoval, WorkspaceRepository } from "../../workspace.repository.js";
+import { historyDetails } from "../../../work-management/history-details.js";
 
 import type {
   AddWorkspaceMemberInput,
@@ -98,6 +100,13 @@ async function assertAnotherOwner(
     throw new WorkspaceOwnerRequiredError();
   }
 }
+
+const openItemsOf = (workspaceId: string, userId: string) =>
+  ({
+    workspaceId,
+    assigneeUserId: userId,
+    workflowState: { category: { notIn: ["COMPLETED", "CANCELED"] } },
+  }) satisfies Prisma.WorkItemWhereInput;
 
 export class PrismaWorkspaceRepository
   implements WorkspaceRepository
@@ -242,9 +251,14 @@ export class PrismaWorkspaceRepository
       : null;
   }
 
+  async countOpenItems(workspaceId: string, userId: string): Promise<number> {
+    return this.database.workItem.count({ where: openItemsOf(workspaceId, userId) });
+  }
+
   async removeMember(
     workspaceId: string,
     userId: string,
+    { actorUserId = userId, handOverTo }: MemberRemoval = {},
   ): Promise<boolean> {
     return this.database.$transaction(
       async (tx: Prisma.TransactionClient) => {
@@ -264,6 +278,15 @@ export class PrismaWorkspaceRepository
           await assertAnotherOwner(tx, workspaceId, userId);
         }
 
+        if (handOverTo !== undefined) {
+          const receiver = await tx.workspaceMember.findUnique({
+            where: { workspaceId_userId: { workspaceId, userId: handOverTo } },
+          });
+          if (!receiver || receiver.role === "VIEWER" || handOverTo === userId) {
+            throw new HandOverNotPossibleError();
+          }
+        }
+
         await tx.workspaceMember.delete({
           where: {
             workspaceId_userId: { workspaceId, userId },
@@ -279,14 +302,21 @@ export class PrismaWorkspaceRepository
           },
         });
 
-        await tx.workItem.updateMany({
-          where: {
+        const handedOver = await tx.workItem.updateManyAndReturn({
+          where: openItemsOf(workspaceId, userId),
+          data: { assigneeUserId: handOverTo ?? null },
+          select: { id: true },
+        });
+        await tx.workItemHistory.createMany({
+          data: handedOver.map(({ id }) => ({
             workspaceId,
-            assigneeUserId: userId,
-          },
-          data: {
-            assigneeUserId: null,
-          },
+            workItemId: id,
+            actorUserId,
+            action: "UPDATED" as const,
+            fromAssigneeUserId: userId,
+            toAssigneeUserId: handOverTo ?? null,
+            metadataJson: historyDetails(undefined, [{ field: "assignee" }]),
+          })),
         });
 
         return true;

@@ -87,6 +87,10 @@ test("a project lists the commits of its repositories that name no item", async 
   assert.equal(many.count, 13);
   assert.equal(many.commits.length, 10);
   assert.equal(many.commits[0], "Small 12");
+
+  // A merge is no work of its own, so it does not say that work went on.
+  await commit(shop, "Merge branch 'main' into y", minutes(90));
+  assert.ok(Date.parse((await standing()).lastActivityAt!) < Date.now() + 60 * 60_000);
 });
 
 test("choosing the project and moving items do not switch each other off", async (t) => {

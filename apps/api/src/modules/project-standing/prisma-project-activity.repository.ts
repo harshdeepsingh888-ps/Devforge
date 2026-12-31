@@ -18,6 +18,13 @@ const MERGES = [
   "Merge origin/",
 ];
 
+/** Commits in the project's repositories that name no item, without merges. */
+const looseIn = (projectId: string) => ({
+  repository: { projectId },
+  workItemLinks: { none: {} },
+  NOT: MERGES.map((start) => ({ message: { startsWith: start } })),
+});
+
 const NOTE = {
   workItemId: true,
   authorUserId: true,
@@ -78,7 +85,7 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
             workspaceId,
             OR: [
               { workItemLinks: { some: inProject } },
-              { repository: { projectId }, workItemLinks: { none: {} } },
+              looseIn(projectId),
             ],
           },
           orderBy: { committedAt: "desc" },
@@ -131,9 +138,7 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
   ): Promise<LooseCommits> {
     const where = {
       workspaceId,
-      repository: { projectId },
-      workItemLinks: { none: {} },
-      NOT: MERGES.map((start) => ({ message: { startsWith: start } })),
+      ...looseIn(projectId),
       ...(since && { committedAt: { gte: since } }),
     };
     const [commits, count, own, unassigned] = await Promise.all([

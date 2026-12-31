@@ -603,6 +603,20 @@ export interface UpdateWorkItemInput {
   seen?: { title?: string; descriptionVersion?: string };
 }
 
+/** One change to several items. */
+export type ItemsChange =
+  | { targetStateId: string }
+  | { drop: { reason?: string } }
+  | { priority: WorkItemPriority }
+  | { assigneeUserId: string | null }
+  | { dueDate: string | null };
+
+export interface ChangedItems {
+  changed: WorkItem[];
+  unchangedCount: number;
+  refused: { itemId: string; reason: string }[];
+}
+
 export type WorkspaceRole = "OWNER" | "ADMIN" | "DEVELOPER" | "VIEWER";
 
 export type InvitationStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";

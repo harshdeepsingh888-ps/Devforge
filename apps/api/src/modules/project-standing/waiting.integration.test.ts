@@ -134,9 +134,11 @@ test("a question goes to whom it is meant for", () => {
 test("a question waits until a person answers", async (t) => {
   const { send, workspaceId, item, user } = await setupItem(t);
   const comments = `/${workspaceId}/work-items/${item.id}/comments`;
+  // As fast as a computer can be: all in the same millisecond.
+  const createdAt = new Date();
   const ask = (byAssistant: boolean, content: string) =>
     prisma.comment.create({
-      data: { workspaceId, workItemId: item.id, authorUserId: user.id, content, byAssistant, needsAnswer: true },
+      data: { workspaceId, workItemId: item.id, authorUserId: user.id, content, byAssistant, needsAnswer: true, createdAt },
     });
   const waiting = async () =>
     ((await send("GET", `/${workspaceId}/waiting`)).body.data as Waiting).questions.map(({ text }) => text);

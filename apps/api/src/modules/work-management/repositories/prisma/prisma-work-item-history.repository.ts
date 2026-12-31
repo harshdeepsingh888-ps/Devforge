@@ -55,7 +55,8 @@ export class PrismaWorkItemHistoryRepository
   ): Promise<WorkItemHistory[]> {
     const entries = await this.database.workItemHistory.findMany({
       where: { workspaceId, workItemId },
-      orderBy: { createdAt: "asc" },
+      // Two can be written in the same millisecond. Ids made here go up.
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return entries.map(toHistoryDomain);
   }

@@ -21,6 +21,7 @@ import {
   updateWorkItemSchema,
   transitionWorkItemSchema,
   dropWorkItemSchema,
+  changeWorkItemsSchema,
   getChildrenSchema,
   addBlockerSchema,
   removeBlockerSchema,
@@ -41,6 +42,7 @@ import type {
   WorkItemType,
 } from "./work-management.types.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
+import { ItemsChanger, type ItemsChange } from "./services/items-changer.js";
 import { describeMyWork } from "./services/my-work.service.js";
 import { CommentNotFoundError, WorkflowNotFoundError, WorkItemNotFoundError } from "./work-management.errors.js";
 
@@ -71,6 +73,7 @@ export const workManagementRoutes: FastifyPluginAsync<
   } = options;
 
   const requireWorkspaceMember = createWorkspaceTenantGuard(workspaceService);
+  const itemsChanger = new ItemsChanger(workItemService, workItemRepository, workflowRepository);
 
   app.addHook("preHandler", requireWorkspaceMember);
 
@@ -513,6 +516,29 @@ export const workManagementRoutes: FastifyPluginAsync<
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }
+    },
+  );
+
+  // CHANGE SEVERAL ITEMS AT ONCE (DEVELOPER+)
+  app.post<{
+    Params: { workspaceId: string; projectId: string };
+    Body: { itemIds: string[]; change: ItemsChange };
+  }>(
+    "/projects/:projectId/work-items/change",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: changeWorkItemsSchema },
+    async (request, reply) => {
+      const { workspaceId, projectId } = request.params;
+      if (!(await projectRepository.findById(workspaceId, projectId))) {
+        return reply.code(404).send({ error: "PROJECT_NOT_FOUND", message: "Project not found." });
+      }
+      const result = await itemsChanger.change({
+        workspaceId,
+        projectId,
+        ...request.body,
+        actorUserId: request.auth!.userId,
+        role: request.workspaceContext!.membership.role,
+      });
+      return reply.code(200).send({ data: result });
     },
   );
 

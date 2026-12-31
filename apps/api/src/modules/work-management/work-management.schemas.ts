@@ -470,6 +470,71 @@ export const dropWorkItemSchema = {
   response: transitionWorkItemSchema.response,
 };
 
+export const changeWorkItemsSchema = {
+  tags: ["Work Management"],
+  summary: "Change several work items at once",
+  description:
+    "Makes one change to up to 50 items of a project. Each keeps its own rules and gets its own history. The answer lists the changed items, and why others were refused; one refusal stops no other. A move goes step by step where the workflow has no direct one.",
+  params: {
+    type: "object",
+    required: ["workspaceId", "projectId"],
+    properties: { workspaceId: { type: "string" }, projectId: { type: "string" } },
+  },
+  body: {
+    type: "object",
+    required: ["itemIds", "change"],
+    additionalProperties: false,
+    properties: {
+      itemIds: {
+        type: "array",
+        minItems: 1,
+        maxItems: 50,
+        items: { type: "string", minLength: 1, maxLength: 100 },
+      },
+      change: {
+        type: "object",
+        description: "Exactly one of these.",
+        additionalProperties: false,
+        minProperties: 1,
+        maxProperties: 1,
+        properties: {
+          targetStateId: { type: "string", minLength: 1 },
+          drop: {
+            type: "object",
+            description: "Nobody will do them. The reason is kept as a comment on each.",
+            additionalProperties: false,
+            properties: { reason: commentContent },
+          },
+          priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+          assigneeUserId: { type: "string", minLength: 1, nullable: true },
+          dueDate,
+        },
+      },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      properties: {
+        data: {
+          type: "object",
+          properties: {
+            changed: { type: "array", items: { type: "object", additionalProperties: true } },
+            unchangedCount: { type: "integer" },
+            refused: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: { itemId: { type: "string" }, reason: { type: "string" } },
+              },
+            },
+          },
+        },
+      },
+    },
+  },
+};
+
 export const createCommentSchema = {
   tags: ["Work Item Comments"],
   summary: "Add a comment",

@@ -29,6 +29,8 @@ interface Schema {
   anyOf?: Schema[];
   properties?: Record<string, Schema>;
   required?: string[];
+  minProperties?: number;
+  maxProperties?: number;
   items?: Schema;
   minimum?: number;
   format?: string;
@@ -189,6 +191,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       return Object.fromEntries(
         Object.entries(schema.properties ?? {})
           .filter(([key]) => schema.required?.includes(key) || ids[key])
+          .slice(0, schema.maxProperties)
           .map(([key, value]) => [key, valueFor(value, key, ids)]),
       );
     }

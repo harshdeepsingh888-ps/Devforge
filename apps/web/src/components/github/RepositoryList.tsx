@@ -95,7 +95,8 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
           ) : (
             <>
               <p className="max-w-[60ch] pb-5 pt-6 text-ink-secondary">
-                A pushed commit shows up on every item whose key is in its message.
+                A pushed commit shows up on every item whose key is in its message. So does a
+                pull request that names an item, once the webhook on GitHub sends them.
               </p>
               <ul className="border-b border-line">
                 {repositories.map((repository) => (

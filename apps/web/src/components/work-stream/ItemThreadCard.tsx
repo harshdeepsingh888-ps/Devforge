@@ -58,7 +58,6 @@ const PullRequestStop: React.FC<{ pullRequest: ThreadPullRequest }> = ({ pullReq
   return (
     <Stop
       mark={`rounded-[2px] ${closedAt ? FILL[label.tone] : "border-2 border-ink-muted bg-page"}`}
-      when={closedAt ?? openedAt}
     >
       <p className="font-medium [overflow-wrap:anywhere]">{title || "(no title)"}</p>
       <p className="text-[13px] text-ink-muted">
@@ -75,7 +74,8 @@ const PullRequestStop: React.FC<{ pullRequest: ThreadPullRequest }> = ({ pullReq
           name
         )}
         {authorName && ` by ${authorName}`},{" "}
-        <span className={TEXT[label.tone]}>{label.text.toLowerCase()}</span>
+        <span className={TEXT[label.tone]}>{label.text.toLowerCase()}</span>{" "}
+        {closedAt ? formatWhen(closedAt) : `since ${formatWhen(openedAt)}`}
       </p>
     </Stop>
   );

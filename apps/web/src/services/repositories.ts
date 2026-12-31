@@ -36,6 +36,12 @@ export function newWebhookPage(repository: Pick<ConnectedRepository, "externalId
   return parsed && `${parsed.url}/settings/hooks/new`;
 }
 
+/** Where GitHub lists the webhooks a repository has, or null as above. */
+export function webhooksPage(repository: Pick<ConnectedRepository, "externalId">): string | null {
+  const parsed = parseGithubRepository(repository.externalId);
+  return parsed && `${parsed.url}/settings/hooks`;
+}
+
 export const missedCommitsMessage = (count: number): string =>
   count === 0
     ? "Nothing was missed."

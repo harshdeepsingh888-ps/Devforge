@@ -15,6 +15,8 @@ import type {
   AssistantAsking,
   AssistantConnection,
   AcceptedInvitation,
+  ChangedItems,
+  ItemsChange,
   AccessKey,
   Account,
   ItemThread,
@@ -459,6 +461,19 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(updates),
     });
+  },
+
+  /** One change to up to 50 items of a project. */
+  async changeWorkItems(
+    workspaceId: string,
+    projectId: string,
+    itemIds: readonly string[],
+    change: ItemsChange,
+  ): Promise<ChangedItems> {
+    return apiFetch<ChangedItems>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/work-items/change`,
+      { method: "POST", body: JSON.stringify({ itemIds, change }) },
+    );
   },
 
   /** Says that an item waits for another one of its project, or no longer does. */

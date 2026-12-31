@@ -23,9 +23,11 @@ import { useTitle } from "../hooks/useTitle";
 import { NO_FILTERS, canDrop, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
+import { changedLabel, refusedLabel } from "../services/item-selection";
 import { SEARCH_TEXT_MIN } from "../services/search";
 import { resolveSelectedItem } from "../services/work-item-selection";
 import type {
+  ItemsChange,
   Project,
   WorkItem,
   WorkflowDetails,
@@ -64,6 +66,9 @@ async function loadWorkflow(
   const details = await api.getWorkflowDetails(workspaceId, workflowId);
   return inOrder(details);
 }
+
+/** The server takes this many in one request. */
+const CHANGE_LIMIT = 50;
 
 const messageOf = (err: unknown, fallback: string): string =>
   err instanceof Error ? err.message : fallback;
@@ -248,6 +253,30 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     } catch (err) {
       replaceItem(item);
       return `"${item.title}" was not moved. ${messageOf(err, "")}`.trim();
+    }
+  };
+
+  const changeItems = async (itemIds: string[], change: ItemsChange): Promise<string> => {
+    setMoveError(null);
+    let changed = 0;
+    let unchanged = 0;
+    const reasons: string[] = [];
+    try {
+      for (let at = 0; at < itemIds.length; at += CHANGE_LIMIT) {
+        const some = itemIds.slice(at, at + CHANGE_LIMIT);
+        const answer = await api.changeWorkItems(workspace.id, project.id, some, change);
+        answer.changed.forEach(replaceItem);
+        changed += answer.changed.length;
+        unchanged += answer.unchangedCount;
+        reasons.push(...answer.refused.map(({ reason }) => reason));
+      }
+      setMoveError(refusedLabel(reasons));
+      return changedLabel(changed, unchanged);
+    } catch (err) {
+      setMoveError(`Not every item was changed. ${messageOf(err, "")}`.trim());
+      // Some may have been changed before it went wrong, and nobody said which.
+      setReloads((current) => current + 1);
+      return "";
     }
   };
 
@@ -452,7 +481,13 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         onAddReview={canManage ? () => setIsAddingReview(true) : undefined}
       />
     ) : (
-      <ItemList {...itemProps} states={workflow.states} />
+      <ItemList
+        {...itemProps}
+        key={project.id}
+        states={workflow.states}
+        canEdit={canEdit}
+        onChangeItems={changeItems}
+      />
     );
   };
 

@@ -13,6 +13,10 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Several items at once.** In the list, select items, with Shift a whole range, or everything in
+  a state, and change their state, priority, assignee or due date in one go, or decide against
+  them with one reason. What cannot be changed is named, and the rest is done anyway.
+  ([#129](https://github.com/harshdeepsingh888-ps/Devforge/pull/129))
 - **Pull requests on items.** An item shows the pull requests that name it in their title,
   branch or description, and whether they are open, a draft, merged or closed. Claude reads
   them too. A repository connected before needs one more tick: "Pull requests" in its webhook

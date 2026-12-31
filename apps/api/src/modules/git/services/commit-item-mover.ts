@@ -2,10 +2,10 @@ import { InvalidStateTransitionError } from "../../work-management/work-manageme
 import type { WorkItemRepository } from "../../work-management/repositories/work-item.repository.js";
 import type { WorkItemHistoryRepository } from "../../work-management/repositories/work-item-history.repository.js";
 import type { WorkflowRepository } from "../../work-management/repositories/workflow.repository.js";
+import { findStatePath } from "../../work-management/state-path.js";
 import type { WorkItemService } from "../../work-management/services/work-item.service.js";
 import type {
   StateCategory,
-  StateTransition,
   WorkflowState,
   WorkItem,
 } from "../../work-management/work-management.types.js";
@@ -170,7 +170,8 @@ export class CommitItemMover {
     // Each step says where it starts from, so that it never pulls back an item that
     // was moved on in the meantime.
     let fromStateId = now.id;
-    for (const state of findPath(now, target, states, transitions)) {
+    const isTarget = ({ category }: WorkflowState): boolean => category === target;
+    for (const state of findStatePath(now, isTarget, states, transitions)) {
       await this.deps.workItems.transitionState({
         workspaceId,
         workItemId: id,
@@ -203,34 +204,4 @@ export class CommitItemMover {
         rankOf(toStateId) < RANK[target],
     );
   }
-}
-
-/**
- * The shortest way to a state of that kind through moves the workflow allows, for
- * example Backlog, In Progress, Done. Empty when there is none.
- */
-export function findPath(
-  from: WorkflowState,
-  target: Target,
-  states: readonly WorkflowState[],
-  transitions: readonly StateTransition[],
-): WorkflowState[] {
-  const inOrder = [...states].sort((a, b) => a.position - b.position);
-  const seen = new Set([from.id]);
-  const paths: WorkflowState[][] = [[from]];
-
-  for (const path of paths) {
-    const last = path.at(-1)!;
-    for (const state of inOrder) {
-      if (seen.has(state.id) || state.category === "CANCELED") continue;
-      const isAllowed = transitions.some(
-        ({ fromStateId, toStateId }) => fromStateId === last.id && toStateId === state.id,
-      );
-      if (!isAllowed) continue;
-      if (state.category === target) return [...path.slice(1), state];
-      seen.add(state.id);
-      paths.push([...path, state]);
-    }
-  }
-  return [];
 }

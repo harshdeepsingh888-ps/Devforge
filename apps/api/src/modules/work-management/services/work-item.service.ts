@@ -33,6 +33,7 @@ import {
   WorkItemTenantMismatchError,
   WorkItemTextChangedError,
   InvalidStateTransitionError,
+  WorkItemAlreadyDoneError,
   WorkItemNotFoundError,
   WorkflowNotFoundError,
   WorkflowStateNotFoundError,
@@ -553,6 +554,9 @@ export class WorkItemService {
     }
     const item = await this.workItemRepo.findById(workspaceId, workItemId);
     if (!item) throw new WorkItemNotFoundError();
+    // Asked first, so that a refusal leaves the workflow as it is.
+    const state = await this.workflowRepo.findStateById(item.workflowId, item.workflowStateId);
+    if (state?.category === "COMPLETED") throw new WorkItemAlreadyDoneError(item.key);
 
     const { id: targetStateId } = await this.workflowRepo.ensureDroppedState(item.workflowId);
     if (item.workflowStateId === targetStateId) return item;

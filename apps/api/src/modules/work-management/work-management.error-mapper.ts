@@ -12,6 +12,7 @@ import {
   WorkItemTextChangedError,
   WorkItemTenantMismatchError,
   InvalidStateTransitionError,
+  WorkItemAlreadyDoneError,
   WorkflowNotFoundError,
   WorkflowStateNotFoundError,
   WorkflowMultipleInitialStatesError,
@@ -62,7 +63,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     });
   }
 
-  if (error instanceof ProjectArchivedError) {
+  if (error instanceof ProjectArchivedError || error instanceof WorkItemAlreadyDoneError) {
     return reply.code(409).send({ error: error.code, message: error.message });
   }
 

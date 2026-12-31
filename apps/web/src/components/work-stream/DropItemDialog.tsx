@@ -15,7 +15,7 @@ export const DropItemDialog: React.FC<{
   /** Open items in it, which stay as they are. */
   openInside: number;
   onClose: () => void;
-  onDropped: (item: WorkItem) => void | Promise<void>;
+  onDropped: (item: WorkItem) => void;
 }> = ({ workspaceId, item, openInside, onClose, onDropped }) => {
   const [reason, setReason] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -27,7 +27,7 @@ export const DropItemDialog: React.FC<{
     setIsSaving(true);
     setError(null);
     try {
-      await onDropped(await api.dropWorkItem(workspaceId, item.id, reason.trim()));
+      onDropped(await api.dropWorkItem(workspaceId, item.id, reason.trim()));
     } catch (err) {
       setError(err instanceof Error ? err.message : "The item could not be changed.");
       setIsSaving(false);

@@ -30,15 +30,34 @@ test("nobody will do it: off the counts, with the reason, and it can come back",
   const counts = async () => (await get(`/projects/${projectId}/standing`)).counts;
   assert.deepEqual(await counts(), { done: 0, doing: 0, waiting: 2, total: 2 });
 
+  // What waited for the person no longer does.
+  const today = new Date().toISOString().slice(0, 10);
+  const late = await add("Late", { dueDate: today });
+  const waits = async () => (await get("/waiting")).dated.map(({ id }: { id: string }) => id);
+  assert.deepEqual(await waits(), [late.id]);
+
+  // Done already: refused, and the workflow stays as it was.
+  const plain = (await get(`/workflows/${item.workflowId}`)).states;
+  const named = (name: string) => plain.find((one: WorkflowState) => one.name === name).id;
+  const finished = await add("Finished");
+  for (const name of ["In Progress", "Done"]) {
+    await send("POST", `/${workspaceId}/work-items/${finished.id}/transition`, { targetStateId: named(name) });
+  }
+  assert.equal((await drop(finished.id)).status, 409);
+  assert.equal(await prisma.workflowState.count({ where: { workflowId: item.workflowId } }), 3);
+  await prisma.workItem.delete({ where: { id: finished.id } });
+
   // Several at once still make one state.
   const answers = await Promise.all([
+    drop(late.id),
     drop(item.id, { reason: "The shop closed." }),
     drop(other.id),
     drop(idea.id, { reason: "Too dear." }),
   ]);
-  assert.deepEqual(answers.map(({ status }) => status), [200, 200, 200]);
+  assert.deepEqual(answers.map(({ status }) => status), [200, 200, 200, 200]);
+  assert.deepEqual(await waits(), []);
   assert.equal(new Set(answers.map(({ body }) => body.data.workflowStateId)).size, 1);
-  assert.equal(answers[2]!.body.data.ideaSince, null);
+  assert.equal(answers[3]!.body.data.ideaSince, null);
   assert.deepEqual(await counts(), { done: 0, doing: 0, waiting: 0, total: 0 });
 
   const details = await get(`/workflows/${item.workflowId}`);
@@ -71,7 +90,7 @@ test("nobody will do it: off the counts, with the reason, and it can come back",
   await move(other.id, state("Backlog"));
   await move(other.id, state("In Progress"));
   await move(other.id, state("Done"));
-  assert.equal((await drop(other.id)).status, 400);
+  assert.equal((await drop(other.id)).status, 409);
   assert.equal((await drop(item.id, { reason: "  " })).status, 400);
 });
 

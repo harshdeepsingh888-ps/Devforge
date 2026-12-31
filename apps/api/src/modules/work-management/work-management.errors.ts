@@ -57,6 +57,15 @@ export class WorkItemCannotBeIdeaError extends Error {
 }
 
 /** New work cannot be written down in this state. The message says what is possible. */
+export class WorkItemAlreadyDoneError extends Error {
+  readonly code = "WORK_ITEM_ALREADY_DONE";
+
+  constructor(key: string) {
+    super(`${key} is done already.`);
+    this.name = "WorkItemAlreadyDoneError";
+  }
+}
+
 export class WorkItemStartStateInvalidError extends Error {
   readonly code = "WORK_ITEM_START_STATE_INVALID";
 

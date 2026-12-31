@@ -199,6 +199,34 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     };
   }, [returns, workspace.id, project.id, itemsLoadedFor, workflow]);
 
+  // A state can be new: the first item nobody will do brings it along, and somebody else
+  // can add a column. Without it the item would be nowhere on this screen.
+  const workflowId = workflow?.workflow.id;
+  const unknownStates = [
+    ...new Set(
+      items
+        .filter(
+          (item) =>
+            item.workflowId === workflowId &&
+            !workflow?.states.some(({ id }) => id === item.workflowStateId),
+        )
+        .map((item) => item.workflowStateId),
+    ),
+  ].join();
+  useEffect(() => {
+    if (!workflowId || !unknownStates) return;
+    let isCurrent = true;
+    loadWorkflow(workspace.id, workflowId).then(
+      (details) => {
+        if (isCurrent) setWorkflow(details);
+      },
+      (err: unknown) => console.error("Failed to refresh the columns:", err),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspace.id, workflowId, unknownStates, returns]);
+
   const replaceItem = useCallback((updated: WorkItem): void => {
     changesRef.current += 1;
     setItems((current) =>
@@ -244,15 +272,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     }
   };
 
-  const handleDropped = async (dropped: WorkItem): Promise<void> => {
-    // The first one brings its state along, without which it would be nowhere.
-    if (dropped.workflowId && !workflow?.states.some(({ id }) => id === dropped.workflowStateId)) {
-      try {
-        setWorkflow(await loadWorkflow(workspace.id, dropped.workflowId));
-      } catch {
-        setReloads((current) => current + 1);
-      }
-    }
+  const handleDropped = (dropped: WorkItem): void => {
     replaceItem(dropped);
     setItemToDrop(null);
   };

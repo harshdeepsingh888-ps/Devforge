@@ -153,6 +153,7 @@ for (const era of ["auto", "legacy"] as const) {
       tools.map(({ name }) => name).sort(),
       [
         "add_comment",
+        "change_items",
         "create_items",
         "create_project",
         "describe_project",
@@ -304,6 +305,56 @@ test("a refusal says what to do instead, and nothing changes", async (t) => {
   assert.match((await call("find_items", {})).text, /^- [^\n]*"One"[^\n]*$/);
 });
 
+test("an assistant changes several items at once, and is told what was refused", async (t) => {
+  const { call, project } = await atWork(t);
+  const titles = ["One", "Two", "Three", "Four"];
+  await call("create_items", { project, items: titles.map((title) => ({ type: "TASK", title })) });
+  const [one, two, three, four] = [1, 2, 3, 4].map((number) => `${project}-${number}`);
+
+  // Backlog to Done takes two steps, for one item and for several.
+  assert.match((await call("move_item", { item: one, state: "Done" })).text, /^Moved .* Done/);
+  const done = await call("change_items", { items: [three, one, two!.toLowerCase(), two], state: "done" });
+  assert.equal(done.isError, false);
+  assert.match(done.text, new RegExp(`^- Changed ${three} .* Done.*\\n- Changed ${two} .* Done.*\\n- Like that already: 1$`));
+
+  const dropped = await call("change_items", {
+    items: [two, four, `${project}-99`],
+    state: "Won’t Do",
+    reason: "Nobody asked for it.",
+  });
+  assert.equal(dropped.isError, false);
+  assert.match(dropped.text, new RegExp(`Changed ${four} .* Won't Do`));
+  assert.match(dropped.text, new RegExp(`Not changed: ${two} is done already\\.`));
+  assert.match(dropped.text, new RegExp(`no item ${project}-99`));
+  assert.match((await call("get_item", { item: four })).text, /through[^\n]*\n?[^\n]*Nobody asked for it\./);
+
+  assert.match((await call("change_items", { items: [one, two], assignee: "me" })).text, /Changed .*Ada[\s\S]*Changed .*Ada/);
+  assert.match((await call("change_items", { items: [one, two], assignee: null })).text, /unassigned/);
+  assert.match((await call("change_items", { items: [one], due_date: "2027-01-31" })).text, /due 2027-01-31/);
+  assert.equal((await call("change_items", { items: [two], state: "Won't Do" })).isError, true);
+
+  for (const [input, expected] of [
+    [{ items: [one] }, /exactly one of/],
+    [{ items: [one], priority: "HIGH", state: "Done" }, /exactly one of/],
+    [{ items: [], priority: "HIGH" }, /./],
+    [{ items: Array(26).fill(one), priority: "HIGH" }, /./],
+    [{ items: [one], state: "Doing" }, /The states are .*In Progress/],
+    [{ items: [one], state: "Idea" }, /one by one, with move_item/],
+    [{ items: [one], state: "In Progress", reason: "Why not" }, /add_comment/],
+    [{ items: [`${project}-99`], priority: "HIGH" }, /There is no item/],
+    [{ items: [one], assignee: "Zoe" }, /Nobody here is called/],
+  ] as const) {
+    const { text, isError } = await call("change_items", input);
+    assert.equal(isError, true, text);
+    assert.match(text, expected);
+  }
+
+  const other = (await call("create_project", { name: "Other shop" })).text.match(/\b[A-Z]{2,}\b/)![0];
+  await call("create_items", { project: other, items: [{ type: "TASK", title: "Elsewhere" }] });
+  const mixed = await call("change_items", { items: [one, `${other}-1`], priority: "LOW" });
+  assert.match(mixed.text, /several projects.*Nothing was changed/);
+});
+
 test("an assistant reads the pull requests of an item", async (t) => {
   const { call, project, workspaceId } = await atWork(t);
   await call("create_items", { project, items: [{ type: "TASK", title: "Coupon" }] });
@@ -385,6 +436,7 @@ test("an assistant can do no more than the person: a viewer only reads", async (
     ["create_items", { project, items: [{ type: "TASK", title: "Two" }] }],
     ["update_item", { item, title: "Changed" }],
     ["move_item", { item, state: "In Progress" }],
+    ["change_items", { items: [item], priority: "HIGH" }],
     ["add_comment", { item, text: "Hello" }],
     ["leave_note", { project, text: "Hello" }],
     ["propose_decision", { title: "a", context: "b", decision: "c", consequences: "d" }],

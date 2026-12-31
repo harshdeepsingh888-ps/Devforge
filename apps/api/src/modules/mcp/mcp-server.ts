@@ -13,8 +13,8 @@ import { fillFromRepository } from "./fill-from-repository.js";
 import { refusalText } from "./refusal.js";
 import type { WorkspaceAssistant } from "./workspace-assistant.js";
 
-/** Items one call may add. A larger plan takes several calls. */
-const MAX_NEW_ITEMS = 25;
+/** Items one call may add or change. More take several calls. */
+const MAX_ITEMS = 25;
 
 const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, work items, comments and decisions.
 
@@ -223,7 +223,7 @@ export function createMcpServer(
     "create_items",
     {
       title: "Add work items",
-      description: `Adds up to ${MAX_NEW_ITEMS} items to a project, in order. An item whose title is already in the project is skipped. To build a tree in one call, give a parent a "ref" and name it as "parent" in the items below it.`,
+      description: `Adds up to ${MAX_ITEMS} items to a project, in order. An item whose title is already in the project is skipped. To build a tree in one call, give a parent a "ref" and name it as "parent" in the items below it.`,
       inputSchema: z.strictObject({
         project,
         items: z
@@ -247,7 +247,7 @@ export function createMcpServer(
             }),
           )
           .min(1)
-          .max(MAX_NEW_ITEMS),
+          .max(MAX_ITEMS),
       }),
       annotations: ADDS,
     },
@@ -301,6 +301,24 @@ export function createMcpServer(
       annotations: { ...CHANGES, destructiveHint: false },
     },
     ({ item, state, reason }) => change(() => assistant.moveItem(item, state, reason)),
+  );
+
+  server.registerTool(
+    "change_items",
+    {
+      title: "Change several work items at once",
+      description: `One change for up to ${MAX_ITEMS} items of a project, for example when the person cleans up or hands work over. Give the keys and exactly one of state, priority, assignee and due_date. The answer names what was refused; the others are changed all the same. Show the person the list first unless they named the items.`,
+      inputSchema: z.strictObject({
+        items: z.array(itemKey).min(1).max(MAX_ITEMS),
+        state: words(255).optional().describe('Such as "In Progress", "Done" or "Won\'t Do"'),
+        priority: priority.optional(),
+        assignee: person.nullable().optional().describe('A member\'s name or email address, "me", or null for nobody'),
+        due_date: dueDate.nullable().optional(),
+        reason: words(5_000).optional().describe("With Won't Do only: why, kept as a comment on each"),
+      }),
+      annotations: CHANGES,
+    },
+    ({ items, ...wanted }) => change(() => assistant.changeItems(items, wanted)),
   );
 
   server.registerTool(

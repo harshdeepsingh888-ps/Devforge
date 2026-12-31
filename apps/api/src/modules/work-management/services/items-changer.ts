@@ -38,6 +38,9 @@ export interface ChangeItemsParams {
   actorUserId: string;
   role: WorkspaceRole;
   via?: ChangedVia | undefined;
+  /** Set when an assistant writes the reason for Won't Do in this person's name. */
+  byAssistant?: boolean;
+  assistantName?: string | null;
 }
 
 export interface ChangedItems {
@@ -127,7 +130,13 @@ export class ItemsChanger {
       return this.move(item, change.targetStateId, params, workflowOf);
     }
     if ("drop" in change) {
-      const dropped = await this.workItems.dropItem({ ...target, reason: change.drop.reason });
+      const { byAssistant, assistantName } = params;
+      const dropped = await this.workItems.dropItem({
+        ...target,
+        reason: change.drop.reason,
+        ...(byAssistant !== undefined && { byAssistant }),
+        ...(assistantName !== undefined && { assistantName }),
+      });
       return dropped.workflowStateId === item.workflowStateId ? null : dropped;
     }
     const isSame = Object.entries(change).every(

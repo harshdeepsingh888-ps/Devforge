@@ -26,6 +26,7 @@ async function setup(t: TestContext, { isOn = true } = {}) {
   const onGithub: PushedCommit[] = [];
   const commitSource: CommitSource = {
     listCommits: async () => ({ commits: onGithub, isLastPage: true }),
+    listPullRequests: async () => [],
   };
   const world = await setupItem(t, { webhookMasterSecret: SECRET, commitSource });
   const { app, send, workspaceId, projectId, item } = world;

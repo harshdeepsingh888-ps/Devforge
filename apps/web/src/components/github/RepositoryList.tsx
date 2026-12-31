@@ -5,7 +5,7 @@ import { api } from "../../api/api";
 import { useLoad } from "../../hooks/useLoad";
 import { formatWhen } from "../../services/activity-labels";
 import { canManageInvitations } from "../../services/invitations";
-import { commitCountLabel, missedCommitsMessage } from "../../services/repositories";
+import { commitCountLabel, missedMessage } from "../../services/repositories";
 import { commitHref } from "../../services/thread-labels";
 import type { ConnectedRepository, Project, Workspace } from "../../types/api.types";
 import { Choice } from "../work-stream/Choice";
@@ -117,12 +117,12 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
                     onCheck={
                       mayCheck && repository.lastDeliveryAt
                         ? async () => {
-                            const { newCommits } = await api.fetchMissedCommits(
+                            const { newCommits, pullRequests } = await api.fetchMissedCommits(
                               workspace.id,
                               repository.id,
                             );
                             if (newCommits > 0) reload();
-                            return missedCommitsMessage(newCommits);
+                            return missedMessage(newCommits, pullRequests);
                           }
                         : undefined
                     }
@@ -193,7 +193,7 @@ const RepositoryRow: React.FC<{
   repository: ConnectedRepository;
   projects: readonly Project[];
   onChooseProject?: ((projectId: string | null) => Promise<void>) | undefined;
-  /** Asks GitHub for missed commits, and says what came of it. */
+  /** Asks GitHub for what its webhook did not report, and says what came of it. */
   onCheck?: (() => Promise<string>) | undefined;
   onSetMoves?: ((movesItems: boolean) => Promise<void>) | undefined;
   onSetUp?: (() => void) | undefined;
@@ -272,10 +272,10 @@ const RepositoryRow: React.FC<{
             type="button"
             onClick={() => void handleCheck(onCheck)}
             disabled={isChecking}
-            aria-label={`Get missed commits of ${repository.name}`}
+            aria-label={`Get what was missed of ${repository.name}`}
             className={BUTTON_QUIET}
           >
-            {isChecking ? "Asking GitHub…" : "Get missed commits"}
+            {isChecking ? "Asking GitHub…" : "Get what was missed"}
           </button>
         )}
         {onSetUp && (

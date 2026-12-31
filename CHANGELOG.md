@@ -16,7 +16,10 @@ date. Smaller changes are in the
 - **Pull requests on items.** An item shows the pull requests that name it in their title,
   branch or description, and whether they are open, a draft, merged or closed. Claude reads
   them too. A repository connected before needs one more tick: "Pull requests" in its webhook
-  on GitHub. ([#127](https://github.com/harshdeepsingh888-ps/Devforge/pull/127))
+  on GitHub. Those missed while the server slept are fetched when it starts, or with "Get what
+  was missed" on the GitHub page.
+  ([#127](https://github.com/harshdeepsingh888-ps/Devforge/pull/127),
+  [#128](https://github.com/harshdeepsingh888-ps/Devforge/pull/128))
 - **New item from anywhere.** The C key, or "New item" in the sidebar on a phone, opens the form
   on every page. Choose the project it goes to, or say that it is only an idea, and stay where
   you are. ([#126](https://github.com/harshdeepsingh888-ps/Devforge/pull/126))

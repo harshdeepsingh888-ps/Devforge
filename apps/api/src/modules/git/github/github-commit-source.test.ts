@@ -35,6 +35,7 @@ function answering(...answers: Array<Response | Error>) {
   return {
     asked,
     list: (externalId = "acme/shop") => source.listCommits(externalId, SINCE, 1),
+    listPullRequests: (externalId = "acme/shop") => source.listPullRequests(externalId),
     pass: (minutes: number) => (now += minutes * 60_000),
     now: () => now,
   };
@@ -64,6 +65,50 @@ test("a full page may not be the last one", async () => {
   assert.equal((await github.list()).isLastPage, false);
 });
 
+test("pull requests are read as the webhook reports them, the last changed first", async () => {
+  const entry = {
+    number: 7,
+    title: "Keep the coupon",
+    state: "closed",
+    draft: false,
+    html_url: "https://github.com/acme/shop/pull/7",
+    user: { login: "lee" },
+    head: { ref: "cr-42-coupon" },
+    body: null,
+    created_at: "2026-12-02T08:00:00Z",
+    updated_at: "2026-12-02T10:00:00Z",
+    closed_at: "2026-12-02T09:00:00Z",
+    merged_at: "2026-12-02T09:00:00Z",
+  };
+  // One that cannot be read does not keep the others away.
+  const github = answering(Response.json([entry, null, { ...entry, html_url: "javascript:alert(1)" }]));
+
+  assert.deepEqual(await github.listPullRequests(), [
+    {
+      number: 7,
+      title: "Keep the coupon",
+      state: "MERGED",
+      authorName: "lee",
+      url: "https://github.com/acme/shop/pull/7",
+      branch: "cr-42-coupon",
+      body: "",
+      openedAt: "2026-12-02T08:00:00.000Z",
+      closedAt: "2026-12-02T09:00:00.000Z",
+      changedAt: "2026-12-02T10:00:00.000Z",
+    },
+  ]);
+  const [url] = github.asked;
+  assert.equal(url!.origin + url!.pathname, "https://api.github.com/repos/acme/shop/pulls");
+  assert.equal(url!.search, "?state=all&sort=updated&direction=desc&per_page=100");
+});
+
+test("being told to wait counts for commits and pull requests together", async () => {
+  const github = answering(new Response(null, { status: 429 }));
+  await assert.rejects(github.listPullRequests(), GithubUnavailableError);
+  await assert.rejects(github.list(), GithubUnavailableError);
+  assert.equal(github.asked.length, 1);
+});
+
 test("nothing but owner/name ever becomes part of the address", async () => {
   const github = answering();
   for (const externalId of [
@@ -80,6 +125,7 @@ test("nothing but owner/name ever becomes part of the address", async () => {
     "https://evil.test/a",
   ]) {
     await assert.rejects(github.list(externalId), RepositoryNotPublicError, externalId);
+    await assert.rejects(github.listPullRequests(externalId), RepositoryNotPublicError, externalId);
   }
   assert.equal(github.asked.length, 0);
 });

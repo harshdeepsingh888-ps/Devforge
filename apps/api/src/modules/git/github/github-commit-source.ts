@@ -2,7 +2,8 @@ import {
   GithubUnavailableError,
   RepositoryNotPublicError,
 } from "../git.errors.js";
-import type { PushedCommit } from "../git.types.js";
+import type { PushedCommit, ReportedPullRequest } from "../git.types.js";
+import { GithubPayloadError, readPullRequest } from "../webhooks/github-payload.js";
 import type { CommitSource } from "./commit-source.js";
 
 const PAGE_SIZE = 100;
@@ -49,20 +50,48 @@ export class GithubCommitSource implements CommitSource {
     since: Date,
     page: number,
   ): Promise<{ commits: PushedCommit[]; isLastPage: boolean }> {
-    if (!OWNER_AND_NAME.test(externalId)) throw new RepositoryNotPublicError();
-    if (this.now() < this.waitUntil) throw this.busy();
-
-    const query = new URLSearchParams({
+    const list = await this.ask(externalId, "commits", {
       since: since.toISOString(),
       per_page: String(PAGE_SIZE),
       page: String(page),
     });
+    return { commits: list.map(readCommit), isLastPage: list.length < PAGE_SIZE };
+  }
+
+  async listPullRequests(externalId: string): Promise<ReportedPullRequest[]> {
+    const list = await this.ask(externalId, "pulls", {
+      state: "all",
+      sort: "updated",
+      direction: "desc",
+      per_page: String(PAGE_SIZE),
+    });
+    return list.flatMap((entry) => {
+      try {
+        return [readPullRequest(entry)];
+      } catch (error) {
+        // One that cannot be read must not keep all the others, and the commits, away.
+        if (error instanceof GithubPayloadError) return [];
+        throw error;
+      }
+    });
+  }
+
+  /** One of the lists GitHub has of a repository. Empty when it has nothing yet. */
+  private async ask(
+    externalId: string,
+    what: "commits" | "pulls",
+    parameters: Record<string, string>,
+  ): Promise<unknown[]> {
+    if (!OWNER_AND_NAME.test(externalId)) throw new RepositoryNotPublicError();
+    if (this.now() < this.waitUntil) throw this.busy();
+
+    const query = new URLSearchParams(parameters);
 
     let status: number;
     let body: unknown;
     try {
       const response = await this.fetch(
-        `https://api.github.com/repos/${externalId}/commits?${query}`,
+        `https://api.github.com/repos/${externalId}/${what}?${query}`,
         {
           headers: {
             accept: "application/vnd.github+json",
@@ -85,7 +114,7 @@ export class GithubCommitSource implements CommitSource {
     }
 
     // GitHub answers 409 for a repository without any commits.
-    if (status === 409) return { commits: [], isLastPage: true };
+    if (status === 409) return [];
     if (status === 404 || (status >= 300 && status < 400)) {
       throw new RepositoryNotPublicError();
     }
@@ -95,10 +124,7 @@ export class GithubCommitSource implements CommitSource {
       });
     }
 
-    return {
-      commits: body.map(readCommit),
-      isLastPage: body.length < PAGE_SIZE,
-    };
+    return body;
   }
 
   private isLimit(headers: Headers): boolean {

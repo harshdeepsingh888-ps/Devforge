@@ -390,16 +390,16 @@ is free. An ADMIN or OWNER sets it up:
 Good to know:
 
 - **A sleeping service misses pushes.** GitHub waits 10 seconds for an answer and does
-  not try again by itself. So DevForge asks GitHub for missed commits every time it
-  starts, and when someone presses **Get missed commits** on the GitHub screen.
+  not try again by itself. So DevForge asks GitHub for missed commits and pull requests
+  every time it starts, and when someone presses **Get what was missed** on the GitHub screen.
   - It needs no key, so it works for **public repositories** only. For a private one, use
     **Redeliver** under **Recent Deliveries**; receiving the same push twice is harmless.
   - It reads the default branch, and commits made after the repository was connected.
     Those on another branch come once they are merged.
   - GitHub answers 60 such requests an hour per address. On shared hosting others use the
     same address, so it can say to try again later.
-- **Pull requests are not fetched afterwards yet.** One whose report was missed is brought
-  up to date by the next thing that happens to it on GitHub, or by **Redeliver**.
+  - Of the pull requests it reads the 100 that changed last. So they show up even without the
+    event ticked in the webhook, but only when it asks.
 - A pull request never moves an item, because anybody can open one on a public
   repository. Its commits do once they are on the default branch, where that is switched on.
 - The secrets are worked out from `JWT_ACCESS_TOKEN_SECRET` and are not stored. If that

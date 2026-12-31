@@ -16,6 +16,15 @@ export class InMemoryPullRequestRepository implements PullRequestRepository {
     return true;
   }
 
+  async findChangeTimes(repositoryId: string, numbers: number[]): Promise<Map<number, string>> {
+    return new Map(
+      [...this.stored.values()]
+        .map(({ pullRequest }) => pullRequest)
+        .filter((one) => one.repositoryId === repositoryId && numbers.includes(one.number))
+        .map((one) => [one.number, one.changedAt]),
+    );
+  }
+
   async findByWorkItem(
     workspaceId: string,
     workItemId: string,

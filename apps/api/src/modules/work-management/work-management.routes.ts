@@ -31,6 +31,7 @@ import {
   createCommentSchema,
   listCommentsSchema,
   updateCommentSchema,
+  settleQuestionSchema,
   deleteCommentSchema,
   deleteWorkItemSchema,
 } from "./work-management.schemas.js";
@@ -659,7 +660,7 @@ export const workManagementRoutes: FastifyPluginAsync<
   // ADD COMMENT (DEVELOPER+)
   app.post<{
     Params: { workspaceId: string; workItemId: string };
-    Body: { content: string };
+    Body: { content: string; needsAnswer: boolean };
   }>(
     "/work-items/:workItemId/comments",
     {
@@ -674,6 +675,7 @@ export const workManagementRoutes: FastifyPluginAsync<
           workItemId: request.params.workItemId,
           actorUserId,
           content: request.body.content,
+          needsAnswer: request.body.needsAnswer,
         });
 
         const [withAuthor] = await withAuthors(userRepository, [comment]);
@@ -761,6 +763,19 @@ export const workManagementRoutes: FastifyPluginAsync<
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }
+    },
+  );
+
+  // A QUESTION HAS ITS ANSWER (DEVELOPER+)
+  app.post<{ Params: { workspaceId: string; commentId: string } }>(
+    "/comments/:commentId/answered",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: settleQuestionSchema },
+    async (request, reply) => {
+      const { workspaceId, commentId } = request.params;
+      const settled = await commentRepository.settleQuestion(workspaceId, commentId);
+      if (!settled) return handleWorkManagementError(new CommentNotFoundError(), reply);
+      const [withAuthor] = await withAuthors(userRepository, [settled]);
+      return { data: withAuthor };
     },
   );
 

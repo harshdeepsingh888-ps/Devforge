@@ -71,6 +71,18 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
     }
   };
 
+  const settle = async (): Promise<void> => {
+    setIsBusy(true);
+    setError(null);
+    try {
+      onChanged(await api.settleQuestion(workspaceId, comment.id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The question was not marked.");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
   const remove = async (): Promise<void> => {
     setIsBusy(true);
     setError(null);
@@ -151,6 +163,22 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
               </button>
             </div>
           </form>
+        )}
+
+        {comment.needsAnswer && draft === null && (
+          <p className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px]">
+            <span className="font-semibold text-accent">Waits for an answer</span>
+            {role !== undefined && role !== "VIEWER" && (
+              <button
+                type="button"
+                onClick={() => void settle()}
+                disabled={isBusy}
+                className="min-h-8 text-ink-secondary underline underline-offset-2 hover:text-ink md:min-h-0"
+              >
+                Mark as answered
+              </button>
+            )}
+          </p>
         )}
 
         {error && !isDeleting && (

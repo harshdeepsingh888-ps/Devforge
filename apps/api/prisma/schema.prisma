@@ -416,6 +416,8 @@ model Comment {
   byAssistant   Boolean @default(false)
   /// What it calls itself. Null for an access key, which does not say.
   assistantName String?
+  /// Asks for an answer nobody has given yet. False again once somebody has.
+  needsAnswer   Boolean @default(false)
 
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   workItem  WorkItem  @relation(fields: [workItemId], references: [id], onDelete: Cascade)

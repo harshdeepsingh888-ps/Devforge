@@ -465,14 +465,22 @@ export const api = {
     workspaceId: string,
     workItemId: string,
     content: string,
+    needsAnswer = false,
   ): Promise<Comment> {
     return apiFetch<Comment>(
       `/api/workspaces/${workspaceId}/work-items/${workItemId}/comments`,
       {
         method: "POST",
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, needsAnswer }),
       },
     );
+  },
+
+  /** The question was answered elsewhere, or needs no answer any more. */
+  async settleQuestion(workspaceId: string, commentId: string): Promise<Comment> {
+    return apiFetch<Comment>(`/api/workspaces/${workspaceId}/comments/${commentId}/answered`, {
+      method: "POST",
+    });
   },
 
   async updateComment(

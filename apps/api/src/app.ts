@@ -419,6 +419,7 @@ export function buildApp(
     workItems: workItemRepository,
     workflows: workflowRepository,
     adrs: adrRepository,
+    comments: commentRepository,
     users: userRepository,
     workspaces: workspaceRepository,
     notes: options.projectNoteRepository ?? new InMemoryProjectNoteRepository(),

@@ -13,6 +13,10 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Questions that need an answer.** A comment can ask for one. It then waits on the Overview
+  of whoever it is meant for until a person comments or it is marked as answered. Claude uses
+  this when it cannot go on without you.
+  ([#120](https://github.com/harshdeepsingh888-ps/Devforge/pull/120))
 - **Waiting for you.** The Overview begins with what stands still until you act: work in
   review, dates that are near or past, and proposed decisions, from every project. The number
   is in the sidebar, and Claude is told the same.

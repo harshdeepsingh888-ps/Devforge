@@ -158,6 +158,8 @@ export interface Comment {
   byAssistant: boolean;
   /** What that assistant calls itself, when it said so. */
   assistantName: string | null;
+  /** Asks for an answer nobody has given yet. */
+  needsAnswer: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -170,6 +172,7 @@ export interface CreateCommentInput {
   byAssistant: boolean;
   /** What that assistant calls itself, when it said so. */
   assistantName: string | null;
+  needsAnswer: boolean;
 }
 
 export interface WorkItemHistory {

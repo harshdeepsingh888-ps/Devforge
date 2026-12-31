@@ -57,7 +57,7 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
         tags: ["Projects"],
         summary: "See what waits for you",
         description:
-          "Work in the state In Review, open work of yours or of nobody that is due within about a week or was due before, and, for an admin, proposed decisions, from every project that is not archived. Empty for somebody who can only look.",
+          "Questions on open work that nobody has answered, work in the state In Review, open work of yours or of nobody that is due within about a week or was due before, and, for an admin, proposed decisions, from every project that is not archived. Empty for somebody who can only look.",
         params: { type: "object", required: ["workspaceId"], properties: { workspaceId: text } },
         response: { 200: standingResponse },
       },

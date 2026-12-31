@@ -7,6 +7,7 @@ import {
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
   AssigneeCannotEditError,
+  AssigneeChangedError,
   ProjectArchivedError,
   TargetProjectNotFoundError,
   WorkItemTiedToProjectError,
@@ -59,7 +60,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     });
   }
 
-  if (error instanceof WorkItemTextChangedError) {
+  if (error instanceof WorkItemTextChangedError || error instanceof AssigneeChangedError) {
     return reply.code(409).send({
       error: error.code,
       message: error.message,

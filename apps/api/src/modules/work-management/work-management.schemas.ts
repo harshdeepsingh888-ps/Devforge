@@ -188,7 +188,7 @@ export const updateWorkItemSchema = {
   tags: ["Work Management"],
   summary: "Update work item details",
   description:
-    "Updates editable attributes of a work item. Workflow state cannot be updated here. Send `seen` with the title or description version you read; if that text changed since, the answer is 409 with the item as it is now, and nothing is saved.",
+    "Updates editable attributes of a work item. Workflow state cannot be updated here. Send `seen` with the title, description version or assignee you read; if what you change was changed since, the answer is 409 with the item as it is now, and nothing is saved.",
   params: {
     type: "object",
     required: ["workspaceId", "workItemId"],
@@ -235,6 +235,7 @@ export const updateWorkItemSchema = {
         properties: {
           title: { type: "string", maxLength: 255 },
           descriptionVersion: { type: "string", maxLength: 64 },
+          assigneeUserId: { type: "string", nullable: true },
         },
       },
     },

@@ -278,7 +278,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
-      seen?: { title?: string; descriptionVersion?: string };
+      seen?: { title?: string; descriptionVersion?: string; assigneeUserId?: string | null };
     };
   }>(
     "/work-items/:workItemId",
@@ -329,7 +329,7 @@ export const workManagementRoutes: FastifyPluginAsync<
       assigneeUserId?: string | null;
       teamId?: string | null;
       parentId?: string | null;
-      seen?: { title?: string; descriptionVersion?: string };
+      seen?: { title?: string; descriptionVersion?: string; assigneeUserId?: string | null };
     };
   }>(
     "/projects/:projectId/work-items/:workItemId",

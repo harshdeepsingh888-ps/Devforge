@@ -6,6 +6,7 @@ import type { WorkflowRepository } from "../repositories/workflow.repository.js"
 import { findStatePath } from "../state-path.js";
 import {
   AssigneeCannotEditError,
+  AssigneeChangedError,
   InvalidStateTransitionError,
   WorkItemAlreadyDoneError,
   WorkItemNotFoundError,
@@ -186,7 +187,13 @@ export class ItemsChanger {
 
 /** Null for anything that is not about this one item, such as a database that is gone. */
 function reasonOf(error: unknown, item: WorkItem | undefined): string | null {
-  if (error instanceof Refusal || error instanceof WorkItemAlreadyDoneError) return error.message;
+  if (
+    error instanceof Refusal ||
+    error instanceof WorkItemAlreadyDoneError ||
+    error instanceof AssigneeChangedError
+  ) {
+    return error.message;
+  }
   if (error instanceof WorkItemNotFoundError) {
     return `${item?.key ?? "One item"} is not in this project any more.`;
   }

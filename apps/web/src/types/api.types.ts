@@ -634,8 +634,8 @@ export interface UpdateWorkItemInput {
   assigneeUserId?: string | null;
   teamId?: string | null;
   parentId?: string | null;
-  /** The texts the writer had in front of them. A newer one refuses the save. */
-  seen?: { title?: string; descriptionVersion?: string };
+  /** What the writer had in front of them. A newer one refuses the save. */
+  seen?: { title?: string; descriptionVersion?: string; assigneeUserId?: string | null };
 }
 
 /** One change to several items. */

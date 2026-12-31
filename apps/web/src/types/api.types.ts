@@ -252,12 +252,24 @@ interface ReleasedItem {
   title: string;
 }
 
-/** A version somebody released by hand, not to be confused with a deployment. */
-export interface ProjectRelease {
+interface NamedRelease {
   id: string;
   name: string;
   releasedAt: string;
   by: string | null;
+  byAssistant: boolean;
+  assistantName: string | null;
+}
+
+/** One among those of all projects. */
+export interface RecentRelease extends NamedRelease {
+  projectId: string;
+  projectName: string;
+  itemCount: number;
+}
+
+/** A version somebody released by hand, not to be confused with a deployment. */
+export interface ProjectRelease extends NamedRelease {
   canRemove: boolean;
   items: ReleasedItem[];
 }

@@ -742,6 +742,7 @@ export function buildApp(
           workItemService,
           architectureService,
           projectStandingService,
+          projectReleasesService,
           threads: itemThreadRepository,
           search: options.searchRepository,
           projects: projectRepository,

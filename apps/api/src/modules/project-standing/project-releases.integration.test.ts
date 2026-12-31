@@ -4,7 +4,7 @@ import test, { type TestContext } from "node:test";
 
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { setupItem } from "../work-management/item.test-support.js";
-import type { ProjectReleases } from "./project-releases.service.js";
+import type { ProjectReleases, RecentRelease } from "./project-releases.service.js";
 
 async function setup(t: TestContext) {
   const world = await setupItem(t);
@@ -76,6 +76,28 @@ test("a release takes what is finished and in none yet", async (t) => {
   assert.equal(await prisma.workItem.count({ where: { id: { in: [one.id, two.id] } } }), 2);
 
   for (const name of ["", "   ", "x".repeat(51)]) assert.equal((await release(name)).status, 400, name);
+});
+
+test("the releases of all projects are listed, the newest first", async (t) => {
+  const { add, move, release, send, workspaceId, projectId } = await setup(t);
+  await move("Done", await add("One"), await add("Two"));
+  await release("v1");
+  await move("Done", await add("Three"));
+  await release("v2");
+  const recent = async (query = "") =>
+    (await send("GET", `/${workspaceId}/project-releases${query}`)).body.data as RecentRelease[];
+  assert.deepEqual(
+    (await recent()).map(({ name, itemCount, projectName, byAssistant }) => [name, itemCount, projectName, byAssistant]),
+    [["v2", 1, "Shop", false], ["v1", 2, "Shop", false]],
+  );
+
+  await prisma.projectRelease.updateMany({
+    where: { projectId, name: "v1" },
+    data: { createdAt: new Date(Date.now() - 40 * 24 * 60 * 60 * 1000) },
+  });
+  assert.equal((await recent()).length, 1);
+  assert.equal((await recent("?days=90")).length, 2);
+  assert.equal((await send("GET", `/${workspaceId}/project-releases?days=0`)).status, 400);
 });
 
 test("two people at once make one release", async (t) => {

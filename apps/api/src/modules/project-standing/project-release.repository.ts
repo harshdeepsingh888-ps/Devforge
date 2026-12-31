@@ -7,6 +7,9 @@ export interface NewProjectRelease {
   projectId: string;
   authorUserId: string;
   name: string;
+  /** Made by a tool such as Claude, on behalf of the author. */
+  byAssistant: boolean;
+  assistantName: string | null;
 }
 
 /** A version somebody released, and the items that were finished for it. */
@@ -50,6 +53,13 @@ export interface ProjectReleaseRepository {
   ): Promise<"added" | "name-taken" | "nothing-new">;
   /** All of a project, newest first. */
   findByProject(workspaceId: string, projectId: string): Promise<ProjectRelease[]>;
+  /** Of all projects, newest first. */
+  findRecent(
+    workspaceId: string,
+    window: { since: Date; limit: number },
+  ): Promise<Omit<ProjectRelease, "itemIds">[]>;
+  /** Without those that have none. */
+  countItems(releaseIds: readonly string[]): Promise<Map<string, number>>;
   remove(workspaceId: string, projectId: string, releaseId: string): Promise<void>;
 }
 
@@ -81,6 +91,24 @@ export class PrismaProjectReleaseRepository implements ProjectReleaseRepository 
 
   findByProject(workspaceId: string, projectId: string): Promise<ProjectRelease[]> {
     return readReleases(this.prisma, workspaceId, projectId);
+  }
+
+  async findRecent(workspaceId: string, { since, limit }: { since: Date; limit: number }) {
+    const releases = await this.prisma.projectRelease.findMany({
+      where: { workspaceId, createdAt: { gte: since } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: limit,
+    });
+    return releases.map((release) => ({ ...release, createdAt: release.createdAt.toISOString() }));
+  }
+
+  async countItems(releaseIds: readonly string[]): Promise<Map<string, number>> {
+    const counts = await this.prisma.projectReleaseItem.groupBy({
+      by: ["releaseId"],
+      where: { releaseId: { in: [...releaseIds] } },
+      _count: true,
+    });
+    return new Map(counts.map(({ releaseId, _count }) => [releaseId, _count]));
   }
 
   async remove(workspaceId: string, projectId: string, id: string): Promise<void> {
@@ -127,6 +155,22 @@ export class InMemoryProjectReleaseRepository implements ProjectReleaseRepositor
 
   async findByProject(workspaceId: string, projectId: string): Promise<ProjectRelease[]> {
     return this.of(workspaceId, projectId);
+  }
+
+  async findRecent(workspaceId: string, { since, limit }: { since: Date; limit: number }) {
+    return this.releases
+      .filter(
+        (one) => one.workspaceId === workspaceId && Date.parse(one.createdAt) >= since.getTime(),
+      )
+      .slice(0, limit);
+  }
+
+  async countItems(releaseIds: readonly string[]): Promise<Map<string, number>> {
+    return new Map(
+      this.releases
+        .filter(({ id }) => releaseIds.includes(id))
+        .map(({ id, itemIds }) => [id, itemIds.length]),
+    );
   }
 
   async remove(workspaceId: string, projectId: string, releaseId: string): Promise<void> {

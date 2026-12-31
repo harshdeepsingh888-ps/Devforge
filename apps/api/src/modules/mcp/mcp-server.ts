@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { PROJECT_DESCRIPTION_LIMIT } from "../projects/describe-project.js";
 import { PROJECT_NOTE_LIMIT } from "../project-standing/project-standing.service.js";
+import { RELEASE_NAME_LIMIT } from "../project-standing/project-releases.service.js";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "../search/search.repository.js";
 import { DUE_DATE_PATTERN, STORY_POINTS_MAX } from "../work-management/work-management.schemas.js";
 import {
@@ -372,6 +373,21 @@ export function createMcpServer(
       annotations: ADDS,
     },
     ({ project: name, text }) => change(() => assistant.leaveNote(name, text)),
+  );
+
+  server.registerTool(
+    "release_version",
+    {
+      title: "Write down that a version was released",
+      description:
+        "Everything finished that is in no release yet goes into it; get_project_status lists that once there is a first release. It deploys nothing. Use it only when the person says that a version is out, with the name they give. Someone can remove it again in DevForge.",
+      inputSchema: z.strictObject({
+        project,
+        version: words(RELEASE_NAME_LIMIT).describe("Such as v1.2"),
+      }),
+      annotations: ADDS,
+    },
+    ({ project: name, version }) => change(() => assistant.releaseVersion(name, version)),
   );
 
   server.registerTool(

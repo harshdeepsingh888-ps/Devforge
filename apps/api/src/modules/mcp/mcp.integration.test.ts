@@ -12,6 +12,7 @@ import { PrismaArchitectureDecisionRepository } from "../architecture/repositori
 import { PrismaArchitectureLinkRepository } from "../architecture/repositories/prisma/prisma-architecture-link.repository.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { isDemoEmail } from "../demo/demo.service.js";
+import { PrismaProjectReleaseRepository } from "../project-standing/project-release.repository.js";
 import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaSearchRepository } from "../search/search.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
@@ -61,6 +62,7 @@ async function setup(t: TestContext) {
     searchRepository: new PrismaSearchRepository(prisma),
     itemThreadRepository: new PrismaItemThreadRepository(prisma),
     projectActivityRepository: new PrismaProjectActivityRepository(prisma),
+    projectReleaseRepository: new PrismaProjectReleaseRepository(prisma),
   });
   const address = await app.listen({ port: 0, host: "127.0.0.1" });
 
@@ -164,6 +166,7 @@ for (const era of ["auto", "legacy"] as const) {
         "leave_note",
         "move_item",
         "propose_decision",
+        "release_version",
         "search",
         "set_blocker",
         "update_item",
@@ -439,6 +442,7 @@ test("an assistant can do no more than the person: a viewer only reads", async (
     ["change_items", { items: [item], priority: "HIGH" }],
     ["add_comment", { item, text: "Hello" }],
     ["leave_note", { project, text: "Hello" }],
+    ["release_version", { project, version: "v1" }],
     ["propose_decision", { title: "a", context: "b", decision: "c", consequences: "d" }],
   ];
   for (const [tool, input] of attempts) {
@@ -595,6 +599,39 @@ test("the assistant is told what nobody left a trace on", async (t) => {
   assert.ok(noted < silent, text);
   assert.match(text.slice(noted, silent), /Last note, Ada Lovelace through an assistant on \S+: Next: fix Safari/);
   assert.match(text.slice(silent), /^[^\n]*\n {2}No note, no commit, and no edit since .*ask/);
+});
+
+test("an assistant writes down a release and reads what waits for the next", async (t) => {
+  const { app, call, project, ada, workspaceId } = await atWork(t);
+  const release = (version: string) => call("release_version", { project, version });
+  const add = (...items: object[]) => call("create_items", { project, items: items.map((item) => ({ type: "TASK", ...item })) });
+  const status = async () => (await call("get_project_status", { project })).text;
+  await add({ title: "Login" });
+  const early = await release("v1");
+  assert.deepEqual([early.isError, /Nothing in \w+ was finished yet/.test(early.text)], [true, true], early.text);
+  assert.doesNotMatch(await status(), /release/i);
+
+  await add({ title: "Logout", state: "Done" });
+  const made = await release(" v1 ");
+  assert.equal(made.text, `Released Checkout v1 with 1 item:\n- ${project}-2 "Logout"`);
+  assert.match(await status(), /Last release: "v1" on \S+ by Ada Lovelace through an assistant, 1 item\. Finished and not released yet:\nNothing\./);
+
+  await call("move_item", { item: `${project}-1`, state: "Done" });
+  assert.match(await status(), new RegExp(`not released yet:\\n- ${project}-1 "Login"`));
+  assert.match((await release("v1")).text, /has a release "v1" already/);
+  assert.equal((await release("x".repeat(51))).isError, true);
+
+  // The person sees it with the others of the workspace, and whose assistant it was.
+  const { data } = (
+    await app.inject({
+      method: "GET",
+      url: `/api/workspaces/${workspaceId}/project-releases`,
+      headers: { authorization: `Bearer ${ada.accessToken}` },
+    })
+  ).json();
+  assert.equal(data.length, 1);
+  const { name, projectName, itemCount, by, byAssistant } = data[0];
+  assert.deepEqual([name, projectName, itemCount, by, byAssistant], ["v1", "Checkout", 1, "Ada Lovelace", true]);
 });
 
 test("the note one assistant leaves is the first thing the next one reads", async (t) => {

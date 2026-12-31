@@ -192,6 +192,37 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
     },
   );
 
+  app.get<{ Params: { workspaceId: string }; Querystring: { days: number } }>(
+    "/project-releases",
+    {
+      schema: {
+        tags: ["Projects"],
+        summary: "See the versions released lately in all projects",
+        description: "Newest first, at most 50. What is in one: ask for the releases of its project.",
+        params: { type: "object", required: ["workspaceId"], properties: { workspaceId: text } },
+        querystring: {
+          type: "object",
+          additionalProperties: false,
+          properties: { days: { type: "integer", minimum: 1, maximum: 365, default: 30 } },
+        },
+        response: {
+          200: {
+            type: "object",
+            properties: {
+              data: { type: "array", items: { type: "object", additionalProperties: true } },
+            },
+          },
+        },
+      },
+    },
+    async (request) => ({
+      data: await projectReleasesService.listRecent(
+        request.params.workspaceId,
+        new Date(Date.now() - request.query.days * 24 * 60 * 60 * 1000),
+      ),
+    }),
+  );
+
   app.post<{
     Params: { workspaceId: string; projectId: string };
     Body: { name: string };

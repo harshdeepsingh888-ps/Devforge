@@ -9,13 +9,18 @@ import { TryDemoButton } from "../components/TryDemoButton";
 import "./landing.css";
 
 interface LandingProps {
+  /**
+   * Given to somebody who is signed in, in place of signing in and the demo:
+   * starting the demo would sign them out of their own account.
+   */
+  onOpenWorkspaces?: () => void;
   onSignIn: () => void;
   onRegister: () => void;
   onDemoStarted: (session: DemoSession) => void;
 }
 
 /*
- * The page signed-out visitors see at "/". Everything on it is true of the
+ * The page at "/", for everybody. Everything on it is true of the
  * product today: the screenshots are the real app with made-up data, and the
  * list at the end says which parts have no screen yet.
  */
@@ -27,6 +32,8 @@ const button =
 const buttonSolid = `${button} border-accent bg-accent text-accent-fg hover:border-accent-hover hover:bg-accent-hover`;
 const buttonLine = `${button} border-line-strong bg-page/60 text-ink hover:border-ink`;
 const navLink = "rounded-md px-3 py-2 text-ink-secondary hover:text-ink";
+const navButton =
+  "ml-2 rounded-md border border-line-strong bg-page/60 px-3.5 py-2 text-ink hover:border-ink";
 const heading =
   "font-display text-[clamp(28px,3.4vw,44px)] leading-[1.08] [text-wrap:balance]";
 
@@ -98,6 +105,7 @@ const Screenshot: React.FC<{
 );
 
 export const Landing: React.FC<LandingProps> = ({
+  onOpenWorkspaces,
   onSignIn,
   onRegister,
   onDemoStarted,
@@ -133,16 +141,28 @@ export const Landing: React.FC<LandingProps> = ({
           <a href={SOURCE_URL} className={`${navLink} hidden md:block`}>
             Source
           </a>
-          <a href="/sign-in" onClick={inApp(onSignIn)} className={navLink}>
-            Sign in
-          </a>
-          <a
-            href="/register"
-            onClick={inApp(onRegister)}
-            className="ml-2 hidden rounded-md border border-line-strong bg-page/60 px-3.5 py-2 text-ink hover:border-ink sm:block"
-          >
-            Create a workspace
-          </a>
+          {onOpenWorkspaces ? (
+            <a
+              href="/workspaces"
+              onClick={inApp(onOpenWorkspaces)}
+              className={`${navButton} block`}
+            >
+              Your workspaces
+            </a>
+          ) : (
+            <>
+              <a href="/sign-in" onClick={inApp(onSignIn)} className={navLink}>
+                Sign in
+              </a>
+              <a
+                href="/register"
+                onClick={inApp(onRegister)}
+                className={`${navButton} hidden sm:block`}
+              >
+                Create a workspace
+              </a>
+            </>
+          )}
         </div>
       </nav>
     </div>
@@ -157,18 +177,30 @@ export const Landing: React.FC<LandingProps> = ({
           comment keeps the name of the person who made it.
         </p>
         <div className="mt-6 flex max-w-[520px] flex-wrap items-start gap-3">
-          <TryDemoButton
-            onStarted={onDemoStarted}
-            className={buttonSolid}
-            tone="night"
-          />
-          <a
-            href="/register"
-            onClick={inApp(onRegister)}
-            className={buttonLine}
-          >
-            Create a workspace
-          </a>
+          {onOpenWorkspaces ? (
+            <a
+              href="/workspaces"
+              onClick={inApp(onOpenWorkspaces)}
+              className={buttonSolid}
+            >
+              Open your workspaces
+            </a>
+          ) : (
+            <>
+              <TryDemoButton
+                onStarted={onDemoStarted}
+                className={buttonSolid}
+                tone="night"
+              />
+              <a
+                href="/register"
+                onClick={inApp(onRegister)}
+                className={buttonLine}
+              >
+                Create a workspace
+              </a>
+            </>
+          )}
         </div>
       </ForgeHero>
 
@@ -248,10 +280,9 @@ export const Landing: React.FC<LandingProps> = ({
           ))}
         </ul>
         <p className="mt-6 max-w-[720px] text-[15px] text-ink-muted">
-          DevForge is free and has no billing. The hosted copy runs on a free
-          database without backups, so keep anything private out of it. To run
-          your own you need one Docker image and PostgreSQL; the steps are in
-          the{" "}
+          DevForge is free and has no billing. The hosted copy runs on free
+          servers, so keep anything private out of it. To run your own you need
+          one Docker image and PostgreSQL; the steps are in the{" "}
           <a
             href={SOURCE_URL}
             className="text-ink-secondary underline underline-offset-4 hover:text-ink"
@@ -265,11 +296,13 @@ export const Landing: React.FC<LandingProps> = ({
       <section className="lp-wrap flex flex-wrap items-center justify-between gap-6 py-24 sm:py-32">
         <h2 className={heading}>Look around for yourself</h2>
         <div className="flex max-w-[520px] flex-wrap items-start gap-3">
-          <TryDemoButton
-            onStarted={onDemoStarted}
-            className={buttonSolid}
-            tone="night"
-          />
+          {!onOpenWorkspaces && (
+            <TryDemoButton
+              onStarted={onDemoStarted}
+              className={buttonSolid}
+              tone="night"
+            />
+          )}
           <a href="/docs" className={buttonLine}>
             Browse the API docs
           </a>
@@ -287,9 +320,11 @@ export const Landing: React.FC<LandingProps> = ({
           <a href="/docs" className="hover:text-ink">
             API docs
           </a>
-          <a href="/sign-in" onClick={inApp(onSignIn)} className="hover:text-ink">
-            Sign in
-          </a>
+          {!onOpenWorkspaces && (
+            <a href="/sign-in" onClick={inApp(onSignIn)} className="hover:text-ink">
+              Sign in
+            </a>
+          )}
         </div>
       </div>
     </footer>

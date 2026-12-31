@@ -27,17 +27,20 @@ function resolve(
   });
 }
 
-test("@devforge/web: Route resolution — home is the workspace picker, never an auto-selected workspace", () => {
-  assert.deepEqual(resolve({ kind: "home" }), { view: "home" });
-  // Even with exactly one workspace.
-  assert.deepEqual(resolve({ kind: "home" }, { workspaces: [WS_A] }), { view: "home" });
+test("@devforge/web: Route resolution — the workspace picker never selects a workspace by itself", () => {
+  // "home" is here for an invitation; without one App shows the landing page.
+  for (const kind of ["workspaces", "home"] as const) {
+    assert.deepEqual(resolve({ kind }), { view: "workspaces" });
+    // Even with exactly one workspace.
+    assert.deepEqual(resolve({ kind }, { workspaces: [WS_A] }), { view: "workspaces" });
+  }
 });
 
-test("@devforge/web: Route resolution — a signed-in user on an account screen is sent home", () => {
+test("@devforge/web: Route resolution — a signed-in user on an account screen is sent to their workspaces", () => {
   for (const kind of ["sign-in", "register"] as const) {
     assert.deepEqual(resolve({ kind }), {
       view: "redirect",
-      to: { kind: "home" },
+      to: { kind: "workspaces" },
     });
   }
 });

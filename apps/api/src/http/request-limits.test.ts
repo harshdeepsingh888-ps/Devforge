@@ -8,8 +8,10 @@ import { MAX_PER_ADDRESS, MAX_PER_PERSON, MAX_SIGNED_IN_PER_ADDRESS } from "./re
 
 const OFFICE = "203.0.113.7";
 
-function tokens(secret = "a-test-secret-that-is-long-enough-1234"): JwtAccessTokenService {
-  return new JwtAccessTokenService({ secret, issuer: "test", audience: "test", expiresInSeconds: 600 });
+const SECRET = "a-test-secret-that-is-long-enough-1234";
+
+function tokens(secret = SECRET, expiresInSeconds = 600): JwtAccessTokenService {
+  return new JwtAccessTokenService({ secret, issuer: "test", audience: "test", expiresInSeconds });
 }
 
 async function setup(t: TestContext) {
@@ -59,10 +61,17 @@ test("a made up token opens no count of its own", async (t) => {
   assert.equal(count, MAX_PER_ADDRESS);
 });
 
+test("a genuine token that has run out is counted by address", async (t) => {
+  const { passed } = await setup(t);
+  const old = `Bearer ${await tokens(SECRET, 1).issue({ userId: "ada", sessionId: "s" })}`;
+  await new Promise((resolve) => setTimeout(resolve, 2_100));
+  assert.equal(await passed(MAX_PER_ADDRESS + 5, old), MAX_PER_ADDRESS);
+});
+
 test("many accounts from one address are limited together", async (t) => {
   const { app, bearer, passed } = await setup(t);
   let count = 0;
-  for (let account = 0; account < 5; account += 1) count += await passed(MAX_PER_PERSON, await bearer(`a${account}`));
+  for (let account = 0; account < 3; account += 1) count += await passed(MAX_PER_PERSON, await bearer(`a${account}`));
   assert.equal(count, MAX_SIGNED_IN_PER_ADDRESS);
 
   const refused = await app.inject({

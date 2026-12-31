@@ -7,8 +7,11 @@ import type { AccessTokenService } from "../modules/auth/security/jwt.service.js
 export const MAX_PER_ADDRESS = 100;
 /** Each signed-in person. A team in one office shares an address, but not this. */
 export const MAX_PER_PERSON = 300;
-/** Everybody signed in from one address, so that many accounts do not mean no limit. */
-export const MAX_SIGNED_IN_PER_ADDRESS = 1000;
+/**
+ * Everybody signed in from one address. Demos and accounts cost nothing, so without this
+ * one address could make itself as many counts as it likes.
+ */
+export const MAX_SIGNED_IN_PER_ADDRESS = 600;
 
 const WINDOW = "1 minute";
 

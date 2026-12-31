@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { afterTick, changedLabel, refusedLabel } from "../services/item-selection.ts";
+import { afterTick, assigneesOf, changedLabel, refusedLabel } from "../services/item-selection.ts";
 
 const ORDER = ["a", "b", "c", "d", "e"];
 const tick = (ticked: string[], id: string, last: string | null, isRange = false): string[] =>
@@ -26,4 +26,9 @@ test("@devforge/web: Ticks — what was done is said in words", () => {
   assert.equal(refusedLabel([]), null);
   assert.equal(refusedLabel(["A is done already."]), "1 item not changed. A is done already.");
   assert.equal(refusedLabel(["A.", "B.", "C.", "D.", "E."]), "5 items not changed. A. B. C. And 2 more.");
+});
+
+test("what the screen shows about who has an item is sent along", () => {
+  const items = [{ id: "a", assigneeUserId: "ada" }, { id: "b" }, { id: "c", assigneeUserId: null }, { id: "d", assigneeUserId: "bo" }];
+  assert.deepEqual(assigneesOf(items, ["a", "b", "c"]), { a: "ada", b: null, c: null });
 });

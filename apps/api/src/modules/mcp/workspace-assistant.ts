@@ -798,7 +798,13 @@ export class WorkspaceAssistant {
     const asked = wantedKeys.map((key) => byKey.get(key)?.id);
     const inOrder = [...changed].sort((a, b) => asked.indexOf(a.id) - asked.indexOf(b.id));
     const lines = [
-      ...(await Promise.all(inOrder.map(async (item) => `Changed ${await this.line(item)}`))),
+      ...(await Promise.all(
+        inOrder.map(async (item) => {
+          const had = items.find(({ id }) => id === item.id)?.assigneeUserId;
+          const isTaken = had && had !== this.userId && had !== item.assigneeUserId;
+          return `Changed ${await this.line(item)}${isTaken ? ` (until now ${await this.nameOf(had)})` : ""}`;
+        }),
+      )),
       ...(unchangedCount > 0 ? [`Like that already: ${unchangedCount}`] : []),
       ...refused.map(({ reason }) => `Not changed: ${reason}`),
       ...missing.map((key) => `Not changed: there is no item ${key}.`),

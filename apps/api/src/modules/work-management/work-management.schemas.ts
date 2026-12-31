@@ -526,6 +526,13 @@ export const changeWorkItemsSchema = {
           dueDate,
         },
       },
+      seenAssignees: {
+        type: "object",
+        description:
+          "Who had each item when the new assignee was chosen, by item id. An item that somebody else has by now is refused.",
+        maxProperties: 50,
+        additionalProperties: { type: "string", nullable: true },
+      },
     },
   },
   response: {

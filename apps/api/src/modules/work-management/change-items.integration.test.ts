@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
+import type { FastifyInstance } from "fastify";
+
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { setupItem } from "./item.test-support.js";
 import type { WorkItem, WorkflowState } from "./work-management.types.js";
@@ -31,6 +33,22 @@ async function setup(t: TestContext) {
   return { ...world, first: first as WorkItem, items, add, change, stateId, read, historyOf };
 }
 
+async function register(app: FastifyInstance, t: TestContext, displayName: string): Promise<{ id: string }> {
+  const { user } = (
+    await app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: {
+        email: `change-${randomBytes(6).toString("hex")}@example.test`,
+        password: randomBytes(9).toString("base64url"),
+        displayName,
+      },
+    })
+  ).json();
+  t.after(() => prisma.user.deleteMany({ where: { id: user.id } }));
+  return user;
+}
+
 test("several items go to a state step by step, each with its own history", async (t) => {
   const { first, add, change, stateId, read, historyOf } = await setup(t);
   const [done, inProgress] = [await stateId("Done"), await stateId("In Progress")];
@@ -51,18 +69,7 @@ test("several items go to a state step by step, each with its own history", asyn
 
 test("a viewer is given no work, and keeps what they had before they became one", async (t) => {
   const { app, send, workspaceId, items, first, add, change, save, read } = await setup(t);
-  const { user: vera } = (
-    await app.inject({
-      method: "POST",
-      url: "/api/auth/register",
-      payload: {
-        email: `viewer-${randomBytes(6).toString("hex")}@example.test`,
-        password: randomBytes(9).toString("base64url"),
-        displayName: "Vera",
-      },
-    })
-  ).json();
-  t.after(() => prisma.user.deleteMany({ where: { id: vera.id } }));
+  const vera = await register(app, t, "Vera");
   const members = `/${workspaceId}/members`;
   await send("POST", members, { userId: vera.id, role: "DEVELOPER" });
   assert.equal((await save({ assigneeUserId: vera.id })).status, 200);
@@ -82,6 +89,26 @@ test("a viewer is given no work, and keeps what they had before they became one"
   assert.deepEqual([changed.length, refused.length], [0, 1]);
   assert.match(refused[0]!.reason, /viewer can only look/);
   assert.equal((await read(second.id)).assigneeUserId, null);
+});
+
+test("an item somebody took meanwhile is not taken from them, the others are given", async (t) => {
+  const { app, send, workspaceId, items, user, first, add, save, read } = await setup(t);
+  const nisha = await register(app, t, "Nisha");
+  await send("POST", `/${workspaceId}/members`, { userId: nisha.id, role: "DEVELOPER" });
+  const second = await add("Second");
+  const give = async (assigneeUserId: string | null, seenAssignees?: object) =>
+    (await send("POST", `${items}/change`, { itemIds: [first.id, second.id], change: { assigneeUserId }, seenAssignees })).body.data;
+
+  await save({ assigneeUserId: nisha.id });
+  const { changed, refused } = await give(user.id, { [first.id]: null, [second.id]: null });
+  assert.deepEqual(changed.map(({ id }: WorkItem) => id), [second.id]);
+  assert.deepEqual(refused.map(({ itemId }: { itemId: string }) => itemId), [first.id]);
+  assert.match(refused[0].reason, /Somebody else took/);
+  assert.equal((await read(first.id)).assigneeUserId, nisha.id);
+
+  // Having seen her there, or without saying what was seen, it goes through.
+  assert.equal((await give(user.id, { [first.id]: nisha.id })).refused.length, 0);
+  assert.equal((await give(null)).changed.length, 2);
 });
 
 test("priority, assignee and due date change, and what is the same is left alone", async (t) => {

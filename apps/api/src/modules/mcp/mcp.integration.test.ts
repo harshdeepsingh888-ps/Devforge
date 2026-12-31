@@ -805,6 +805,10 @@ test("an assistant says whose an item was when it gives it to somebody else", as
   assert.doesNotMatch(await give("Zed"), /Until now/);
   assert.doesNotMatch(await give("Zed"), /Until now/);
   assert.match(await give(null), /unassigned\nUntil now it was assigned to Zed\./);
+
+  await give("Zed");
+  const several = await call("change_items", { items: [`${project}-1`], assignee: "me" });
+  assert.match(several.text, /^- Changed .* Ada Lovelace \(until now Zed\)$/);
 });
 
 test("an assistant finds what nobody has, and gives nothing to a viewer", async (t) => {

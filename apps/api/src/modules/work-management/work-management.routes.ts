@@ -545,7 +545,11 @@ export const workManagementRoutes: FastifyPluginAsync<
   // CHANGE SEVERAL ITEMS AT ONCE (DEVELOPER+)
   app.post<{
     Params: { workspaceId: string; projectId: string };
-    Body: { itemIds: string[]; change: ItemsChange };
+    Body: {
+      itemIds: string[];
+      change: ItemsChange;
+      seenAssignees?: Record<string, string | null>;
+    };
   }>(
     "/projects/:projectId/work-items/change",
     { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: changeWorkItemsSchema },

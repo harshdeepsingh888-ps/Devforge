@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { hasMarks, isOnlyTicks, readBlocks, setTick, type Run } from "../services/formatted-text.ts";
+import { hasMarks, isOnlyTicks, readBlocks, setTick, withoutMarks, type Run } from "../services/formatted-text.ts";
 
 const runs = (list: Run[]): string =>
   list
@@ -106,6 +106,16 @@ test("formatted text: a tick changes one sign, and only of a box that is shown",
   assert.equal(isOnlyTicks(text, `${changed}!`), false);
   assert.equal(isOnlyTicks("a [ ] b", "a [x] b"), false);
   assert.deepEqual(["- [ ] a", "**a**", "a\nb SHO-1", ""].map(hasMarks), [true, true, false, false]);
+});
+
+test("formatted text: the words alone, for a short preview", () => {
+  assert.equal(
+    withoutMarks("## Today\n\nLogin **works** in `auth.ts`.\n\n\n- [ ] logout\n1. test\n```\nnpm test\n```\n"),
+    "Today\nLogin works in auth.ts.\n• logout\n1. test\nnpm test",
+  );
+  assert.equal(withoutMarks("2 * 3 * 4"), "2 * 3 * 4");
+  // A text that was cut in the middle of a mark.
+  assert.equal(withoutMarks("Next: **the la…"), "Next: **the la…");
 });
 
 test("formatted text: long texts take no time", () => {

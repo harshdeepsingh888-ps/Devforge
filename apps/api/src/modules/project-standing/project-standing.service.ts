@@ -6,6 +6,7 @@ import {
 import type { ArchitectureDecisionRepository } from "../architecture/repositories/architecture.repository.js";
 import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
+import type { Project } from "../projects/project.types.js";
 import { openBlockers } from "../work-management/blockers.js";
 import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
 import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
@@ -26,6 +27,7 @@ import type {
 import type {
   ActivityCommit,
   ActivityNote,
+  ProjectActivity,
   ProjectActivityRepository,
   TimelineWindow,
 } from "./project-activity.js";
@@ -146,6 +148,31 @@ export interface ProjectStanding {
   decisions: StandingDecision[];
 }
 
+/** One project among the others, for somebody who does not know which to open. */
+export interface ProjectGlance {
+  id: string;
+  key: string;
+  name: string;
+  counts: ProjectStanding["counts"];
+  lastActivityAt: string | null;
+  /** The beginning of the note on where it was left. */
+  note: ProjectStanding["note"];
+  /** The first of `doing` that somebody left a trace on: where the work stopped. */
+  stoppedAt: { id: string; key: string; title: string } | null;
+}
+
+export interface WorkspaceOverview {
+  /** The one worked on last comes first. Archived ones are left out. */
+  projects: ProjectGlance[];
+  /** Also counts those left out because there are too many. */
+  projectCount: number;
+}
+
+/** Every project takes a few queries of its own. */
+export const OVERVIEW_LIMIT = 50;
+const OVERVIEW_AT_ONCE = 5;
+const GLANCE_NOTE_LIMIT = 400;
+
 export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 15, groups: 20, decisions: 20 };
 /** How far back somebody can look in one go. */
 export const CHANGES_LIMIT = 200;
@@ -162,11 +189,99 @@ const MOST_URGENT_FIRST: Record<WorkItemPriority, number> = {
   LOW: 3,
 };
 
-const shorten = (text: string): string =>
-  text.length > TEXT_LIMIT ? `${text.slice(0, TEXT_LIMIT).trimEnd()}…` : text;
+const shorten = (text: string, limit = TEXT_LIMIT): string =>
+  text.length > limit ? `${text.slice(0, limit).trimEnd()}…` : text;
 const byNewest = (a: string, b: string): number => Date.parse(b) - Date.parse(a);
 const newest = (times: (string | null | undefined)[]): string | null =>
   times.filter((time) => typeof time === "string").sort(byNewest)[0] ?? null;
+
+/** What is work, what is an idea, and how far the work is. */
+function sortOut(items: readonly WorkItem[], states: ReadonlyMap<string, WorkflowState>) {
+  const categoryOf = (item: WorkItem) => states.get(item.workflowStateId)?.category;
+  const decidedOn = items.filter(({ ideaSince }) => ideaSince === null);
+  const groupIds = new Set(decidedOn.map(({ parentId }) => parentId));
+  const work = decidedOn.filter(({ id }) => !groupIds.has(id));
+  const done = work.filter((item) => categoryOf(item) === "COMPLETED");
+  const doing = work.filter((item) => categoryOf(item) === "STARTED");
+  const waiting = work.filter((item) =>
+    ["BACKLOG", "UNSTARTED"].includes(categoryOf(item) ?? ""),
+  );
+  const counts = {
+    done: done.length,
+    doing: doing.length,
+    waiting: waiting.length,
+    total: done.length + doing.length + waiting.length,
+  };
+  return { groupIds, done, doing, waiting, counts };
+}
+
+/** What was left behind on the open items, the one worked on last first. */
+function traceWork(doing: readonly WorkItem[], found: ProjectActivity) {
+  return doing
+    .map((item) => {
+      const changedAt = (...actions: string[]) =>
+        newest(
+          found.lastChanges
+            .filter(({ workItemId, action }) => workItemId === item.id && actions.includes(action))
+            .map(({ createdAt }) => createdAt),
+        );
+      const note = found.lastNotes.find(({ workItemId }) => workItemId === item.id);
+      const commit = found.lastCommits.find(({ workItemId }) => workItemId === item.id)?.commit;
+      const since = changedAt("TRANSITIONED") ?? changedAt("CREATED");
+      const edited = changedAt("UPDATED", "ASSIGNED");
+      const editedAt = edited && (!since || Date.parse(edited) > Date.parse(since)) ? edited : null;
+
+      return {
+        item,
+        since,
+        note,
+        commit,
+        editedAt,
+        lastActivityAt:
+          newest([since, note?.createdAt, commit?.committedAt, editedAt]) ?? item.createdAt,
+        hasNoTrace: !note && !commit && !editedAt,
+      };
+    })
+    .sort(
+      (a, b) =>
+        Number(a.hasNoTrace) - Number(b.hasNoTrace) ||
+        byNewest(a.lastActivityAt, b.lastActivityAt),
+    );
+}
+
+/** When something was last done to the project, and whether that was after its note. */
+function dateWork(
+  found: ProjectActivity,
+  items: readonly WorkItem[],
+  decisions: readonly ArchitectureDecision[],
+  note: ProjectNote | undefined,
+) {
+  const lastWorkAt = newest([
+    found.lastChangeAt,
+    found.lastCommitAt,
+    ...items.map(({ updatedAt }) => updatedAt),
+    ...decisions.filter(({ projectId }) => projectId).map(({ updatedAt }) => updatedAt),
+  ]);
+  return {
+    lastActivityAt: newest([lastWorkAt, note?.createdAt]),
+    isNoteOutdated:
+      note !== undefined &&
+      lastWorkAt !== null &&
+      Date.parse(lastWorkAt) > Date.parse(note.createdAt),
+  };
+}
+
+const toProjectNote = (
+  note: ProjectNote,
+  people: ReadonlyMap<string, PersonSummary>,
+): StandingNote => ({
+  // Whole: it is short of its limit already, and its end says what comes next.
+  text: note.content,
+  by: people.get(note.authorUserId)?.displayName ?? null,
+  byAssistant: note.byAssistant,
+  assistantName: note.assistantName,
+  at: note.createdAt,
+});
 
 export class ProjectStandingService {
   constructor(
@@ -210,6 +325,92 @@ export class ProjectStandingService {
     return true;
   }
 
+  /** Every project in short. Says the same as `describe` does about each. */
+  async describeAll(workspaceId: string): Promise<WorkspaceOverview> {
+    const [allProjects, allItems, decisions] = await Promise.all([
+      this.deps.projects.findAllByWorkspaceId(workspaceId),
+      this.deps.workItems.findByWorkspace(workspaceId),
+      this.deps.adrs.findByWorkspace(workspaceId, undefined, DECISION_LIST_LIMIT),
+    ]);
+    const states = await this.statesOf(allItems);
+    const itemsOf = new Map<string, WorkItem[]>();
+    for (const item of allItems) {
+      itemsOf.set(item.projectId, [...(itemsOf.get(item.projectId) ?? []), item]);
+    }
+
+    const open = allProjects
+      .filter(({ status }) => status !== "ARCHIVED")
+      .map((project) => {
+        const items = itemsOf.get(project.id) ?? [];
+        const touchedAt = newest([project.createdAt, ...items.map(({ updatedAt }) => updatedAt)])!;
+        return { project, items, touchedAt };
+      })
+      .sort((a, b) => byNewest(a.touchedAt, b.touchedAt));
+
+    const glances: ProjectGlance[] = [];
+    const looked = open.slice(0, OVERVIEW_LIMIT);
+    // A few at a time, so that one page does not take every database connection.
+    for (let start = 0; start < looked.length; start += OVERVIEW_AT_ONCE) {
+      glances.push(
+        ...(await Promise.all(
+          looked
+            .slice(start, start + OVERVIEW_AT_ONCE)
+            .map(({ project, items }) => this.glanceAt(project, items, states, decisions)),
+        )),
+      );
+    }
+    return {
+      projects: glances.sort(
+        (a, b) =>
+          Number(a.lastActivityAt === null) - Number(b.lastActivityAt === null) ||
+          byNewest(a.lastActivityAt ?? "", b.lastActivityAt ?? "") ||
+          a.name.localeCompare(b.name),
+      ),
+      projectCount: open.length,
+    };
+  }
+
+  private async glanceAt(
+    { id, workspaceId, key, name }: Project,
+    items: readonly WorkItem[],
+    states: ReadonlyMap<string, WorkflowState>,
+    decisions: readonly ArchitectureDecision[],
+  ): Promise<ProjectGlance> {
+    const { doing, counts } = sortOut(items, states);
+    const [found, [note]] = await Promise.all([
+      this.deps.activity.read(
+        workspaceId,
+        id,
+        doing.map((item) => item.id),
+      ),
+      this.deps.notes.findRecent(workspaceId, id, 1),
+    ]);
+    const people = await resolvePeople(this.deps.users, note ? [note.authorUserId] : []);
+    const { lastActivityAt, isNoteOutdated } = dateWork(
+      found,
+      items,
+      decisions.filter(({ projectId }) => projectId === id),
+      note,
+    );
+    const stopped = traceWork(doing, found).find(({ hasNoTrace }) => !hasNoTrace)?.item;
+
+    return {
+      id,
+      key,
+      name,
+      counts,
+      lastActivityAt,
+      note: note
+        ? {
+            ...toProjectNote(note, people),
+            text: shorten(note.content, GLANCE_NOTE_LIMIT),
+            isOutdated: isNoteOutdated,
+          }
+        : null,
+      stoppedAt: stopped ? { id: stopped.id, key: stopped.key, title: stopped.title } : null,
+    };
+  }
+
   /** Null when the workspace has no such project. */
   async describe(
     workspaceId: string,
@@ -229,23 +430,15 @@ export class ProjectStandingService {
       (decision) => decision.projectId === null || decision.projectId === projectId,
     );
     const states = await this.statesOf(items);
-    const categoryOf = (item: WorkItem) => states.get(item.workflowStateId)?.category;
-
     const byId = new Map(items.map((item) => [item.id, item]));
     const ideas = items
       .filter((item) => item.ideaSince !== null)
       .sort((a, b) => byNewest(a.ideaSince!, b.ideaSince!));
-    const decidedOn = items.filter(({ ideaSince }) => ideaSince === null);
-    const groupIds = new Set(decidedOn.map(({ parentId }) => parentId));
-    const work = decidedOn.filter(({ id }) => !groupIds.has(id));
-    const done = work.filter((item) => categoryOf(item) === "COMPLETED");
-    const doing = work.filter((item) => categoryOf(item) === "STARTED");
-    const waiting = work
-      .filter((item) => ["BACKLOG", "UNSTARTED"].includes(categoryOf(item) ?? ""))
-      .sort(
-        (a, b) =>
-          MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
-      );
+    const { groupIds, done, doing, waiting, counts } = sortOut(items, states);
+    waiting.sort(
+      (a, b) =>
+        MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
+    );
 
     const [found, timeline] = await Promise.all([
       activity.read(
@@ -285,69 +478,22 @@ export class ProjectStandingService {
       assistantName: note.assistantName,
       at: note.createdAt,
     });
-    const toProjectNote = (note: ProjectNote): StandingNote => ({
-      // Whole: it is short of its limit already, and its end says what comes next.
-      text: note.content,
-      by: people.get(note.authorUserId)?.displayName ?? null,
-      byAssistant: note.byAssistant,
-      assistantName: note.assistantName,
-      at: note.createdAt,
-    });
 
-    const openWork = doing
-      .map((item): OpenWork => {
-        const changedAt = (...actions: string[]) =>
-          newest(
-            found.lastChanges
-              .filter(({ workItemId, action }) => workItemId === item.id && actions.includes(action))
-              .map(({ createdAt }) => createdAt),
-          );
-        const note = found.lastNotes.find(({ workItemId }) => workItemId === item.id);
-        const commit = found.lastCommits.find(({ workItemId }) => workItemId === item.id)?.commit;
-        const since = changedAt("TRANSITIONED") ?? changedAt("CREATED");
-        const edited = changedAt("UPDATED", "ASSIGNED");
-        const editedAt =
-          edited && (!since || Date.parse(edited) > Date.parse(since)) ? edited : null;
-
-        return {
-          ...toItem(item),
-          since,
-          lastNote: note ? toNote(note) : null,
-          lastCommit: commit ? toCommit(commit) : null,
-          editedAt,
-          lastActivityAt:
-            newest([since, note?.createdAt, commit?.committedAt, editedAt]) ?? item.createdAt,
-          hasNoTrace: !note && !commit && !editedAt,
-        };
-      })
-      .sort(
-        (a, b) =>
-          Number(a.hasNoTrace) - Number(b.hasNoTrace) ||
-          byNewest(a.lastActivityAt, b.lastActivityAt),
-      );
-
-    const lastWorkAt = newest([
-      found.lastChangeAt,
-      found.lastCommitAt,
-      ...items.map(({ updatedAt }) => updatedAt),
-      ...decisions.filter(({ projectId: of }) => of).map(({ updatedAt }) => updatedAt),
-    ]);
+    const openWork = traceWork(doing, found).map(
+      ({ item, note, commit, ...rest }): OpenWork => ({
+        ...toItem(item),
+        ...rest,
+        lastNote: note ? toNote(note) : null,
+        lastCommit: commit ? toCommit(commit) : null,
+      }),
+    );
     const [note] = projectNotes;
+    const { lastActivityAt, isNoteOutdated } = dateWork(found, items, decisions, note);
 
     return {
-      counts: {
-        done: done.length,
-        doing: doing.length,
-        waiting: waiting.length,
-        total: done.length + doing.length + waiting.length,
-      },
-      lastActivityAt: newest([lastWorkAt, note?.createdAt]),
-      note: note
-        ? {
-            ...toProjectNote(note),
-            isOutdated: lastWorkAt !== null && Date.parse(lastWorkAt) > Date.parse(note.createdAt),
-          }
-        : null,
+      counts,
+      lastActivityAt,
+      note: note ? { ...toProjectNote(note, people), isOutdated: isNoteOutdated } : null,
       doing: openWork.slice(0, STANDING_LIMITS.doing),
       next: waiting.slice(0, STANDING_LIMITS.next).map(toItem),
       ideas: ideas.slice(0, STANDING_LIMITS.ideas).map((item) => ({

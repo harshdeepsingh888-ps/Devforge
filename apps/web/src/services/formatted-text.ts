@@ -165,6 +165,21 @@ export const hasMarks = (text: string): boolean =>
     (block) => block.kind !== "text" || block.runs.some(({ kind }) => kind !== "plain"),
   );
 
+const plainRuns = (runs: readonly Run[]): string =>
+  runs.map((run) => (run.kind === "bold" ? plainRuns(run.runs) : run.text)).join("");
+
+/** The words alone, close together, for a place with room for only a few lines. */
+export const withoutMarks = (text: string): string =>
+  readBlocks(text)
+    .flatMap((block) => {
+      if (block.kind === "code") return [block.text];
+      if (block.kind !== "list") return [plainRuns(block.runs)];
+      return block.entries.map(({ number, runs }) => `${number ?? "•"} ${plainRuns(runs)}`);
+    })
+    .join("\n")
+    .replace(/\n\s*\n/g, "\n")
+    .trim();
+
 /** The text with one box ticked or not, and nothing else changed. */
 export const setTick = (text: string, at: number, isDone: boolean): string =>
   text.slice(0, at) + (isDone ? "x" : " ") + text.slice(at + 1);

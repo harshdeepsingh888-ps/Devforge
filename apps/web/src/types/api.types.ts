@@ -247,6 +247,26 @@ export interface ProjectStanding {
   decisions: { id: string; title: string; status: DecisionStatus; decision: string }[];
 }
 
+/** One project among the others. Says the same as its standing. */
+export interface ProjectGlance {
+  id: string;
+  key: string;
+  name: string;
+  counts: ProjectStanding["counts"];
+  lastActivityAt: string | null;
+  /** Its text is only the beginning. */
+  note: ProjectStanding["note"];
+  /** Where the work stopped, when somebody left a trace there. */
+  stoppedAt: { id: string; key: string; title: string } | null;
+}
+
+/** The project worked on last comes first. */
+export interface WorkspaceOverview {
+  projects: ProjectGlance[];
+  /** Also counts those that were too many to describe. */
+  projectCount: number;
+}
+
 /** What is behind a work item: the decisions, the code, and where it runs. */
 export interface ItemThread {
   decisions: {

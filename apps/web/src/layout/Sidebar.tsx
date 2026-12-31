@@ -7,6 +7,7 @@ import {
   CircleUserRound,
   Diamond,
   FolderGit2,
+  Layers,
   LayoutGrid,
   LogOut,
   MoreHorizontal,
@@ -49,10 +50,18 @@ import type { ThemeMode } from "../services/theme";
 import type { Project, Workspace } from "../types/api.types";
 
 /** The screens that belong to the workspace and not to one project. */
-export type WorkspaceSection = "search" | "my-work" | "delivery" | "decisions" | "github" | "claude";
+export type WorkspaceSection =
+  | "search"
+  | "overview"
+  | "my-work"
+  | "delivery"
+  | "decisions"
+  | "github"
+  | "claude";
 
 export const SECTION_NAMES: Record<WorkspaceSection, string> = {
   search: "Search",
+  overview: "Overview",
   "my-work": "My work",
   delivery: "Delivery",
   decisions: "Decisions",
@@ -62,6 +71,7 @@ export const SECTION_NAMES: Record<WorkspaceSection, string> = {
 
 const SECTIONS: { section: WorkspaceSection; icon: LucideIcon }[] = [
   { section: "search", icon: Search },
+  { section: "overview", icon: Layers },
   { section: "my-work", icon: CircleUserRound },
   { section: "decisions", icon: Diamond },
   { section: "delivery", icon: Rocket },

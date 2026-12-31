@@ -212,12 +212,28 @@ export class WorkspaceAssistant {
   // ---------------------------------------------------------------- reading
 
   async describeWorkspace(): Promise<string> {
-    const [projects, members, workflow] = await Promise.all([
+    const [projects, overview, members, workflow] = await Promise.all([
       this.deps.projects.findAllByWorkspaceId(this.workspaceId),
+      this.deps.projectStandingService.describeAll(this.workspaceId),
       this.listMembers(),
       this.deps.workflows.findDefaultWorkflow(this.workspaceId),
     ]);
     const states = workflow ? await this.statesOf(workflow.id) : [];
+    const glances = new Map(overview.projects.map((glance) => [glance.id, glance]));
+    const inShort = (projectId: string): string => {
+      const glance = glances.get(projectId);
+      if (!glance) return "";
+      const { counts, lastActivityAt, note, stoppedAt } = glance;
+      return [
+        "",
+        counts.total === 0
+          ? "no work recorded"
+          : `${counts.done} of ${counts.total} done, ${counts.doing} in progress`,
+        ...(lastActivityAt ? [`last activity ${day(lastActivityAt)}`] : []),
+        ...(stoppedAt ? [`worked on last: ${stoppedAt.key}`] : []),
+        ...(note ? ["has a note on where it was left"] : []),
+      ].join(" | ");
+    };
 
     return [
       `Workspace: ${this.workspaceName}`,
@@ -226,8 +242,8 @@ export class WorkspaceAssistant {
       "Projects:",
       list(
         projects.map(
-          ({ key, name, status, description }) =>
-            `${key}: ${name} (${status})${description ? ` - ${description}` : ""}`,
+          ({ id, key, name, status, description }) =>
+            `${key}: ${name} (${status})${description ? ` - ${description}` : ""}${inShort(id)}`,
         ),
         "None yet. create_project makes one.",
       ),

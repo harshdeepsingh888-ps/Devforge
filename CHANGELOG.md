@@ -7,6 +7,13 @@ date. Smaller changes are in the
 
 ## 31 December 2026
 
+### Added
+
+- **Overview: every project at a glance.** One page says how far each project is, how it was
+  left and what was worked on last, the project touched last first. Claude is told the same
+  when it looks at the workspace.
+  ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+
 ### Changed
 
 - **The landing page can be reached from every sign-in page.** Whoever opened a link into

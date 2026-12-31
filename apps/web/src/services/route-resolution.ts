@@ -82,6 +82,7 @@ export function resolveView<
 
   if (
     route.kind === "search" ||
+    route.kind === "overview" ||
     route.kind === "my-work" ||
     route.kind === "delivery" ||
     route.kind === "decisions" ||

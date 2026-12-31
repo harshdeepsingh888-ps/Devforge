@@ -8,6 +8,7 @@
  *   /authorize?client_id=...               an assistant asks to be let in
  *   /w/<workspaceId>                       a workspace
  *   /w/<workspaceId>/search?q=...          everything written in it
+ *   /w/<workspaceId>/overview              where every project stands
  *   /w/<workspaceId>/my-work               what the signed-in person has to do
  *   /w/<workspaceId>/delivery              what the workspace released
  *   /w/<workspaceId>/decisions             what the workspace decided
@@ -31,6 +32,7 @@ export type AppRoute =
   | { kind: "authorize" }
   | { kind: "workspace"; workspaceId: string }
   | { kind: "search"; workspaceId: string }
+  | { kind: "overview"; workspaceId: string }
   | { kind: "my-work"; workspaceId: string }
   | { kind: "delivery"; workspaceId: string }
   | { kind: "decisions"; workspaceId: string }
@@ -117,6 +119,7 @@ export function parseRoute(pathname: string): AppRoute {
   if (
     segments.length === 3 &&
     (section === "search" ||
+      section === "overview" ||
       section === "my-work" ||
       section === "delivery" ||
       section === "decisions" ||
@@ -193,6 +196,7 @@ export function buildPath(route: AppRoute): string {
     case "workspace":
       return `/w/${requireId(route.workspaceId)}`;
     case "search":
+    case "overview":
     case "my-work":
     case "delivery":
     case "decisions":

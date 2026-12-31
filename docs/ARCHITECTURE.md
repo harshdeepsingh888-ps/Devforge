@@ -68,7 +68,10 @@ plain constructor arguments; there is no injection framework.
 
 Take a developer moving a card to Done:
 
-1. **Rate limit.** 100 requests a minute for each client address.
+1. **Rate limit.** 100 requests a minute for each client address. Wrong passwords have
+   limits of their own: 10 in 15 minutes for one account from one address, 50 for one
+   address, and 100 an hour for one account from everywhere. An address may make 20
+   accounts an hour.
 2. **Who is it?** The access token is verified. A bad or expired one counts as
    not signed in.
 3. **Are they in this workspace?** The
@@ -271,7 +274,7 @@ work with the code that is already running
 - **A change and its history entry are two separate writes.** A crash between them
   would leave the change without its entry.
 - **Rate limits are counted in memory**, so they reset on a restart and would not be
-  shared between several instances. Signing in has no stricter limit of its own.
+  shared between several instances.
 - **Lists are not paginated.** A board loads all of a project's items.
 - **Commits, pipelines and deployments can only be read in the app.** GitHub can send
   commits through a webhook, and DevForge asks for those it missed while asleep (public

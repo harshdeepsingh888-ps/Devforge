@@ -17,7 +17,10 @@ import type {
   RegisterInput,
 } from "../authentication.types.js";
 import { JwtAccessTokenService } from "../security/jwt.service.js";
-import type { AuthenticationServiceContract } from "./auth.routes.js";
+import {
+  MAX_ACCOUNTS_PER_ADDRESS_PER_HOUR,
+  type AuthenticationServiceContract,
+} from "./auth.routes.js";
 
 // Matches the DEFAULT_JWT_SECRET that buildApp() falls back to when no
 // accessTokenService is supplied, so issued tokens verify inside the app.
@@ -786,4 +789,70 @@ test("POST /api/auth/logout returns 401 when the session is already revoked", as
 
   assert.equal(response.statusCode, 401);
   assert.equal(response.json().error, "SESSION_REVOKED");
+});
+
+test("signing in is refused after ten wrong passwords, before the password is looked at", async (t) => {
+  const authenticationService = new FakeAuthenticationService({
+    loginError: new InvalidCredentialsError(),
+  });
+  const app = buildApp({ serverOptions: { logger: false }, authenticationService });
+  t.after(() => app.close());
+  const guess = (email: string, remoteAddress = "203.0.113.1") =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      remoteAddress,
+      payload: { email, password: "wrong-password" },
+    });
+
+  // All at once, as somebody guessing would send them.
+  const answers = await Promise.all(
+    Array.from({ length: 25 }, () => guess("developer@example.com")),
+  );
+  const codes = answers.map(({ statusCode }) => statusCode);
+  assert.equal(codes.filter((code) => code === 401).length, 10);
+  assert.equal(codes.filter((code) => code === 429).length, 15);
+  assert.equal(authenticationService.loginCalls.length, 10);
+
+  const refused = await guess("Developer@Example.com");
+  assert.equal(refused.statusCode, 429);
+  assert.equal(refused.json().message, "Too many wrong passwords. Try again in 15 minutes.");
+  assert.ok(Number(refused.headers["retry-after"]) > 14 * 60);
+  assert.equal((await guess("developer@example.com", "198.51.100.9")).statusCode, 401);
+});
+
+test("a fault of the server does not count as a wrong password", async (t) => {
+  const app = buildApp({
+    serverOptions: { logger: false },
+    authenticationService: new FakeAuthenticationService({ loginError: new Error("no database") }),
+  });
+  t.after(() => app.close());
+  for (let index = 0; index < 15; index += 1) {
+    const { statusCode } = await app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "developer@example.com", password: "right-password" },
+    });
+    assert.equal(statusCode, 500);
+  }
+});
+
+test("one address cannot make accounts without end", async (t) => {
+  const app = buildApp({
+    serverOptions: { logger: false },
+    authenticationService: new FakeAuthenticationService(),
+  });
+  t.after(() => app.close());
+  const register = (index: number, remoteAddress = "203.0.113.1") =>
+    app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      remoteAddress,
+      payload: { email: `p${index}@example.com`, password: "StrongPassword123", displayName: "P" },
+    });
+  for (let index = 0; index < MAX_ACCOUNTS_PER_ADDRESS_PER_HOUR; index += 1) {
+    assert.equal((await register(index)).statusCode, 201);
+  }
+  assert.equal((await register(99)).statusCode, 429);
+  assert.equal((await register(100, "198.51.100.9")).statusCode, 201);
 });

@@ -13,7 +13,7 @@ export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
 export interface McpRoutesOptions extends AssistantDependencies {
   accessKeyService: Pick<AccessKeyService, "findHolder">;
   /** Told whom a token acts for, so that its requests are counted for that person. */
-  knownAssistants: Pick<KnownAssistants, "remember">;
+  knownAssistants: Pick<KnownAssistants, "remember" | "forget">;
   /** Without it nobody can sign in here, only bring a key. */
   connectionService?: Pick<ConnectionService, "findHolder" | "origin"> | undefined;
 }
@@ -65,6 +65,7 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
         (await connectionService?.findHolder(token)) ??
         (await accessKeyService.findHolder(token));
       if (!holder) {
+        knownAssistants.forget(token);
         return reply.code(401).header("www-authenticate", `Bearer ${challenge(token !== "")}`.trim()).send({
           error: "UNAUTHORIZED",
           message: "Sign in to DevForge, or use an access key that has not been deleted.",

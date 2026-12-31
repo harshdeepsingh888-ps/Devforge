@@ -13,6 +13,8 @@ date. Smaller changes are in the
   id over the API, which no screen did. That route (`POST /api/workspaces/:workspaceId/members`) is
   gone: people join by accepting an invitation.
   ([#142](https://github.com/harshdeepsingh888-ps/Devforge/pull/142))
+- Requests with a deleted access key no longer count for the person who had it.
+  ([#143](https://github.com/harshdeepsingh888-ps/Devforge/pull/143))
 
 ## 31 December 2026
 

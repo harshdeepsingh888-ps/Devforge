@@ -38,6 +38,11 @@ export class KnownAssistants {
     if (this.known.size > REMEMBERED_AT_MOST) this.known.delete(this.known.keys().next().value!);
   }
 
+  /** Requests with a deleted key do not count for the person who had it. */
+  forget(token: string): void {
+    this.known.delete(digest(token));
+  }
+
   userOf(token: string): string | null {
     const found = this.known.get(digest(token));
     return found && found.until > this.now() ? found.userId : null;

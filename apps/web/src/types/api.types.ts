@@ -246,6 +246,29 @@ export interface ProjectAbout {
   version: string;
 }
 
+interface ReleasedItem {
+  id: string;
+  key: string;
+  title: string;
+}
+
+/** A version somebody released by hand, not to be confused with a deployment. */
+export interface ProjectRelease {
+  id: string;
+  name: string;
+  releasedAt: string;
+  by: string | null;
+  canRemove: boolean;
+  items: ReleasedItem[];
+}
+
+export interface ProjectReleases {
+  /** Finished, and in no release yet. */
+  unreleased: ReleasedItem[];
+  /** Newest first. */
+  releases: ProjectRelease[];
+}
+
 export interface ProjectStanding {
   /** Absent from an older API. */
   about?: ProjectAbout;

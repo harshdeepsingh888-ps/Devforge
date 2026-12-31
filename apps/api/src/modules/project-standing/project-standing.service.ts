@@ -231,7 +231,7 @@ const newest = (times: (string | null | undefined)[]): string | null =>
   times.filter((time) => typeof time === "string").sort(byNewest)[0] ?? null;
 
 /** What is work, what is an idea, and how far the work is. */
-function sortOut(items: readonly WorkItem[], states: ReadonlyMap<string, WorkflowState>) {
+export function sortOut(items: readonly WorkItem[], states: ReadonlyMap<string, WorkflowState>) {
   const categoryOf = (item: WorkItem) => states.get(item.workflowStateId)?.category;
   const decidedOn = items.filter(({ ideaSince }) => ideaSince === null);
   const groupIds = new Set(decidedOn.map(({ parentId }) => parentId));

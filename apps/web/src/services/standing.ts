@@ -1,7 +1,7 @@
 /* Words for the page that says where a project stands. No React. */
 
 import { throughAssistant } from "./activity-labels.ts";
-import type { FinishedItem, StandingNote, Workspace } from "../types/api.types.ts";
+import type { FinishedItem, ProjectRelease, StandingNote, Workspace } from "../types/api.types.ts";
 
 /** The server's limit. */
 export const PROJECT_NOTE_MAX_LENGTH = 5_000;
@@ -55,6 +55,21 @@ export function splitByTrace<T extends { hasNoTrace: boolean }>(
 /** The first of the last so many days, today counted in, as somebody here sees days. */
 export function firstOfLast(days: number, now: Date = new Date()): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1);
+}
+
+/** A release, to paste into a message or into release notes. */
+export function releaseAsText(
+  projectName: string,
+  { name, releasedAt, items }: Pick<ProjectRelease, "name" | "releasedAt"> & {
+    items: readonly { title: string }[];
+  },
+): string {
+  const day = new Date(releasedAt).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  return [`${projectName} ${name}, ${day}:`, ...items.map(({ title }) => `- ${title}`)].join("\n");
 }
 
 /** What was finished, to paste into a message to somebody without an account here. */

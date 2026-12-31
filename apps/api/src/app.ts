@@ -109,6 +109,11 @@ import type { ProjectActivityRepository } from "./modules/project-standing/proje
 import { CommitItemMover } from "./modules/git/services/commit-item-mover.js";
 import type { SearchRepository } from "./modules/search/search.repository.js";
 import { searchRoutes } from "./modules/search/search.routes.js";
+import {
+  InMemoryProjectReleaseRepository,
+  type ProjectReleaseRepository,
+} from "./modules/project-standing/project-release.repository.js";
+import { ProjectReleasesService } from "./modules/project-standing/project-releases.service.js";
 import { projectStandingRoutes } from "./modules/project-standing/project-standing.routes.js";
 import { ProjectStandingService } from "./modules/project-standing/project-standing.service.js";
 
@@ -221,6 +226,7 @@ export interface BuildAppOptions {
   itemThreadRepository?: ItemThreadRepository;
   projectActivityRepository?: ProjectActivityRepository;
   projectNoteRepository?: ProjectNoteRepository;
+  projectReleaseRepository?: ProjectReleaseRepository;
   releasedCommitRepository?: ReleasedCommitRepository;
   /** Without it there is no search: only a database can answer. */
   searchRepository?: SearchRepository;
@@ -423,6 +429,13 @@ export function buildApp(
       deployments: deploymentRepository,
     });
 
+  const projectReleasesService = new ProjectReleasesService({
+    projects: projectRepository,
+    workItems: workItemRepository,
+    workflows: workflowRepository,
+    users: userRepository,
+    releases: options.projectReleaseRepository ?? new InMemoryProjectReleaseRepository(),
+  });
   const projectStandingService = new ProjectStandingService({
     projects: projectRepository,
     workItems: workItemRepository,
@@ -868,6 +881,7 @@ export function buildApp(
           prefix: "/api/workspaces/:workspaceId",
           workspaceService,
           projectStandingService,
+          projectReleasesService,
         },
       );
 

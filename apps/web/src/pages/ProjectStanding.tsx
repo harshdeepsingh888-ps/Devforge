@@ -5,6 +5,7 @@ import { AboutProject } from "../components/work-stream/AboutProject";
 import { FinishedList } from "../components/work-stream/FinishedList";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
+import { ProjectReleases } from "../components/work-stream/ProjectReleases";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { FormattedText } from "../components/ui/FormattedText";
 import { LinkedText } from "../components/ui/LinkedText";
@@ -319,6 +320,13 @@ const Answer: React.FC<
           {...place}
         />
       )}
+
+      <ProjectReleases
+        standing={standing}
+        projectName={projectName}
+        canEdit={canEdit}
+        {...place}
+      />
 
       {ideas.length > 0 && (
         <ListSection title="Ideas" hint="Nobody decided to do these yet, so they are not counted.">

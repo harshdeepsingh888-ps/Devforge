@@ -32,6 +32,7 @@ import type {
   InvitationPreview,
   Project,
   ProjectAbout,
+  ProjectReleases,
   ProjectStanding,
   ProjectStatus,
   Release,
@@ -724,6 +725,35 @@ export const api = {
   ): Promise<ProjectStanding> {
     return apiFetch<ProjectStanding>(
       `/api/workspaces/${workspaceId}/projects/${projectId}/standing`,
+    );
+  },
+
+  async getProjectReleases(workspaceId: string, projectId: string): Promise<ProjectReleases> {
+    return apiFetch<ProjectReleases>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/releases`,
+    );
+  },
+
+  /** Everything finished that is in no release yet goes into this one. */
+  async addProjectRelease(
+    workspaceId: string,
+    projectId: string,
+    name: string,
+  ): Promise<ProjectReleases> {
+    return apiFetch<ProjectReleases>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/releases`,
+      { method: "POST", body: JSON.stringify({ name }) },
+    );
+  },
+
+  async removeProjectRelease(
+    workspaceId: string,
+    projectId: string,
+    releaseId: string,
+  ): Promise<void> {
+    await apiFetch(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/releases/${releaseId}`,
+      { method: "DELETE" },
     );
   },
 

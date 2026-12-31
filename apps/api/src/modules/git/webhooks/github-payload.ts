@@ -64,6 +64,8 @@ export function isAboutRepository(
 /** GitHub allows 256 characters. */
 const MAX_TITLE_LENGTH = 300;
 const MAX_NUMBER = 2 ** 31 - 1;
+const MAX_NAME_LENGTH = 100;
+const MAX_ADDRESS_LENGTH = 500;
 
 /** A pull request, the same in a delivery and in GitHub's list of them. */
 export function readPullRequest(value: unknown): ReportedPullRequest {
@@ -91,7 +93,7 @@ export function readPullRequest(value: unknown): ReportedPullRequest {
         ? "DRAFT"
         : "OPEN";
   const url = text(value.html_url);
-  if (!url.startsWith("https://github.com/")) {
+  if (!url.startsWith("https://github.com/") || url.length > MAX_ADDRESS_LENGTH) {
     throw new GithubPayloadError("The pull request has no address on GitHub.");
   }
 
@@ -100,7 +102,7 @@ export function readPullRequest(value: unknown): ReportedPullRequest {
     title: text(value.title).slice(0, MAX_TITLE_LENGTH),
     state,
     // The account can be gone.
-    authorName: isObject(value.user) ? text(value.user.login) : "",
+    authorName: isObject(value.user) ? text(value.user.login).slice(0, MAX_NAME_LENGTH) : "",
     url,
     openedAt: time("created_at"),
     closedAt: isMerged ? time("merged_at") : value.closed_at ? time("closed_at") : null,

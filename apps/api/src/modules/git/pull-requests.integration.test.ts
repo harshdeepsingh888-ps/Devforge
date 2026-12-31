@@ -153,11 +153,11 @@ test("only the newest are listed, and all are counted", async (t) => {
 });
 
 test("two reports of a new pull request at the same moment make one", async (t) => {
-  const { report, threadOf } = await setup(t, inPrisma());
+  const { report, threadOf, repositoryId } = await setup(t, inPrisma());
   await Promise.all([report(), report({ updated_at: at(3), title: "Later" }), report({ updated_at: at(1) })]);
 
-  const later = await prisma.pullRequest.findMany({ where: { title: "Later" } });
-  assert.ok(later.length >= 1, "the newest report wins");
+  const stored = await prisma.pullRequest.findMany({ where: { repositoryId } });
+  assert.deepEqual(stored.map(({ title }) => title), ["Later"]);
   assert.equal((await threadOf()).pullRequestCount, 0);
 });
 
@@ -172,6 +172,7 @@ test("what is not a pull request of this repository is refused", async (t) => {
     pull({ number: 2 ** 31 }),
     pull({ updated_at: "yesterday" }),
     pull({ html_url: "javascript:alert(1)" }),
+    pull({ html_url: `https://github.com/${"x".repeat(600)}` }),
     pull({ html_url: "https://github.com.example.test/pull/7" }),
   ]) {
     assert.equal((await deliver(odd)).status, 400, JSON.stringify(odd));

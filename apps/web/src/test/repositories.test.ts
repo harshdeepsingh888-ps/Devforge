@@ -5,6 +5,7 @@ import {
   commitCountLabel,
   missedCommitsMessage,
   newWebhookPage,
+  webhooksPage,
   parseGithubRepository,
 } from "../services/repositories.ts";
 
@@ -54,6 +55,8 @@ test("@devforge/web: Repositories — the webhook page exists only for owner/nam
     "https://github.com/acme/shop/settings/hooks/new",
   );
   assert.equal(newWebhookPage({ externalId: "4242" }), null);
+  assert.equal(webhooksPage({ externalId: "acme/shop" }), "https://github.com/acme/shop/settings/hooks");
+  assert.equal(webhooksPage({ externalId: "4242" }), null);
 });
 
 test("@devforge/web: Repositories — commits are counted in words", () => {

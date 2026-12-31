@@ -61,7 +61,13 @@ test("thread: an item with nothing linked answers with empty lists", async (t) =
     await itemIn(mine.workspaceId, "Email the receipt"),
     mine.accessToken,
   );
-  assert.deepEqual(response.json().data, { decisions: [], commits: [], commitCount: 0 });
+  assert.deepEqual(response.json().data, {
+    decisions: [],
+    pullRequests: [],
+    pullRequestCount: 0,
+    commits: [],
+    commitCount: 0,
+  });
 });
 
 test("thread: outsiders, other workspaces' items and missing items are refused", async (t) => {

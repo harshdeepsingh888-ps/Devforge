@@ -304,6 +304,37 @@ test("a refusal says what to do instead, and nothing changes", async (t) => {
   assert.match((await call("find_items", {})).text, /^- [^\n]*"One"[^\n]*$/);
 });
 
+test("an assistant reads the pull requests of an item", async (t) => {
+  const { call, project, workspaceId } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Coupon" }] });
+  const item = await prisma.workItem.findFirstOrThrow({ where: { workspaceId } });
+  const { id: repositoryId } = await prisma.repository.create({
+    data: { workspaceId, name: "shop", externalId: "acme/shop", url: "https://github.com/acme/shop" },
+  });
+  const day = new Date("2026-12-30T10:00:00Z");
+  for (const [number, state, closedAt] of [[7, "MERGED", day], [8, "DRAFT", null]] as const) {
+    await prisma.pullRequest.create({
+      data: {
+        workspaceId,
+        repositoryId,
+        number,
+        title: "Keep the coupon",
+        state,
+        authorName: "lee",
+        url: `https://github.com/acme/shop/pull/${number}`,
+        openedAt: day,
+        closedAt,
+        changedAt: day,
+        workItemLinks: { create: { workItemId: item.id, workspaceId } },
+      },
+    });
+  }
+
+  const { text } = await call("get_item", { item: `${project}-1` });
+  assert.match(text, /Pull requests:\n- #8 .*\(open, still a draft\), opened by lee on 2026-12-30: https/);
+  assert.match(text, /- #7 Keep the coupon \(merged on 2026-12-30\), opened by lee/);
+});
+
 test("only the given fields change, and null clears one", async (t) => {
   const { call, project } = await atWork(t);
   await call("create_items", {

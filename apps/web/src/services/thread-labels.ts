@@ -26,12 +26,22 @@ const ENVIRONMENTS: Record<string, string> = {
   PROD: "production",
 };
 
+const PULL_REQUESTS: Record<string, ThreadLabel> = {
+  OPEN: { text: "Open", tone: "quiet" },
+  DRAFT: { text: "Draft", tone: "quiet" },
+  MERGED: { text: "Merged", tone: "good" },
+  CLOSED: { text: "Closed without merging", tone: "quiet" },
+};
+
 /** A status this version does not know is shown as words, never as a constant. */
 const plain = (value: string): string =>
   value.toLowerCase().replace(/_/g, " ");
 
 export const decisionLabel = (status: string): ThreadLabel =>
   DECISIONS[status] ?? { text: plain(status), tone: "quiet" };
+
+export const pullRequestLabel = (state: string): ThreadLabel =>
+  PULL_REQUESTS[state] ?? { text: plain(state), tone: "quiet" };
 
 export function buildLabel(build: {
   pipelineName: string;

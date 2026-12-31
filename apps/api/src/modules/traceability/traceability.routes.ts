@@ -42,6 +42,17 @@ const itemThreadSchema = {
               status: text,
               decision: text,
             }),
+            pullRequests: listOf({
+              id: text,
+              number: { type: "integer" },
+              title: text,
+              state: text,
+              authorName: text,
+              url: text,
+              openedAt: text,
+              closedAt: { type: ["string", "null"] },
+            }),
+            pullRequestCount: { type: "integer" },
             commits: listOf({
               id: text,
               sha: text,

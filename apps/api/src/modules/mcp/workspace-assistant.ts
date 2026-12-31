@@ -105,6 +105,13 @@ const MAX_CHANGES = 100;
 /** Reads like a state, so an assistant needs no extra tool for ideas. */
 const IDEA = "Idea";
 
+const PULL_REQUEST_STATES = {
+  OPEN: "open",
+  DRAFT: "open, still a draft",
+  MERGED: "merged",
+  CLOSED: "closed without merging",
+} as const;
+
 const FINISHED_LISTED = 30;
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
@@ -524,6 +531,21 @@ export class WorkspaceAssistant {
             "Decisions about it:",
             list(
               thread.decisions.map(({ title, status, decision }) => `${title} (${status}): ${decision}`),
+              "",
+            ),
+          ]
+        : []),
+      ...(thread.pullRequests.length > 0
+        ? [
+            "",
+            thread.pullRequestCount > thread.pullRequests.length
+              ? `Pull requests, the newest ${thread.pullRequests.length} of ${thread.pullRequestCount}:`
+              : "Pull requests:",
+            list(
+              thread.pullRequests.map(
+                ({ number, title, state, authorName, openedAt, closedAt, url }) =>
+                  `#${number} ${title} (${PULL_REQUEST_STATES[state]}${closedAt ? ` on ${day(closedAt)}` : ""}), opened by ${authorName || "somebody"} on ${day(openedAt)}: ${url}`,
+              ),
               "",
             ),
           ]

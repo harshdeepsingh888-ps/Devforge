@@ -1,14 +1,21 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
+import { PrismaPullRequestRepository } from "../git/repositories/prisma/prisma-pull-request.repository.js";
 import {
   THREAD_BUILD_LIMIT,
   THREAD_COMMIT_LIMIT,
   THREAD_DEPLOYMENT_LIMIT,
+  THREAD_PULL_REQUEST_LIMIT,
+  threadPullRequest,
   type ItemThread,
   type ItemThreadRepository,
 } from "./item-thread.js";
 
 export class PrismaItemThreadRepository implements ItemThreadRepository {
-  constructor(private readonly prisma: PrismaClient) {}
+  private readonly pullRequests: PrismaPullRequestRepository;
+
+  constructor(private readonly prisma: PrismaClient) {
+    this.pullRequests = new PrismaPullRequestRepository(prisma);
+  }
 
   async findByWorkItem(
     workspaceId: string,
@@ -19,7 +26,7 @@ export class PrismaItemThreadRepository implements ItemThreadRepository {
       workItemLinks: { some: { workspaceId, workItemId } },
     };
 
-    const [adrLinks, commits, commitCount] = await Promise.all([
+    const [adrLinks, commits, commitCount, pulls] = await Promise.all([
       this.prisma.adrWorkItemLink.findMany({
         where: { workspaceId, workItemId, adr: { workspaceId } },
         orderBy: { createdAt: "asc" },
@@ -65,10 +72,13 @@ export class PrismaItemThreadRepository implements ItemThreadRepository {
         },
       }),
       this.prisma.commit.count({ where: linkedCommits }),
+      this.pullRequests.findByWorkItem(workspaceId, workItemId, THREAD_PULL_REQUEST_LIMIT),
     ]);
 
     return {
       decisions: adrLinks.map((link) => link.adr),
+      pullRequests: pulls.pullRequests.map(threadPullRequest),
+      pullRequestCount: pulls.count,
       commits: commits.map(({ externalId, pipelineRuns, ...commit }) => ({
         ...commit,
         sha: externalId,

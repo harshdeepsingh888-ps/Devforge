@@ -12,6 +12,7 @@ import { PrismaPipelineRunRepository } from "../cicd/repositories/prisma/prisma-
 import { PrismaPipelineRepository } from "../cicd/repositories/prisma/prisma-pipeline.repository.js";
 import { PrismaCommitRepository } from "../git/repositories/prisma/prisma-commit.repository.js";
 import { PrismaGitLinkRepository } from "../git/repositories/prisma/prisma-git-link.repository.js";
+import { PrismaPullRequestRepository } from "../git/repositories/prisma/prisma-pull-request.repository.js";
 import { PrismaRepositoryRepository } from "../git/repositories/prisma/prisma-repository.repository.js";
 import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
 import { PrismaReleasedCommitRepository } from "../traceability/prisma-released-commit.repository.js";
@@ -81,6 +82,7 @@ test("the sweep removes expired demos completely and spares real accounts and sh
       repositories: new PrismaRepositoryRepository(prisma),
       commits: new PrismaCommitRepository(prisma),
       gitLinks: new PrismaGitLinkRepository(prisma),
+      pullRequests: new PrismaPullRequestRepository(prisma),
       pipelines: new PrismaPipelineRepository(prisma),
       runs: new PrismaPipelineRunRepository(prisma),
       deployments: new PrismaDeploymentRepository(prisma),
@@ -142,6 +144,7 @@ test("the sweep removes expired demos completely and spares real accounts and sh
     fixed.id,
   );
   assert.deepEqual(thread.decisions.map((decision) => decision.status), ["ACCEPTED"]);
+  assert.deepEqual(thread.pullRequests.map(({ number, state }) => [number, state]), [[17, "MERGED"]]);
   assert.deepEqual(
     thread.commits.map((commit) => commit.builds.map((build) => build.status)),
     [["SUCCESS"], ["FAILED"]],
@@ -157,7 +160,7 @@ test("the sweep removes expired demos completely and spares real accounts and sh
       shared.workspaceId,
       fixed.id,
     ),
-    { decisions: [], commits: [], commitCount: 0 },
+    { decisions: [], pullRequests: [], pullRequestCount: 0, commits: [], commitCount: 0 },
   );
 
   // The commit that shipped it, with the work it was for.

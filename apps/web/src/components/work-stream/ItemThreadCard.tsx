@@ -10,11 +10,12 @@ import {
   commitTitle,
   decisionLabel,
   deploymentLabel,
+  pullRequestLabel,
   type ThreadLabel,
 } from "../../services/thread-labels";
 import { FormattedText } from "../ui/FormattedText";
 import { LinkedText } from "../ui/LinkedText";
-import type { ThreadCommit } from "../../types/api.types";
+import type { ThreadCommit, ThreadPullRequest } from "../../types/api.types";
 
 const TEXT: Record<ThreadLabel["tone"], string> = {
   good: "text-cool",
@@ -47,6 +48,38 @@ const Stop: React.FC<{
     </div>
   </li>
 );
+
+const PullRequestStop: React.FC<{ pullRequest: ThreadPullRequest }> = ({ pullRequest }) => {
+  const { number, title, state, authorName, openedAt, closedAt } = pullRequest;
+  const href = commitHref(pullRequest.url);
+  const label = pullRequestLabel(state);
+  const name = `Pull request #${number}`;
+
+  return (
+    <Stop
+      mark={`rounded-[2px] ${closedAt ? FILL[label.tone] : "border-2 border-ink-muted bg-page"}`}
+    >
+      <p className="font-medium [overflow-wrap:anywhere]">{title || "(no title)"}</p>
+      <p className="text-[13px] text-ink-muted">
+        {href ? (
+          <a
+            href={href}
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:text-ink"
+          >
+            {name}
+          </a>
+        ) : (
+          name
+        )}
+        {authorName && ` by ${authorName}`},{" "}
+        <span className={TEXT[label.tone]}>{label.text.toLowerCase()}</span>{" "}
+        {closedAt ? formatWhen(closedAt) : `since ${formatWhen(openedAt)}`}
+      </p>
+    </Stop>
+  );
+};
 
 const CommitStops: React.FC<{ commit: ThreadCommit }> = ({ commit }) => {
   const href = commitHref(commit.url);
@@ -118,15 +151,17 @@ export const ItemThreadCard: React.FC<{
   if (!thread) {
     return <p className="text-ink-muted">Loading decisions and code…</p>;
   }
-  if (thread.decisions.length === 0 && thread.commits.length === 0) {
+  const pullRequests = thread.pullRequests ?? [];
+  if (thread.decisions.length + pullRequests.length + thread.commits.length === 0) {
     return (
       <p className="text-ink-muted">
-        No decisions or commits are linked to this item yet.
+        No decisions, pull requests or commits are linked to this item yet.
       </p>
     );
   }
 
   const older = thread.commitCount - thread.commits.length;
+  const olderPullRequests = (thread.pullRequestCount ?? 0) - pullRequests.length;
 
   return (
     <>
@@ -153,10 +188,19 @@ export const ItemThreadCard: React.FC<{
             </Stop>
           );
         })}
+        {pullRequests.map((pullRequest) => (
+          <PullRequestStop key={pullRequest.id} pullRequest={pullRequest} />
+        ))}
         {thread.commits.map((commit) => (
           <CommitStops key={commit.id} commit={commit} />
         ))}
       </ol>
+      {olderPullRequests > 0 && (
+        <p className="mt-3 text-[13px] text-ink-muted">
+          {olderPullRequests} older{" "}
+          {olderPullRequests === 1 ? "pull request is" : "pull requests are"} not shown.
+        </p>
+      )}
       {older > 0 && (
         <p className="mt-3 text-[13px] text-ink-muted">
           {older} older {older === 1 ? "commit is" : "commits are"} not shown.

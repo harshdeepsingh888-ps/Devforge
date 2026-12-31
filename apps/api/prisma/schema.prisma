@@ -366,22 +366,23 @@ model WorkItem {
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
-  workspace     Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  project       Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  workflow      Workflow             @relation(fields: [workflowId], references: [id], onDelete: Cascade)
-  workflowState WorkflowState        @relation(fields: [workflowStateId], references: [id], onDelete: Restrict)
-  parent        WorkItem?            @relation("WorkItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children      WorkItem[]           @relation("WorkItemHierarchy")
-  assignee      User?                @relation("AssignedWorkItems", fields: [assigneeUserId], references: [id], onDelete: SetNull)
-  reporter      User                 @relation("ReportedWorkItems", fields: [reporterUserId], references: [id], onDelete: Cascade)
-  team          Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
-  comments      Comment[]
-  history       WorkItemHistory[]
-  commitLinks   CommitWorkItemLink[]
-  specLinks     SpecWorkItemLink[]
-  adrLinks      AdrWorkItemLink[]
-  blockers      WorkItemBlocker[]    @relation("BlockedWorkItem")
-  blocks        WorkItemBlocker[]    @relation("BlockingWorkItem")
+  workspace        Workspace                 @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project          Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workflow         Workflow                  @relation(fields: [workflowId], references: [id], onDelete: Cascade)
+  workflowState    WorkflowState             @relation(fields: [workflowStateId], references: [id], onDelete: Restrict)
+  parent           WorkItem?                 @relation("WorkItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children         WorkItem[]                @relation("WorkItemHierarchy")
+  assignee         User?                     @relation("AssignedWorkItems", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  reporter         User                      @relation("ReportedWorkItems", fields: [reporterUserId], references: [id], onDelete: Cascade)
+  team             Team?                     @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  comments         Comment[]
+  history          WorkItemHistory[]
+  commitLinks      CommitWorkItemLink[]
+  pullRequestLinks PullRequestWorkItemLink[]
+  specLinks        SpecWorkItemLink[]
+  adrLinks         AdrWorkItemLink[]
+  blockers         WorkItemBlocker[]         @relation("BlockedWorkItem")
+  blocks           WorkItemBlocker[]         @relation("BlockingWorkItem")
 
   @@unique([projectId, number])
   @@index([workspaceId])
@@ -490,8 +491,9 @@ model Repository {
   externalId  String
   url         String
 
-  workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  commits   Commit[]
+  workspace    Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  commits      Commit[]
+  pullRequests PullRequest[]
 
   /// The project whose work is done in it. Empty until somebody chooses one.
   projectId String?
@@ -536,6 +538,53 @@ model Commit {
   @@unique([repositoryId, externalId])
   @@index([workspaceId])
   @@index([repositoryId])
+}
+
+enum PullRequestState {
+  OPEN
+  DRAFT
+  MERGED
+  CLOSED
+}
+
+model PullRequest {
+  id           String           @id @default(cuid())
+  workspaceId  String
+  repositoryId String
+  number       Int
+  title        String
+  state        PullRequestState
+  authorName   String
+  url          String
+  openedAt     DateTime
+  /// When it was merged or closed.
+  closedAt     DateTime?
+  /// GitHub's own time of the last change, which tells an older report from a newer one.
+  changedAt    DateTime
+
+  repository    Repository                @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  workItemLinks PullRequestWorkItemLink[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([repositoryId, number])
+  @@index([workspaceId])
+}
+
+model PullRequestWorkItemLink {
+  pullRequestId String
+  workItemId    String
+  workspaceId   String
+
+  pullRequest PullRequest @relation(fields: [pullRequestId], references: [id], onDelete: Cascade)
+  workItem    WorkItem    @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@id([pullRequestId, workItemId])
+  @@index([workspaceId])
+  @@index([workItemId])
 }
 
 model CommitWorkItemLink {

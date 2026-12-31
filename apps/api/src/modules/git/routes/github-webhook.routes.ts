@@ -6,6 +6,7 @@ import {
   isAboutRepository,
   isDefaultBranchPush,
   parseGithubPayload,
+  readPullRequest,
   readPushedCommits,
 } from "../webhooks/github-payload.js";
 import {
@@ -29,7 +30,7 @@ export interface GithubWebhookRoutesOptions {
 }
 
 /**
- * Where GitHub reports pushes. There is no signed-in user here: the signature,
+ * Where GitHub reports pushes and pull requests. There is no signed-in user here: the signature,
  * made with the secret of this one repository, is what proves the sender.
  */
 export const githubWebhookRoutes: FastifyPluginAsync<
@@ -60,7 +61,7 @@ export const githubWebhookRoutes: FastifyPluginAsync<
         tags: ["Git"],
         summary: "Receive a GitHub webhook delivery",
         description:
-          "Called by GitHub, and authenticated by the X-Hub-Signature-256 header. Records the commits of a push and links them to the work items their messages name. Where an admin switched it on, it also moves those items.",
+          "Called by GitHub, and authenticated by the X-Hub-Signature-256 header. Records the commits of a push and links them to the work items their messages name. Where an admin switched it on, it also moves those items. A pull request is stored with its state and shown on the items it names, and moves nothing.",
         security: [],
       },
     },
@@ -99,7 +100,7 @@ export const githubWebhookRoutes: FastifyPluginAsync<
       try {
         const payload = parseGithubPayload(body);
 
-        if (event !== "push" && event !== "ping") {
+        if (event !== "push" && event !== "pull_request" && event !== "ping") {
           return reply.code(202).send({ data: { handled: false } });
         }
 
@@ -115,6 +116,15 @@ export const githubWebhookRoutes: FastifyPluginAsync<
 
         if (event === "ping") {
           return reply.code(200).send({ data: { handled: true } });
+        }
+
+        if (event === "pull_request") {
+          // Whatever happened to it, the delivery tells all of it as it is now.
+          const isNews = await gitService.recordPullRequest(
+            repository,
+            readPullRequest(payload.pull_request),
+          );
+          return reply.code(200).send({ data: { handled: isNews } });
         }
 
         const result = await gitService.recordPush(

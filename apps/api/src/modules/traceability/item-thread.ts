@@ -4,6 +4,7 @@ import type {
   DeploymentStatus,
   PipelineRunStatus,
 } from "../cicd/cicd.types.js";
+import type { PullRequest, PullRequestState } from "../git/git.types.js";
 
 export interface ThreadDecision {
   id: string;
@@ -40,9 +41,25 @@ export interface ThreadCommit {
   builds: ThreadBuild[];
 }
 
+export interface ThreadPullRequest {
+  id: string;
+  number: number;
+  title: string;
+  state: PullRequestState;
+  authorName: string;
+  url: string;
+  openedAt: string;
+  /** When it was merged or closed. */
+  closedAt: string | null;
+}
+
 /** What is behind a work item: why, which code, and where that code runs. */
 export interface ItemThread {
   decisions: ThreadDecision[];
+  /** Opened last first, at most THREAD_PULL_REQUEST_LIMIT of them. */
+  pullRequests: ThreadPullRequest[];
+  /** All that name the item, including any beyond the limit. */
+  pullRequestCount: number;
   /** Newest first, at most THREAD_COMMIT_LIMIT of them. */
   commits: ThreadCommit[];
   /** All linked commits, including any beyond the limit. */
@@ -50,9 +67,30 @@ export interface ItemThread {
 }
 
 /** Enough to tell the story without letting one busy item load everything. */
+export const THREAD_PULL_REQUEST_LIMIT = 10;
 export const THREAD_COMMIT_LIMIT = 20;
 export const THREAD_BUILD_LIMIT = 5;
 export const THREAD_DEPLOYMENT_LIMIT = 5;
+
+export const threadPullRequest = ({
+  id,
+  number,
+  title,
+  state,
+  authorName,
+  url,
+  openedAt,
+  closedAt,
+}: PullRequest): ThreadPullRequest => ({
+  id,
+  number,
+  title,
+  state,
+  authorName,
+  url,
+  openedAt,
+  closedAt,
+});
 
 export interface ItemThreadRepository {
   findByWorkItem(workspaceId: string, workItemId: string): Promise<ItemThread>;

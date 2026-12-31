@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { findClosedItemKeys, findGeneratedIds, findWorkItemKeys } from "./work-item-references.js";
+import {
+  findClosedItemKeys,
+  findGeneratedIds,
+  findPullRequestItemKeys,
+  findWorkItemKeys,
+} from "./work-item-references.js";
 
 test("work item keys are found wherever they stand on their own", () => {
   const cases: Array<[message: string, keys: string[]]> = [
@@ -47,6 +52,20 @@ test("only a word that says finished, right before a key, finishes an item", () 
   const startedAt = performance.now();
   findClosedItemKeys("closes " + "CR-1 and ".repeat(50_000));
   findClosedItemKeys("closes" + " ".repeat(200_000));
+  assert.ok(performance.now() - startedAt < 2_000);
+});
+
+test("a pull request names items in its title, branch and description", () => {
+  const read = (title: string, branch = "", body = "") =>
+    findPullRequestItemKeys({ title, branch, body });
+
+  assert.deepEqual(read("Coupon (cr-1)", "lee/CR-2-coupon", "See CR-3\n<!-- CR-4 --> CR-1"), ["CR-1", "CR-2", "CR-3"]);
+  assert.deepEqual(read("Work", "main", "text <!-- never closed CR-4"), []);
+  assert.equal(read(Array.from({ length: 80 }, (_, at) => `CR-${at + 1}`).join(" ")).length, 50);
+
+  const startedAt = performance.now();
+  read("Work", "", "<!-- ".repeat(400_000));
+  read("Work", "", "<!-- a -->".repeat(200_000));
   assert.ok(performance.now() - startedAt < 2_000);
 });
 

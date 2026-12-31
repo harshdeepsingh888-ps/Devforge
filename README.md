@@ -79,7 +79,8 @@ delete anything or invite people. It works with Claude Code; other apps are not 
 
 Connect a repository on the GitHub screen, and add the webhook it describes to the
 repository. From then on a push records its commits and links them to the work items
-their messages name, such as `fix the coupon (CR-42)`. If you switch it on, commits also
+their messages name, such as `fix the coupon (CR-42)`. A pull request shows on the items
+named in its title, branch or description: open, draft, merged or closed. If you switch it on, commits also
 move their items: the first one starts an item, and `closes CR-42` on the default branch
 finishes it.
 [The deployment guide](docs/DEPLOY.md#connecting-a-github-repository) has the details.

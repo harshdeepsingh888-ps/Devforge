@@ -69,6 +69,8 @@ import { InMemoryCommitRepository } from "./modules/git/repositories/memory/in-m
 import type { CommitRepository } from "./modules/git/repositories/commit.repository.js";
 import { InMemoryGitLinkRepository } from "./modules/git/repositories/memory/in-memory-git-link.repository.js";
 import type { GitLinkRepository } from "./modules/git/repositories/git-link.repository.js";
+import { InMemoryPullRequestRepository } from "./modules/git/repositories/memory/in-memory-pull-request.repository.js";
+import type { PullRequestRepository } from "./modules/git/repositories/pull-request.repository.js";
 import { InMemoryArchitectureDecisionRepository } from "./modules/architecture/repositories/memory/in-memory-architecture.repository.js";
 import type { ArchitectureDecisionRepository } from "./modules/architecture/repositories/architecture.repository.js";
 import type { CommitSource } from "./modules/git/github/commit-source.js";
@@ -208,6 +210,7 @@ export interface BuildAppOptions {
   repositoryRepository?: RepositoryRepository;
   commitRepository?: CommitRepository;
   gitLinkRepository?: GitLinkRepository;
+  pullRequestRepository?: PullRequestRepository;
   adrRepository?: ArchitectureDecisionRepository;
   specRepository?: TechnicalSpecificationRepository;
   architectureLinkRepository?: ArchitectureLinkRepository;
@@ -349,6 +352,9 @@ export function buildApp(
   const gitLinkRepository =
     options.gitLinkRepository ?? new InMemoryGitLinkRepository();
 
+  const pullRequestRepository =
+    options.pullRequestRepository ?? new InMemoryPullRequestRepository();
+
   const adrRepository =
     options.adrRepository ?? new InMemoryArchitectureDecisionRepository();
 
@@ -387,6 +393,7 @@ export function buildApp(
         app.log.warn({ err, item }, "A commit could not move its item"),
     }),
     projectRepository,
+    pullRequestRepository,
   );
   app.decorate("gitService", gitService);
 
@@ -410,6 +417,7 @@ export function buildApp(
       architectureLinks: architectureLinkRepository,
       commits: commitRepository,
       gitLinks: gitLinkRepository,
+      pullRequests: pullRequestRepository,
       pipelines: pipelineRepository,
       runs: pipelineRunRepository,
       deployments: deploymentRepository,

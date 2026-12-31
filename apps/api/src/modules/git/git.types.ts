@@ -66,6 +66,32 @@ export type PushedCommit = Omit<
   "workspaceId" | "repositoryId"
 >;
 
+export type PullRequestState = "OPEN" | "DRAFT" | "MERGED" | "CLOSED";
+
+export interface PullRequest {
+  id: string;
+  workspaceId: string;
+  repositoryId: string;
+  number: number;
+  title: string;
+  state: PullRequestState;
+  /** The GitHub name of who opened it. */
+  authorName: string;
+  url: string;
+  openedAt: string;
+  /** When it was merged or closed. */
+  closedAt: string | null;
+  /** GitHub's own time of the last change. */
+  changedAt: string;
+}
+
+/** A pull request as GitHub reports it, before it belongs to a repository here. */
+export type ReportedPullRequest = Omit<PullRequest, "id" | "workspaceId" | "repositoryId"> & {
+  /** Read for the items it names, and not kept. */
+  branch: string;
+  body: string;
+};
+
 export interface CommitWorkItemLink {
   commitId: string;
   workItemId: string;

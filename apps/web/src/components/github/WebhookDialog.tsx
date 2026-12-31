@@ -4,7 +4,7 @@ import { ExternalLink } from "lucide-react";
 import { api } from "../../api/api";
 import { useLoad } from "../../hooks/useLoad";
 import { formatWhen } from "../../services/activity-labels";
-import { newWebhookPage } from "../../services/repositories";
+import { newWebhookPage, webhooksPage } from "../../services/repositories";
 import type { ConnectedRepository } from "../../types/api.types";
 import { CopyField } from "../ui/CopyField";
 import { Dialog } from "../ui/Dialog";
@@ -24,8 +24,8 @@ export const WebhookDialog: React.FC<{
   const { data, error, reload } = useLoad(repository.id, () =>
     api.getRepositoryWebhook(workspaceId, repository.id),
   );
-  const page = newWebhookPage(repository);
   const isWaiting = repository.lastDeliveryAt === null;
+  const page = isWaiting ? newWebhookPage(repository) : webhooksPage(repository);
 
   // The person is on GitHub in another tab meanwhile. Look again as they return.
   useEffect(() => {
@@ -35,10 +35,11 @@ export const WebhookDialog: React.FC<{
   }, [isWaiting, onCheck]);
 
   return (
-    <Dialog title="Set up the webhook" onClose={onClose}>
+    <Dialog title={isWaiting ? "Set up the webhook" : "Webhook settings"} onClose={onClose}>
       <p className="text-ink-secondary [overflow-wrap:anywhere]">
-        Add a webhook to <span className="font-medium text-ink">{repository.name}</span> on
-        GitHub with these values.
+        {isWaiting ? "Add a webhook to " : "The webhook of "}
+        <span className="font-medium text-ink">{repository.name}</span>
+        {isWaiting ? " on GitHub with these values." : " on GitHub needs these values."}
       </p>
 
       {error ? (
@@ -66,11 +67,16 @@ export const WebhookDialog: React.FC<{
               label="Secret"
               value={data.secret}
               isSecret
-              hint="Treat it like a password: whoever has it can add commits here."
+              hint="Treat it like a password: whoever has it can add commits and pull requests here."
             />
             <div>
               <p className={FIELD_LABEL}>Which events</p>
-              <p className="font-medium">Just the push event</p>
+              <p className="font-medium">
+                Let me select individual events: Pushes and Pull requests
+              </p>
+              <p className="mt-1 text-[13px] text-ink-muted">
+                Pushes bring commits. Pull requests show on the items they name.
+              </p>
             </div>
           </div>
 
@@ -81,7 +87,7 @@ export const WebhookDialog: React.FC<{
               rel="noreferrer"
               className={`${isWaiting ? BUTTON_PRIMARY : BUTTON_SECONDARY} mt-6`}
             >
-              Open GitHub's webhook form
+              {isWaiting ? "Open GitHub's webhook form" : "Open the webhooks on GitHub"}
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
           )}

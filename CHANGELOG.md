@@ -16,6 +16,9 @@ date. Smaller changes are in the
   `release_version`.
   ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131),
   [#132](https://github.com/harshdeepsingh888-ps/Devforge/pull/132))
+- **Two people taking the same item.** Whoever is later is told that somebody else has it now, and can
+  choose again. Until now the later one won without a word. Claude says whose an item was.
+  ([#138](https://github.com/harshdeepsingh888-ps/Devforge/pull/138))
 - **An epic with nothing left to do in it says so.** Its card and its line in the list read "All in it
   done", and one click in the epic finishes it. Claude is told too, and asks. Nothing moves by itself.
   ([#137](https://github.com/harshdeepsingh888-ps/Devforge/pull/137))

@@ -750,7 +750,12 @@ export class WorkspaceAssistant {
       seen: { descriptionVersion: item.descriptionVersion },
       via: this.via,
     });
+    const had = item.assigneeUserId;
     return `Changed ${await this.line(updated)}${
+      had && had !== this.userId && had !== updated.assigneeUserId
+        ? `\nUntil now it was assigned to ${await this.nameOf(had)}. Say so to the person.`
+        : ""
+    }${
       changes.description === undefined
         ? ""
         : `\nThe description_version is now ${updated.descriptionVersion}.`

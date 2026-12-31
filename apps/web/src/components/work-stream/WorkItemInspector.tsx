@@ -148,7 +148,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     async (updates: UpdateWorkItemInput): Promise<WorkItem | null> => {
       setError(null);
       try {
-        const updated = await api.updateWorkItem(workspace.id, item.id, updates, project.id);
+        const sent =
+          updates.assigneeUserId === undefined
+            ? updates
+            : { ...updates, seen: { ...updates.seen, assigneeUserId: item.assigneeUserId ?? null } };
+        const updated = await api.updateWorkItem(workspace.id, item.id, sent, project.id);
         onItemUpdated(updated);
         return updated;
       } catch (err) {
@@ -159,6 +163,10 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         if (err instanceof ApiError && err.errorType === "TEXT_CHANGED" && err.data) {
           onItemUpdated(err.data as WorkItem);
         } else {
+          // Shown with who has it now, so that they can choose again.
+          if (err instanceof ApiError && err.errorType === "ASSIGNEE_CHANGED" && err.data) {
+            onItemUpdated(err.data as WorkItem);
+          }
           setError(reason);
         }
         return null;

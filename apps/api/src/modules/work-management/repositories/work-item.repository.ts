@@ -77,7 +77,10 @@ export interface WorkItemRepository {
     workItemId: string,
     updates: Partial<WorkItem>,
     onlyIf?: Partial<
-      Pick<WorkItem, "title" | "description" | "workflowStateId" | "type" | "parentId">
+      Pick<
+        WorkItem,
+        "title" | "description" | "workflowStateId" | "type" | "parentId" | "assigneeUserId"
+      >
     >,
   ): Promise<WorkItem | null>;
 

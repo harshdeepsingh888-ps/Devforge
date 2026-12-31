@@ -796,6 +796,17 @@ test("an assistant hears when an epic has nothing left to do in it", async (t) =
   assert.match(text, new RegExp(`Everything in ${epic} "Billing" is done, but ${epic} itself is in In Progress\\.`));
 });
 
+test("an assistant says whose an item was when it gives it to somebody else", async (t) => {
+  const { call, project, person, join, workspaceId } = await atWork(t);
+  await join(workspaceId, (await person("Zed")).id, "DEVELOPER");
+  await call("create_items", { project, items: [{ type: "TASK", title: "One", assignee: "Zed" }] });
+  const give = async (assignee: string | null) => (await call("update_item", { item: `${project}-1`, assignee })).text;
+  assert.match(await give("me"), /Until now it was assigned to Zed\./);
+  assert.doesNotMatch(await give("Zed"), /Until now/);
+  assert.doesNotMatch(await give("Zed"), /Until now/);
+  assert.match(await give(null), /unassigned\nUntil now it was assigned to Zed\./);
+});
+
 test("an assistant finds what nobody has, and gives nothing to a viewer", async (t) => {
   const { call, project, person, join, workspaceId } = await atWork(t);
   const viewer = await person("Vera");

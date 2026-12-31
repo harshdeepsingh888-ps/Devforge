@@ -28,6 +28,7 @@ import {
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
   AssigneeCannotEditError,
+  AssigneeChangedError,
   ProjectArchivedError,
   TargetProjectNotFoundError,
   WorkItemTiedToProjectError,
@@ -154,11 +155,15 @@ export interface UpdateWorkItemParams {
   teamId?: string | null | undefined;
   parentId?: string | null | undefined;
   /**
-   * The texts the writer had in front of them. If one of them changed since, the
-   * save is refused instead of replacing a text nobody saw.
+   * What the writer had in front of them. If one of them changed since, the save is
+   * refused instead of replacing what nobody saw.
    */
   seen?:
-    | { title?: string | undefined; descriptionVersion?: string | undefined }
+    | {
+        title?: string | undefined;
+        descriptionVersion?: string | undefined;
+        assigneeUserId?: string | null | undefined;
+      }
     | undefined;
   via?: ChangedVia | undefined;
 }
@@ -932,6 +937,13 @@ export class WorkItemService {
     ) {
       throw new WorkItemTextChangedError("description", existing);
     }
+    if (
+      updates.assigneeUserId !== undefined &&
+      seen?.assigneeUserId !== undefined &&
+      seen.assigneeUserId !== existing.assigneeUserId
+    ) {
+      throw new AssigneeChangedError(existing);
+    }
 
     const updated = await this.workItemRepo.update(
       params.workspaceId,
@@ -941,6 +953,10 @@ export class WorkItemService {
         ...(updates.title !== undefined && { title: existing.title }),
         ...(updates.description !== undefined && {
           description: existing.description,
+        }),
+        // The history names both, so it has to be the one who had it.
+        ...(updates.assigneeUserId !== undefined && {
+          assigneeUserId: existing.assigneeUserId,
         }),
         // It may have been started since it was read.
         ...((updates.ideaSince || updates.nextSince) && {
@@ -970,6 +986,12 @@ export class WorkItemService {
         throw new WorkItemHierarchyInvalidError(
           `Someone changed the type of ${current.key} or what it belongs to a moment ago. Look at it again.`,
         );
+      }
+      if (
+        updates.assigneeUserId !== undefined &&
+        current.assigneeUserId !== existing.assigneeUserId
+      ) {
+        throw new AssigneeChangedError(current);
       }
       throw new WorkItemTextChangedError(
         current.title !== existing.title ? "title" : "description",

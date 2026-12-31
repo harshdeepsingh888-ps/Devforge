@@ -138,6 +138,23 @@ export class WorkItemTextChangedError extends Error {
   }
 }
 
+/** Two people gave the item to somebody, and the later one did not know of the other. */
+export class AssigneeChangedError extends Error {
+  readonly code = "ASSIGNEE_CHANGED";
+
+  constructor(
+    /** The item as it is now, so that they can decide. */
+    readonly current: WorkItem,
+  ) {
+    super(
+      current.assigneeUserId
+        ? `Somebody else took ${current.key} or was given it in the meantime. Your change was not saved.`
+        : `The assignee of ${current.key} was taken off in the meantime. Your change was not saved.`,
+    );
+    this.name = "AssigneeChangedError";
+  }
+}
+
 export class WorkItemHasChildrenError extends Error {
   readonly code = "WORK_ITEM_HAS_CHILDREN";
 

@@ -15,7 +15,7 @@ export type NotFoundReason = "address" | "workspace" | "project";
 
 export type ViewDecision<W, P> =
   /** The workspace picker. */
-  | { view: "home" }
+  | { view: "workspaces" }
   /** "Let Claude in?", asked before any workspace is open. */
   | { view: "authorize" }
   /** One safe message for: no such page, no such workspace, no such project. */
@@ -49,8 +49,10 @@ export function resolveView<
 >(input: ResolveViewInput<W, P>): ViewDecision<W, P> {
   const { route, workspaces, projects, projectsLoadedFor } = input;
 
-  if (route.kind === "home") {
-    return { view: "home" };
+  // The bare address gets here only with an invitation, which is answered in
+  // the picker. Otherwise App shows the landing page before anything is loaded.
+  if (route.kind === "workspaces" || route.kind === "home") {
+    return { view: "workspaces" };
   }
 
   if (route.kind === "authorize") {
@@ -58,9 +60,10 @@ export function resolveView<
   }
 
   // The account screens are for people who are not signed in. Someone who
-  // is, and lands on one (signing in from it, an old bookmark), goes home.
+  // is, and lands on one (signing in from it, an old bookmark), goes to
+  // their workspaces.
   if (route.kind === "sign-in" || route.kind === "register") {
-    return { view: "redirect", to: { kind: "home" } };
+    return { view: "redirect", to: { kind: "workspaces" } };
   }
 
   if (route.kind === "not-found") {

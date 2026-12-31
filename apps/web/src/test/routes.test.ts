@@ -12,6 +12,8 @@ const NOT_FOUND: AppRoute = { kind: "not-found" };
 
 test("@devforge/web: Routes — each address shape parses to its route", () => {
   assert.deepEqual(parseRoute("/"), { kind: "home" });
+  assert.deepEqual(parseRoute("/workspaces"), { kind: "workspaces" });
+  assert.deepEqual(parseRoute("/workspaces/ws1"), NOT_FOUND);
   assert.deepEqual(parseRoute("/w/ws1"), { kind: "workspace", workspaceId: "ws1" });
   assert.deepEqual(parseRoute("/w/ws1/delivery"), { kind: "delivery", workspaceId: "ws1" });
   assert.deepEqual(parseRoute("/w/ws1/decisions"), { kind: "decisions", workspaceId: "ws1" });
@@ -69,6 +71,7 @@ test("@devforge/web: Routes — real id formats (cuid and uuid) are accepted", (
 test("@devforge/web: Routes — build and parse round-trip", () => {
   const routes: AppRoute[] = [
     { kind: "home" },
+    { kind: "workspaces" },
     { kind: "sign-in" },
     { kind: "register" },
     { kind: "authorize" },

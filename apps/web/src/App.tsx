@@ -640,13 +640,13 @@ export const App: React.FC = () => {
   /*
    * SWITCH WORKSPACE
    *
-   * Going home shows the real workspace list. A new history entry, so back
+   * Shows the real workspace list. A new history entry, so back
    * returns to the workspace that was open.
    */
   const handleSwitchWorkspace = (): void => {
     setError(null);
 
-    navigate({ kind: "home" });
+    navigate({ kind: "workspaces" });
   };
 
   /*
@@ -662,7 +662,7 @@ export const App: React.FC = () => {
   const handleLeaveWorkspace = (): void => {
     setError(null);
 
-    navigate({ kind: "home" }, { replace: true });
+    navigate({ kind: "workspaces" }, { replace: true });
     void loadWorkspaces();
   };
 
@@ -710,28 +710,34 @@ export const App: React.FC = () => {
   };
 
   /*
+   * THE LANDING PAGE
+   *
+   * The bare address "/" shows it to everybody, so the address people pass on
+   * always opens the same page. It needs nothing from the server. Only an
+   * invite link goes past it: someone who followed one came to answer it.
+   */
+  if (route.kind === "home" && !pendingInvitationToken) {
+    return (
+      <Landing
+        onOpenWorkspaces={
+          isAuthenticated ? () => navigate({ kind: "workspaces" }) : undefined
+        }
+        onSignIn={() => navigate({ kind: "sign-in" })}
+        onRegister={() => navigate({ kind: "register" })}
+        onDemoStarted={handleDemoStarted}
+      />
+    );
+  }
+
+  /*
    * GATE 0 — AUTHENTICATION
    *
-   * Signed out, the bare address "/" is the landing page, unless an invite
-   * link is waiting: someone who followed one needs the account screen, not
-   * a sales page.
-   *
-   * Every other address is left alone and shows the account screen, so after
-   * signing in the user lands on the address they came for. "/sign-in" and
-   * "/register" are the account screen's own addresses; signing in from
-   * either goes home (see resolveView).
+   * Signed out, every address is left alone and shows the account screen, so
+   * after signing in the user lands on the address they came for. "/sign-in"
+   * and "/register" are the account screen's own addresses; signing in from
+   * either goes to the workspaces (see resolveView).
    */
   if (!isAuthenticated) {
-    if (route.kind === "home" && !pendingInvitationToken) {
-      return (
-        <Landing
-          onSignIn={() => navigate({ kind: "sign-in" })}
-          onRegister={() => navigate({ kind: "register" })}
-          onDemoStarted={handleDemoStarted}
-        />
-      );
-    }
-
     // Somebody invited, or asked by an assistant, would lose what they came for.
     const canLeave = !pendingInvitationToken && route.kind !== "authorize";
 
@@ -787,7 +793,7 @@ export const App: React.FC = () => {
     return (
       <Authorize
         workspaces={workspaces}
-        onHome={() => navigate({ kind: "home" })}
+        onHome={() => navigate({ kind: "workspaces" })}
         // Stays on this address, so the next person to sign in is asked again.
         onUseAnotherAccount={() => void api.logout()}
       />
@@ -804,7 +810,7 @@ export const App: React.FC = () => {
     return (
       <RouteNotFound
         reason={decision.reason}
-        onGoHome={() => navigate({ kind: "home" })}
+        onGoHome={() => navigate({ kind: "workspaces" })}
       />
     );
   }
@@ -818,11 +824,16 @@ export const App: React.FC = () => {
    * Existing workspaces:
    *   WorkspaceGate shows Select Workspace.
    */
-  if (decision.view === "home") {
+  if (decision.view === "workspaces") {
     return (
       <WorkspaceGate
         workspaces={workspaces}
         initialInvitationToken={pendingInvitationToken}
+        onHome={
+          pendingInvitationToken
+            ? undefined
+            : () => navigate({ kind: "home" })
+        }
         onSelectWorkspace={
           handleSelectWorkspace
         }

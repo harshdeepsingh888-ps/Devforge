@@ -13,6 +13,10 @@ date. Smaller changes are in the
   the app without being signed in saw only the sign-in form, with no way to the page that
   shows what DevForge is.
   ([#113](https://github.com/harshdeepsingh888-ps/Devforge/pull/113))
+- **The bare address always opens the landing page**, also for somebody who is signed in.
+  "Open your workspaces" leads on from there; the list of workspaces moved to
+  `/workspaces`.
+  ([#114](https://github.com/harshdeepsingh888-ps/Devforge/pull/114))
 
 ### Security
 

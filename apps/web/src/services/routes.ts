@@ -2,8 +2,8 @@
  * The app's addresses, as pure functions. No React, no window, so they are
  * testable under node --test like the other service modules.
  *
- *   /                                      home (workspace picker; the landing
- *                                          page for visitors who are signed out)
+ *   /                                      the landing page, signed in or not
+ *   /workspaces                            choosing a workspace
  *   /sign-in, /register                    the account screen, in either mode
  *   /authorize?client_id=...               an assistant asks to be let in
  *   /w/<workspaceId>                       a workspace
@@ -25,6 +25,7 @@
 
 export type AppRoute =
   | { kind: "home" }
+  | { kind: "workspaces" }
   | { kind: "sign-in" }
   | { kind: "register" }
   | { kind: "authorize" }
@@ -80,6 +81,10 @@ export function parseRoute(pathname: string): AppRoute {
 
   if (trimmed === "/") {
     return { kind: "home" };
+  }
+
+  if (trimmed === "/workspaces") {
+    return { kind: "workspaces" };
   }
 
   if (trimmed === "/sign-in") {
@@ -177,6 +182,8 @@ export function buildPath(route: AppRoute): string {
     case "home":
     case "not-found":
       return "/";
+    case "workspaces":
+      return "/workspaces";
     case "sign-in":
       return "/sign-in";
     case "register":

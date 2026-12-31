@@ -18,6 +18,8 @@ interface WorkspaceGateProps {
   workspaces: Workspace[];
   /** Token taken from an opened invite link; owned by App so it survives this gate remounting. */
   initialInvitationToken?: string | null;
+  /** When given, the mark leads to the landing page. */
+  onHome?: () => void;
   onSelectWorkspace: (workspace: Workspace) => void;
   onWorkspaceCreated: (workspace: Workspace) => void;
   onWorkspaceJoined: (workspace: Workspace) => void;
@@ -156,6 +158,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
   onWorkspaceCreated,
   onWorkspaceJoined,
   onLogout,
+  onHome,
 }) => {
   const isEmpty = workspaces.length === 0;
 
@@ -167,6 +170,7 @@ export const WorkspaceGate: React.FC<WorkspaceGateProps> = ({
           ? "A workspace holds your projects and the people who work on them."
           : undefined
       }
+      onHome={onHome}
     >
       <div className="space-y-8">
         {!isEmpty && (

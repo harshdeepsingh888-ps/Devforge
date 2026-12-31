@@ -70,6 +70,8 @@ export class PrismaProjectRepository implements ProjectRepository {
   async findAllByWorkspaceId(workspaceId: string): Promise<Project[]> {
     const projects = await this.database.project.findMany({
       where: { workspaceId },
+      // Without an order, a project changed its place whenever its row was written.
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return projects.map(toProjectDomain);
   }

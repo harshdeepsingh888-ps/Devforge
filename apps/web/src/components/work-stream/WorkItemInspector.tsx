@@ -81,6 +81,25 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     };
   }, []);
 
+  // The board can be older than what somebody did meanwhile.
+  const updateRef = useRef(onItemUpdated);
+  updateRef.current = onItemUpdated;
+  const shownAt = useRef(item.updatedAt);
+  shownAt.current = item.updatedAt;
+  useEffect(() => {
+    let isCurrent = true;
+    api.getWorkItem(workspace.id, item.id).then(
+      (stored) => {
+        // Not over a change made here while this was on its way.
+        if (isCurrent && (stored.updatedAt ?? "") > (shownAt.current ?? "")) updateRef.current(stored);
+      },
+      (err: unknown) => console.error("Failed to refresh the item:", err),
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [workspace.id, item.id]);
+
   const role = workspace.membership?.role;
   const canEdit = role !== "VIEWER";
   const states = workflow?.states ?? [];

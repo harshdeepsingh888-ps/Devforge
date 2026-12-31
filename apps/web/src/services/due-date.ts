@@ -24,6 +24,11 @@ export function formatDay(day: string, { withYear = true } = {}): string {
   });
 }
 
+/** Behind us, today, or in the seven days after it. */
+export function isDueSoon(dueDate: string, now: Date = new Date()): boolean {
+  return dueDate <= today(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
+}
+
 export interface Due {
   label: string;
   urgency: "late" | "today" | "later";

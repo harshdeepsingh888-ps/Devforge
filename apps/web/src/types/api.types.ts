@@ -267,6 +267,25 @@ export interface WorkspaceOverview {
   projectCount: number;
 }
 
+export interface WaitingItem {
+  id: string;
+  key: string;
+  type: WorkItem["type"];
+  title: string;
+  priority: WorkItem["priority"];
+  dueDate: string | null;
+  assignee: string | null;
+  project: { id: string; name: string };
+}
+
+/** What stands still until the signed-in person does something. */
+export interface Waiting {
+  reviews: WaitingItem[];
+  /** Can reach a day further than what is shown; the reader's own day decides. */
+  dated: WaitingItem[];
+  decisions: { id: string; title: string; project: { id: string; name: string } | null }[];
+}
+
 /** What is behind a work item: the decisions, the code, and where it runs. */
 export interface ItemThread {
   decisions: {

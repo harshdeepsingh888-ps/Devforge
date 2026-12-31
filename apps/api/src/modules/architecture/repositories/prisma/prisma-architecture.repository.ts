@@ -45,6 +45,19 @@ export class PrismaArchitectureDecisionRepository
     return found ? this.mapToDomain(found) : null;
   }
 
+  async findByStatus(
+    workspaceId: string,
+    status: AdrStatus,
+    limit: number,
+  ): Promise<ArchitectureDecision[]> {
+    const records = await this.prisma.architectureDecision.findMany({
+      where: { workspaceId, status },
+      orderBy: { createdAt: "desc" },
+      take: limit,
+    });
+    return records.map((record) => this.mapToDomain(record));
+  }
+
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | null,

@@ -7,8 +7,9 @@ import { Dialog } from "../components/ui/Dialog";
 import { BUTTON_ICON } from "../components/ui/controls";
 import { ItemRefsProvider } from "../context/ItemRefsContext";
 import { useNavigate } from "../context/NavigateContext";
-import { useTitle } from "../hooks/useTitle";
 import { PeopleProvider, usePeople } from "../context/PeopleContext";
+import { WaitingProvider } from "../context/WaitingContext";
+import { useTitle } from "../hooks/useTitle";
 import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
 import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
@@ -35,7 +36,12 @@ interface AppShellProps {
 export const AppShell: React.FC<AppShellProps> = (props) => (
   <PeopleProvider key={props.workspace.id} workspaceId={props.workspace.id}>
     <ItemRefsProvider workspaceId={props.workspace.id}>
-      <Shell {...props} />
+      <WaitingProvider
+        workspaceId={props.workspace.id}
+        screen={props.activeProject?.id ?? props.openSection ?? ""}
+      >
+        <Shell {...props} />
+      </WaitingProvider>
     </ItemRefsProvider>
   </PeopleProvider>
 );

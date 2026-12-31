@@ -44,6 +44,7 @@ import {
 } from "../components/ui/controls";
 import { useNavigate } from "../context/NavigateContext";
 import { usePeople } from "../context/PeopleContext";
+import { useWaiting } from "../context/WaitingContext";
 import { useTheme } from "../context/ThemeContext";
 import { roleLabel } from "../services/labels";
 import { IS_MAC } from "../services/search";
@@ -152,6 +153,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { members, membersById } = usePeople();
   const { mode, setMode } = useTheme();
   const navigate = useNavigate();
+  const { count: waitingCount } = useWaiting();
   const [isCreating, setIsCreating] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
@@ -347,6 +349,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             <Icon className="h-4 w-4 text-ink-muted" aria-hidden="true" />
             {SECTION_NAMES[section]}
+            {section === "overview" && waitingCount > 0 && (
+              <span className="ml-auto rounded-full bg-accent px-1.5 text-xs font-semibold tabular-nums text-accent-fg">
+                {waitingCount}
+                <span className="sr-only"> waiting for you</span>
+              </span>
+            )}
             {section === "search" && (
               <kbd className="ml-auto hidden font-sans text-xs font-normal text-ink-muted md:inline">
                 {IS_MAC ? "⌘ K" : "Ctrl K"}

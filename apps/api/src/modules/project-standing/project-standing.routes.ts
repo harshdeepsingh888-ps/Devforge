@@ -50,6 +50,27 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
     }),
   );
 
+  app.get<{ Params: { workspaceId: string } }>(
+    "/waiting",
+    {
+      schema: {
+        tags: ["Projects"],
+        summary: "See what waits for you",
+        description:
+          "Work in the state In Review, open work of yours or of nobody that is due within about a week or was due before, and, for an admin, proposed decisions, from every project that is not archived. Empty for somebody who can only look.",
+        params: { type: "object", required: ["workspaceId"], properties: { workspaceId: text } },
+        response: { 200: standingResponse },
+      },
+    },
+    async (request) => ({
+      data: await projectStandingService.describeWaiting({
+        workspaceId: request.params.workspaceId,
+        userId: request.auth!.userId,
+        role: request.workspaceContext!.membership.role,
+      }),
+    }),
+  );
+
   app.get<{ Params: { workspaceId: string; projectId: string } }>(
     "/projects/:projectId/standing",
     {

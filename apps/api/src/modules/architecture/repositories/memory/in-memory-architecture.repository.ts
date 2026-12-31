@@ -45,6 +45,16 @@ export class InMemoryArchitectureDecisionRepository
     return adr;
   }
 
+  async findByStatus(
+    workspaceId: string,
+    status: AdrStatus,
+    limit: number,
+  ): Promise<ArchitectureDecision[]> {
+    return (await this.findByWorkspace(workspaceId))
+      .filter((adr) => adr.status === status)
+      .slice(0, limit);
+  }
+
   async findByWorkspace(
     workspaceId: string,
     projectId?: string | null,

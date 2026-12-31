@@ -107,7 +107,7 @@ export function createMcpServer(
     "get_workspace",
     {
       title: "Look at the workspace",
-      description: "The projects with how far each is and when something last happened, the people, and the states of work. Start here when you do not know them.",
+      description: "The projects with how far each is and when something last happened, what waits for the person (reviews, due dates, proposed decisions), the people, and the states of work. Start here when you do not know them.",
       inputSchema: z.strictObject({}),
       annotations: READS,
     },

@@ -224,6 +224,10 @@ test("an item comes with the decisions and commits behind it", async (t) => {
     project,
     items: [`${project}-1`],
   });
+  assert.match(
+    (await call("get_workspace")).text,
+    /Waits for the person you act for:\n- to accept or reject: Refund to the same card\n/,
+  );
   const { id } = await prisma.workItem.findFirstOrThrow({ where: { workspaceId } });
   const repository = await prisma.repository.create({
     data: { workspaceId, name: "shop", externalId: random(), url: "https://github.com/x/shop" },

@@ -8,9 +8,12 @@ import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import { openBlockers } from "../work-management/blockers.js";
+import { byDueDate } from "../work-management/due-date.js";
 import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
 import { resolvePeople, withPeople, type PersonSummary } from "../work-management/work-management.people.js";
 import type { WorkspaceRepository } from "../workspaces/workspace.repository.js";
+import type { WorkspaceRole } from "../workspaces/workspace.types.js";
+import { describeWaiting, type Waiting } from "./waiting.service.js";
 import {
   WorkspaceNotFoundError,
   WorkspacePermissionDeniedError,
@@ -135,7 +138,7 @@ export interface ProjectStanding {
    * nobody left a trace on come after the others.
    */
   doing: OpenWork[];
-  /** Most urgent first. */
+  /** Most urgent first, and of those equally urgent the one due first. */
   next: StandingItem[];
   /** Newest first. `ideaCount` also counts those left out. */
   ideas: StandingIdea[];
@@ -411,6 +414,15 @@ export class ProjectStandingService {
     };
   }
 
+  /** What stands still until this person does something. */
+  describeWaiting(viewer: {
+    workspaceId: string;
+    userId: string;
+    role: WorkspaceRole;
+  }): Promise<Waiting> {
+    return describeWaiting(this.deps, viewer);
+  }
+
   /** Null when the workspace has no such project. */
   async describe(
     workspaceId: string,
@@ -437,7 +449,9 @@ export class ProjectStandingService {
     const { groupIds, done, doing, waiting, counts } = sortOut(items, states);
     waiting.sort(
       (a, b) =>
-        MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] || a.number - b.number,
+        MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] ||
+        byDueDate(a, b) ||
+        a.number - b.number,
     );
 
     const [found, timeline] = await Promise.all([

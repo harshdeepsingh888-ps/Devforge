@@ -20,6 +20,13 @@ export interface ArchitectureDecisionRepository {
     limit?: number,
   ): Promise<ArchitectureDecision[]>;
 
+  /** Newest first. */
+  findByStatus(
+    workspaceId: string,
+    status: AdrStatus,
+    limit: number,
+  ): Promise<ArchitectureDecision[]>;
+
   update(
     workspaceId: string,
     adrId: string,

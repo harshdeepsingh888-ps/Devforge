@@ -173,12 +173,14 @@ export function blockedBy(
     .map(({ key, title }) => key ?? title);
 }
 
-/** Most urgent first, then newest first. */
+/** Most urgent first. Of those equally urgent what is due first, then the newest. */
 export function sortByUrgency(items: readonly WorkItem[]): WorkItem[] {
   return [...items].sort(
     (a, b) =>
       PRIORITY_ORDER[a.priority ?? "MEDIUM"] -
         PRIORITY_ORDER[b.priority ?? "MEDIUM"] ||
+      // Written this way, days sort like text. Without one it can wait.
+      (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") ||
       (b.createdAt ?? "").localeCompare(a.createdAt ?? ""),
   );
 }

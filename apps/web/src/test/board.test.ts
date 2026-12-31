@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   blockedBy,
+  finishedInside,
   canDrop,
   NO_FILTERS,
   UNASSIGNED,
@@ -69,6 +70,21 @@ test("board: an item is blocked by what is not finished, until it is finished it
   assert.deepEqual(blockedBy({ ...waiting, workflowStateId: "done" }, others, states), []);
   // An older API sends none.
   assert.deepEqual(blockedBy(item("e"), others, states), []);
+});
+
+test("board: an epic with nothing left to do in it is pointed out until it is finished", () => {
+  const epic = item("e", { type: "EPIC", workflowStateId: "doing" });
+  const inside = (id: string, workflowStateId: string, more = {}) =>
+    item(id, { parentId: "e", workflowStateId, ...more });
+  const found = (...items: ReturnType<typeof item>[]) => [...finishedInside(items, states)];
+
+  assert.deepEqual(found(epic, inside("a", "done"), inside("b", "canceled")), ["e"]);
+  assert.deepEqual(found(epic, inside("a", "done"), inside("b", "review")), []);
+  assert.deepEqual(found(epic, inside("a", "done"), inside("b", "backlog", { ideaSince: "2026-12-01" })), ["e"]);
+  // Nothing in it, or nothing that was done: no reason to call it finished.
+  assert.deepEqual(found(epic), []);
+  assert.deepEqual(found(epic, inside("a", "canceled")), []);
+  assert.deepEqual(found({ ...epic, workflowStateId: "done" }, inside("a", "done")), []);
 });
 
 test("board: a review column can be added after the only state in progress", () => {

@@ -218,6 +218,38 @@ export function progressOf(
   return { ...counts, total: counts.cold + counts.hot + counts.cool };
 }
 
+/**
+ * The epics and features that are still open although the work in them is over. Whether
+ * more has to come is for people to say, so nothing moves by itself.
+ */
+export function finishedInside(
+  items: readonly WorkItem[],
+  states: readonly WorkflowState[],
+): ReadonlySet<string> {
+  const heats = new Map(states.map((state) => [state.id, heatOf(state)]));
+  const heatOfItem = (item: WorkItem): Heat => heats.get(item.workflowStateId ?? "") ?? "cold";
+  const isOver = (item: WorkItem): boolean => ["cool", "dropped"].includes(heatOfItem(item));
+
+  const inside = new Map<string, WorkItem[]>();
+  for (const item of items) {
+    if (!item.parentId || isIdea(item)) continue;
+    inside.set(item.parentId, [...(inside.get(item.parentId) ?? []), item]);
+  }
+  return new Set(
+    items
+      .filter((item) => {
+        const work = inside.get(item.id) ?? [];
+        return (
+          !isIdea(item) &&
+          !isOver(item) &&
+          work.every(isOver) &&
+          work.some((child) => heatOfItem(child) === "cool")
+        );
+      })
+      .map(({ id }) => id),
+  );
+}
+
 /** Adds the value if it is missing, removes it if it is there. */
 export const toggled = <T>(values: readonly T[], value: T): T[] =>
   values.includes(value)

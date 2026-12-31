@@ -4,6 +4,7 @@ import {
   Blocks,
   Bug,
   CalendarClock,
+  CheckCheck,
   ChevronsUp,
   Flame,
   Hourglass,
@@ -113,6 +114,15 @@ export const NextMark: React.FC<{ isNext: boolean | undefined }> = ({ isNext }) 
     <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-accent">
       <ListStart className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
       <span>Do next</span>
+    </span>
+  ) : null;
+
+/** An open epic or feature with nothing left to do in it. */
+export const FinishedInsideMark: React.FC<{ isFinished: boolean }> = ({ isFinished }) =>
+  isFinished ? (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-cool">
+      <CheckCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>All in it done</span>
     </span>
   ) : null;
 

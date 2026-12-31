@@ -4,6 +4,7 @@ import { ArrowRight, Ban, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { usePeople } from "../../context/PeopleContext";
 import {
   blockedBy,
+  finishedInside,
   heatOf,
   nextStates,
   sortByUrgency,
@@ -14,7 +15,15 @@ import type { WorkItem, WorkflowDetails, WorkflowState } from "../../types/api.t
 import { Avatar } from "../ui/Avatar";
 import { Menu, MenuHeading, MenuItem, MenuLine } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
-import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import {
+  BlockedMark,
+  DueMark,
+  FinishedInsideMark,
+  ItemKey,
+  NextMark,
+  PriorityMark,
+  TypeMark,
+} from "../ui/WorkItemMarks";
 import { BUTTON_ICON } from "../ui/controls";
 import { ItemLink } from "./ItemLink";
 
@@ -64,6 +73,7 @@ export const Board: React.FC<BoardProps> = ({
   const targets = dragged ? nextStates(dragged, workflow) : [];
   const titles = new Map(allItems.map(({ id, title }) => [id, title]));
   const sorted = sortByUrgency(items);
+  const readyToFinish = finishedInside(allItems, states);
   const lanes = states.filter((state) => heatOf(state) !== "dropped");
   const droppedCount = items.filter(
     (item) =>
@@ -137,6 +147,7 @@ export const Board: React.FC<BoardProps> = ({
                   key={item.id}
                   item={item}
                   waitsFor={blockedBy(item, allItems, states)}
+                  isFinishedInside={readyToFinish.has(item.id)}
                   parentTitle={item.parentId ? titles.get(item.parentId) : undefined}
                   targets={canEdit ? nextStates(item, workflow) : []}
                   states={states}
@@ -177,6 +188,8 @@ interface CardProps extends ItemActions {
   item: WorkItem;
   /** The keys of what it still waits for. */
   waitsFor: string[];
+  /** Still open, with nothing left to do in it. */
+  isFinishedInside: boolean;
   parentTitle: string | undefined;
   targets: WorkflowState[];
   states: readonly WorkflowState[];
@@ -191,6 +204,7 @@ interface CardProps extends ItemActions {
 const Card: React.FC<CardProps> = ({
   item,
   waitsFor,
+  isFinishedInside,
   parentTitle,
   targets,
   states,
@@ -245,6 +259,7 @@ const Card: React.FC<CardProps> = ({
           )}
           {!isDone && <DueMark dueDate={item.dueDate} />}
           <BlockedMark by={waitsFor} />
+          <FinishedInsideMark isFinished={isFinishedInside} />
           {item.storyPoints != null && (
             <span className="text-xs tabular-nums text-ink-muted">
               {item.storyPoints} {item.storyPoints === 1 ? "pt" : "pts"}

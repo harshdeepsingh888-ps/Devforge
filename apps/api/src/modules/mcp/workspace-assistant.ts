@@ -798,7 +798,10 @@ export class WorkspaceAssistant {
       ...refused.map(({ reason }) => `Not changed: ${reason}`),
       ...missing.map((key) => `Not changed: there is no item ${key}.`),
     ];
-    return { text: list(lines, "Nothing to do."), isError: changed.length + unchangedCount === 0 };
+    return {
+      text: list(lines, "Nothing to do.") + (await this.finishedAround(inOrder)),
+      isError: changed.length + unchangedCount === 0,
+    };
   }
 
   private async readChange(wanted: SharedChange, item: WorkItem): Promise<ItemsChange> {
@@ -850,7 +853,32 @@ export class WorkspaceAssistant {
     });
     // The workflow may have got the state just now.
     this.states.delete(item.workflowId);
-    return `Moved ${await this.line(dropped)}`;
+    return `Moved ${await this.line(dropped)}${await this.finishedAround([dropped])}`;
+  }
+
+  /** Says which epic or feature has nothing left to do in it since these moved. */
+  private async finishedAround(moved: readonly WorkItem[]): Promise<string> {
+    const isOver = async (item: WorkItem): Promise<boolean> =>
+      ["COMPLETED", "CANCELED"].includes((await this.stateOf(item)).category);
+    const parentIds = new Set<string>();
+    for (const item of moved) {
+      if (item.parentId && !item.ideaSince && (await isOver(item))) parentIds.add(item.parentId);
+    }
+
+    const lines: string[] = [];
+    for (const parent of await this.deps.workItems.findByIds(this.workspaceId, [...parentIds])) {
+      if (parent.ideaSince || (await isOver(parent))) continue;
+      const inside = (await this.deps.workItems.findChildren(this.workspaceId, parent.id)).filter(
+        ({ ideaSince }) => !ideaSince,
+      );
+      const states = await Promise.all(inside.map((item) => this.stateOf(item)));
+      if (states.some(({ category }) => category !== "COMPLETED" && category !== "CANCELED")) continue;
+      if (!states.some(({ category }) => category === "COMPLETED")) continue;
+      lines.push(
+        `\nEverything in ${parent.key} "${parent.title}" is done, but ${parent.key} itself is in ${await this.stateName(parent)}. Ask the person whether it is finished too.`,
+      );
+    }
+    return lines.join("");
   }
 
   private async moveTo(item: WorkItem, stateName: string): Promise<string> {
@@ -889,7 +917,7 @@ export class WorkspaceAssistant {
     }
     // Somebody else may have moved it there in the meantime.
     return changed[0]
-      ? `Moved ${await this.line(changed[0])}`
+      ? `Moved ${await this.line(changed[0])}${await this.finishedAround([changed[0]])}`
       : `Already there: ${await this.line(await this.findItem(item.key))}`;
   }
 

@@ -16,7 +16,6 @@ export interface Glyph {
 
 export const GLYPH_HEIGHT = 10;
 const LETTER_GAP = 1.1;
-const ROW_GAP = 1.6;
 
 const GLYPHS: Record<string, Glyph> = {
   D: {
@@ -71,9 +70,8 @@ const GLYPHS: Record<string, Glyph> = {
 export interface PlacedGlyph {
   letter: string;
   glyph: Glyph;
-  /** Centre of the letter, with the middle of the whole word at 0, 0. */
+  /** Centre of the letter, with the middle of the whole word at 0. */
   x: number;
-  y: number;
 }
 
 export interface WordLayout {
@@ -82,35 +80,26 @@ export interface WordLayout {
   letters: PlacedGlyph[];
 }
 
-/** Sets the rows one above the other, each centred. */
-export function layoutWord(rows: readonly string[]): WordLayout {
-  const rowWidth = (row: string): number =>
-    [...row].reduce((sum, letter) => sum + GLYPHS[letter]!.width, 0) +
-    LETTER_GAP * (row.length - 1);
+/** Sets the letters side by side. */
+export function layoutWord(text: string): WordLayout {
+  const glyphs = [...text].map((letter) => ({ letter, glyph: GLYPHS[letter]! }));
+  const width =
+    glyphs.reduce((sum, { glyph }) => sum + glyph.width, 0) + LETTER_GAP * (glyphs.length - 1);
 
-  const width = Math.max(...rows.map(rowWidth));
-  const height = rows.length * GLYPH_HEIGHT + (rows.length - 1) * ROW_GAP;
-
-  const letters = rows.flatMap((row, rowIndex) => {
-    let cursor = -rowWidth(row) / 2;
-    const y =
-      height / 2 - GLYPH_HEIGHT / 2 - rowIndex * (GLYPH_HEIGHT + ROW_GAP);
-
-    return [...row].map((letter) => {
-      const glyph = GLYPHS[letter]!;
-      const x = cursor + glyph.width / 2;
-      cursor += glyph.width + LETTER_GAP;
-      return { letter, glyph, x, y };
-    });
+  let cursor = -width / 2;
+  const letters = glyphs.map(({ letter, glyph }) => {
+    const x = cursor + glyph.width / 2;
+    cursor += glyph.width + LETTER_GAP;
+    return { letter, glyph, x };
   });
 
-  return { width, height, letters };
+  return { width, height: GLYPH_HEIGHT, letters };
 }
 
 /** The word as one SVG path (y down), for when there is no 3D. */
 export function wordPath(layout: WordLayout): string {
   return layout.letters
-    .flatMap(({ glyph, x, y }) =>
+    .flatMap(({ glyph, x }) =>
       [glyph.outline, glyph.hole ?? []]
         .filter((ring) => ring.length > 0)
         .map(
@@ -119,10 +108,7 @@ export function wordPath(layout: WordLayout): string {
               .map(
                 ([px, py]) =>
                   `${(layout.width / 2 + x - glyph.width / 2 + px).toFixed(2)} ${(
-                    layout.height / 2 -
-                    y +
-                    GLYPH_HEIGHT / 2 -
-                    py
+                    layout.height - py
                   ).toFixed(2)}`,
               )
               .join("L")}Z`,

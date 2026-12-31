@@ -17,6 +17,8 @@ date. Smaller changes are in the
   "Open your workspaces" leads on from there; the list of workspaces moved to
   `/workspaces`.
   ([#114](https://github.com/harshdeepsingh888-ps/Devforge/pull/114))
+- On a phone the name on the landing page stands on one line, as on a computer.
+  ([#115](https://github.com/harshdeepsingh888-ps/Devforge/pull/115))
 
 ### Security
 

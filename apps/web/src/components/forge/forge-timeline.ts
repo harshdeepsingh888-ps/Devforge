@@ -107,7 +107,6 @@ export function forgeFrame(time: number): ForgeFrame {
 }
 
 export interface HeroLayout {
-  rows: readonly string[];
   /** Width of the word as a share of the view. */
   wordWidth: number;
   /** Centre of the word, 0 at the top of the view and 1 at the bottom. */
@@ -118,26 +117,22 @@ export interface HeroLayout {
   anvilWidth: number;
 }
 
-const WIDE_ROWS = ["DEVFORGE"] as const;
-const TALL_ROWS = ["DEV", "FORGE"] as const;
-
 /** Where things rest for a view of this shape (width / height). */
 export function heroLayout(aspect: number): HeroLayout {
   if (aspect < 0.85) {
     return {
-      rows: TALL_ROWS,
-      wordWidth: 0.88,
-      wordY: 0.23,
+      wordWidth: 0.94,
+      wordY: 0.19,
       anvilX: 0.5,
-      anvilY: 0.51,
-      anvilWidth: 0.74,
+      // The hammer grows with the width of the view: this keeps it under the word.
+      anvilY: Math.max(0.42, 0.225 + 0.34 * aspect),
+      anvilWidth: 0.72,
     };
   }
 
   // The word fills the page from side to side, unless the view is so flat
   // that this would leave no room for the text below.
   return {
-    rows: WIDE_ROWS,
     wordWidth: Math.min(0.93, 2.05 / aspect),
     wordY: 0.31,
     anvilX: 0.75,

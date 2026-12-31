@@ -11,8 +11,11 @@ date. Smaller changes are in the
 
 - **Releases.** The Status page says what is finished and not released yet. Give it a version
   name, and it is written down what went out with it, to look up later or to copy as release
-  notes. An item opened again and finished once more goes into the next release too.
-  ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131))
+  notes. An item opened again and finished once more goes into the next release too. The
+  Delivery page lists the releases of all projects, and Claude can write one down with
+  `release_version`.
+  ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131),
+  [#132](https://github.com/harshdeepsingh888-ps/Devforge/pull/132))
 - **Overview: every project at a glance.** One page says how far each project is, how it was
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.

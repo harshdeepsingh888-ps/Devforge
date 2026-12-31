@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 
 import { api } from "../api/api";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
+import { ListSection } from "../components/ui/ListSection";
 import { RouteLink } from "../context/NavigateContext";
 import { formatWhen } from "../services/activity-labels";
 import {
@@ -11,13 +12,16 @@ import {
   positionIn,
   type Period,
 } from "../services/delivery";
+import { itemCount } from "../services/item-selection";
+import { signature } from "../services/standing";
 import { commitHref, commitTitle } from "../services/thread-labels";
-import type { DeliveryMetrics, Release } from "../types/api.types";
+import type { DeliveryMetrics, RecentRelease, Release } from "../types/api.types";
 
 interface Loaded {
   days: Period;
   metrics: DeliveryMetrics;
   releases: Release[];
+  versions: RecentRelease[];
 }
 
 interface DeliveryProps {
@@ -42,8 +46,10 @@ export const Delivery: React.FC<DeliveryProps> = ({ workspaceId }) => {
     Promise.all([
       api.getDeliveryMetrics(workspaceId, days),
       api.getReleases(workspaceId, days),
+      api.getRecentReleases(workspaceId, days),
     ]).then(
-      ([metrics, releases]) => isCurrent && setLoaded({ days, metrics, releases }),
+      ([metrics, releases, versions]) =>
+        isCurrent && setLoaded({ days, metrics, releases, versions }),
       () => isCurrent && setFailed(true),
     );
 
@@ -92,10 +98,22 @@ export const Delivery: React.FC<DeliveryProps> = ({ workspaceId }) => {
             <p role="status" className="text-ink-muted">
               Loading releases…
             </p>
-          ) : loaded.metrics.deployments === 0 ? (
+          ) : loaded.metrics.deployments === 0 && loaded.versions.length === 0 ? (
             <NothingShipped days={loaded.days} onLookBack={() => setDays(90)} />
           ) : (
-            <Shipped {...loaded} workspaceId={workspaceId} />
+            <div className="space-y-10">
+              {loaded.metrics.deployments > 0 && (
+                <Shipped {...loaded} workspaceId={workspaceId} />
+              )}
+              {loaded.versions.length > 0 && (
+                <Versions versions={loaded.versions} workspaceId={workspaceId} />
+              )}
+              {loaded.metrics.deployments === 0 && (
+                <p className="max-w-[60ch] text-[13px] text-ink-muted">
+                  No deployment was recorded in the last {loaded.days} days. {ABOUT_DEPLOYMENTS}
+                </p>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -103,22 +121,51 @@ export const Delivery: React.FC<DeliveryProps> = ({ workspaceId }) => {
   );
 };
 
+const ABOUT_DEPLOYMENTS = (
+  <>
+    Every successful deployment to production shows up here too, with the commit and the work it
+    was for. Deployments are recorded through the{" "}
+    <a href="/docs" className="text-ink underline underline-offset-2">
+      API
+    </a>
+    ; no build system is connected on its own yet.
+  </>
+);
+
+/** What somebody released by hand on the Status page of a project. */
+const Versions: React.FC<{ versions: RecentRelease[] } & DeliveryProps> = ({
+  versions,
+  workspaceId,
+}) => (
+  <ListSection title="Versions" hint="Released by hand on a project's Status page.">
+    {versions.map((version) => (
+      <li key={version.id} className="py-3">
+        <RouteLink
+          to={{ kind: "project-standing", workspaceId, projectId: version.projectId }}
+          className="font-medium [overflow-wrap:anywhere] hover:underline"
+        >
+          {version.projectName} {version.name}
+        </RouteLink>
+        <p className="mt-0.5 text-[13px] text-ink-muted">
+          {itemCount(version.itemCount)}, {formatWhen(version.releasedAt)}, {signature(version)}
+        </p>
+      </li>
+    ))}
+  </ListSection>
+);
+
 const NothingShipped: React.FC<{ days: Period; onLookBack: () => void }> = ({
   days,
   onLookBack,
 }) => (
   <div className="max-w-[60ch]">
     <h2 className="font-display text-2xl [text-wrap:balance]">
-      Nothing reached production in the last {days} days
+      Nothing was released in the last {days} days
     </h2>
     <p className="mt-3 text-ink-secondary">
-      Every successful deployment to production shows up here, with the commit and
-      the work it was for. Deployments are recorded through the{" "}
-      <a href="/docs" className="text-ink underline underline-offset-2">
-        API
-      </a>
-      ; no build system is connected on its own yet.
+      When a version is out, press “Release…” on the Status page of its project, or tell Claude.
     </p>
+    <p className="mt-3 text-ink-secondary">{ABOUT_DEPLOYMENTS}</p>
     {days < 90 && (
       <button type="button" onClick={onLookBack} className={`${BUTTON_SECONDARY} mt-5`}>
         Look back 90 days
@@ -138,10 +185,10 @@ const Shipped: React.FC<Loaded & DeliveryProps> = ({
   const pace = formatPace(deployments, days);
 
   return (
-    <>
+    <div>
       <dl className="flex flex-wrap gap-x-14 gap-y-6">
         <div>
-          <dt className="text-[13px] text-ink-muted">Released in {days} days</dt>
+          <dt className="text-[13px] text-ink-muted">Deployed in {days} days</dt>
           <dd className="mt-1 font-display text-4xl tabular-nums">{deployments}</dd>
           {pace && <dd className="mt-1 text-[13px] text-ink-secondary">{pace}</dd>}
         </div>
@@ -180,7 +227,7 @@ const Shipped: React.FC<Loaded & DeliveryProps> = ({
         </div>
       </div>
 
-      <h2 className="mt-8 font-display text-base">Releases</h2>
+      <h2 className="mt-8 font-display text-base">Deployments</h2>
       <ol className="mt-2 divide-y divide-line border-y border-line">
         {releases.map((release) => (
           <ReleaseRow
@@ -196,7 +243,7 @@ const Shipped: React.FC<Loaded & DeliveryProps> = ({
           The newest {releases.length} of {deployments} are listed.
         </p>
       )}
-    </>
+    </div>
   );
 };
 
@@ -242,7 +289,7 @@ const ReleaseRow: React.FC<{
         <p className="text-ink-secondary">{formatWhen(release.deployedAt)}</p>
         {leadTimeMs === null ? (
           <p className="mt-1 text-ink-muted">
-            {isFirst ? "Commit date is unclear" : "Released before"}
+            {isFirst ? "Commit date is unclear" : "Deployed before"}
           </p>
         ) : (
           <>

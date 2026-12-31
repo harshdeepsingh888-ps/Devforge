@@ -463,12 +463,15 @@ model ProjectNote {
 
 /// A version somebody released by hand. Deployments are something else: a commit in production.
 model ProjectRelease {
-  id           String   @id @default(cuid())
-  workspaceId  String
-  projectId    String
-  authorUserId String?
-  name         String
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  workspaceId   String
+  projectId     String
+  authorUserId  String?
+  name          String
+  /// Made by a tool such as Claude, on behalf of the author.
+  byAssistant   Boolean  @default(false)
+  assistantName String?
+  createdAt     DateTime @default(now())
 
   workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   project   Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)

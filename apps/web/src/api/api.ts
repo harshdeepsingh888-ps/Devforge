@@ -33,6 +33,7 @@ import type {
   Project,
   ProjectAbout,
   ProjectReleases,
+  RecentRelease,
   ProjectStanding,
   ProjectStatus,
   Release,
@@ -725,6 +726,13 @@ export const api = {
   ): Promise<ProjectStanding> {
     return apiFetch<ProjectStanding>(
       `/api/workspaces/${workspaceId}/projects/${projectId}/standing`,
+    );
+  },
+
+  /** Versions released by hand, of all projects. Newest first, at most 50. */
+  async getRecentReleases(workspaceId: string, days: number): Promise<RecentRelease[]> {
+    return apiFetch<RecentRelease[]>(
+      `/api/workspaces/${workspaceId}/project-releases?days=${days}`,
     );
   },
 

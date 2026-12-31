@@ -209,7 +209,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
 
   const everything = async (workspace: string, token: string, ids: Record<string, string>) =>
     Promise.all(
-      ["", "/members", "/teams", "/projects", "/adrs", "/repositories", "/invitations", "/workflows"]
+      ["", "/project-releases", "/members", "/teams", "/projects", "/adrs", "/repositories", "/invitations", "/workflows"]
         .concat(`/work-items/${ids.workItemId}`, `/work-items/${ids.workItemId}/comments`)
         .concat(`/work-items/${ids.workItemId}/history`, `/work-items/${ids.workItemId}/thread`)
         .concat(`/projects/${ids.projectId}/releases`)

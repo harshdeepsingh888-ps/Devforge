@@ -44,7 +44,8 @@ Everything in this list is in the web app and covered by tests.
 - **Overview.** How far every project is, how it was left and what was worked on last.
 - **Search and My work.** One search through items, comments, notes, commits and
   decisions of every project, and one page with everything assigned to you.
-- **Delivery.** What reached production, how often, and how long each commit took.
+- **Delivery.** What reached production, how often, and how long each commit took. And the
+  versions released by hand, with what was finished for each.
 - **Addresses that work.** Every workspace, project, decision and open work item
   has its own URL, so links can be shared and the back button behaves. An address is only
   a hint: if you cannot see what it points at, you get the same "not found, or

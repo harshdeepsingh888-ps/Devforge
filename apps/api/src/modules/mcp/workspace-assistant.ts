@@ -6,6 +6,10 @@ import type {
   StandingItem,
   StandingNote,
 } from "../project-standing/project-standing.service.js";
+import type {
+  ProjectReleases,
+  ProjectReleasesService,
+} from "../project-standing/project-releases.service.js";
 import type { ItemThreadRepository } from "../traceability/item-thread.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
@@ -43,6 +47,7 @@ export interface AssistantDependencies {
   workItemService: WorkItemService;
   architectureService: ArchitectureService;
   projectStandingService: ProjectStandingService;
+  projectReleasesService: ProjectReleasesService;
   threads: ItemThreadRepository;
   search?: SearchRepository | undefined;
   projects: ProjectRepository;
@@ -137,6 +142,7 @@ const list = (lines: string[], whenEmpty: string): string =>
 
 /** Of a longer text only how it begins, where many are listed. */
 const GLANCE = 200;
+const itemCount = (count: number): string => (count === 1 ? "1 item" : `${count} items`);
 const inOneLine = (text: string): string => {
   const line = text.replace(/\s+/g, " ").trim();
   return line.length > GLANCE ? `${line.slice(0, GLANCE).trimEnd()}…` : line;
@@ -144,6 +150,19 @@ const inOneLine = (text: string): string => {
 
 const fromTo = (from: string | number | null, to: string | number | null): string =>
   `from ${from ?? "nothing"} to ${to ?? "nothing"}`;
+
+/** Nothing until somebody releases: not every project has versions. */
+function describeReleases({ releases, unreleased }: ProjectReleases): string[] {
+  const [last] = releases;
+  if (!last) return [];
+  const listed = unreleased.slice(0, FINISHED_LISTED);
+  return [
+    "",
+    `Last release: "${last.name}" on ${day(last.releasedAt)} by ${signature(last)}, ${itemCount(last.items.length)}. Finished and not released yet:`,
+    list(listed.map(({ key, title }) => `${key} "${title}"`), "Nothing.") +
+      (unreleased.length > listed.length ? `\n(${unreleased.length - listed.length} more)` : ""),
+  ];
+}
 
 function describeField(field: FieldChange, change: StandingChange): string {
   switch (field.field) {
@@ -308,12 +327,15 @@ export class WorkspaceAssistant {
 
   async describeProject(projectName: string, changesSince?: string): Promise<string> {
     const project = await this.findProject(projectName);
-    const standing = await this.deps.projectStandingService.describe(
-      this.workspaceId,
-      project.id,
-      changesSince ? { limit: MAX_CHANGES, since: new Date(changesSince) } : undefined,
-    );
-    if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
+    const [standing, released] = await Promise.all([
+      this.deps.projectStandingService.describe(
+        this.workspaceId,
+        project.id,
+        changesSince ? { limit: MAX_CHANGES, since: new Date(changesSince) } : undefined,
+      ),
+      this.deps.projectReleasesService.list(this.viewerOf(project)),
+    ]);
+    if (!standing || !released) throw new Refusal(`${project.key} was deleted a moment ago.`);
     const { counts, doing, next, finished, ideas, ideaCount, recent, groups, decisions } = standing;
     const signed = (note: StandingNote) => `${signature(note)} on ${day(note.at)}`;
 
@@ -401,6 +423,7 @@ export class WorkspaceAssistant {
       ...(standing.writtenDownDone > 0
         ? [`(${standing.writtenDownDone} more were written down as done already, so nobody knows when they were finished.)`]
         : []),
+      ...describeReleases(released),
       "",
       "Ideas, newest first. Nobody decided to do these, and they are not counted above:",
       list(
@@ -897,6 +920,42 @@ export class WorkspaceAssistant {
       isAnswer,
     });
     return `Added the comment to ${item.key}.${needsAnswer ? " It waits for the person on their Overview until somebody answers." : ""}`;
+  }
+
+  async releaseVersion(projectName: string, name: string): Promise<string> {
+    const project = await this.findProject(projectName);
+    const viewer = this.viewerOf(project);
+    const outcome = await this.deps.projectReleasesService.add({
+      ...viewer,
+      name,
+      byAssistant: true,
+      assistantName: this.assistantName,
+    });
+    const known = outcome === "no-project" ? null : await this.deps.projectReleasesService.list(viewer);
+    if (!known) throw new Refusal(`${project.key} was deleted a moment ago.`);
+    const [last] = known.releases;
+    if (outcome === "name-taken") {
+      throw new Refusal(`${project.key} has a release "${name.trim()}" already. The last one is "${last?.name}".`);
+    }
+    if (outcome === "nothing-new") {
+      throw new Refusal(
+        `Nothing in ${project.key} was finished ${last ? `since "${last.name}"` : "yet"}. Move what is done to Done first.`,
+      );
+    }
+    const made = known.releases.find((release) => release.name === name.trim()) ?? last!;
+    return `Released ${project.name} ${made.name} with ${itemCount(made.items.length)}:\n${list(
+      made.items.map(({ key, title }) => `${key} "${title}"`),
+      "",
+    )}`;
+  }
+
+  private viewerOf(project: Project) {
+    return {
+      workspaceId: this.workspaceId,
+      projectId: project.id,
+      userId: this.userId,
+      role: this.role,
+    };
   }
 
   async leaveNote(projectName: string, content: string): Promise<string> {

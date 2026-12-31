@@ -4,7 +4,7 @@ import { api } from "../../api/api";
 import { RouteLink } from "../../context/NavigateContext";
 import { formatWhen } from "../../services/activity-labels";
 import { itemCount } from "../../services/item-selection";
-import { daysAgo, releaseAsText } from "../../services/standing";
+import { daysAgo, releaseAsText, signature } from "../../services/standing";
 import type {
   ProjectRelease,
   ProjectReleases as Releases,
@@ -153,7 +153,7 @@ const ReleaseRow: React.FC<
           <span className="font-medium [overflow-wrap:anywhere]">{release.name}</span>
           <span className="mt-0.5 block text-[13px] text-ink-muted">
             {itemCount(release.items.length)}, {formatWhen(release.releasedAt)} (
-            {daysAgo(release.releasedAt)}){release.by && `, ${release.by}`}
+            {daysAgo(release.releasedAt)}), {signature(release)}
           </span>
         </summary>
         <ul className="mt-3 space-y-1.5">

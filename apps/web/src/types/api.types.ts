@@ -336,9 +336,25 @@ export interface ItemThread {
     status: DecisionStatus;
     decision: string;
   }[];
+  /** Opened last first; the count also covers older ones left out. Absent from an older API. */
+  pullRequests?: ThreadPullRequest[];
+  pullRequestCount?: number;
   /** Newest first; `commitCount` also counts older ones left out. */
   commits: ThreadCommit[];
   commitCount: number;
+}
+
+export interface ThreadPullRequest {
+  id: string;
+  number: number;
+  title: string;
+  /** OPEN, DRAFT, MERGED or CLOSED. */
+  state: string;
+  authorName: string;
+  url: string;
+  openedAt: string;
+  /** When it was merged or closed. */
+  closedAt: string | null;
 }
 
 export interface ThreadCommit {

@@ -16,6 +16,28 @@ export function findWorkItemKeys(message: string): string[] {
   return [...keys];
 }
 
+/** Enough for what somebody wrote; the release notes a bot pastes go on for pages. */
+const MAX_READ_LENGTH = 20_000;
+const MAX_KEYS = 50;
+
+/**
+ * The items a pull request is about: named in its title, its branch
+ * ("cr-42-keep-coupon") or its description. What a template says in a comment is
+ * not something the author wrote.
+ */
+export function findPullRequestItemKeys({
+  title,
+  branch,
+  body,
+}: {
+  title: string;
+  branch: string;
+  body: string;
+}): string[] {
+  const written = body.replace(/<!--[\s\S]*?(?:-->|$)/g, " ").slice(0, MAX_READ_LENGTH);
+  return findWorkItemKeys([title, branch, written].join("\n")).slice(0, MAX_KEYS);
+}
+
 const CLOSING =
   /(?<![A-Za-z0-9-])(?:closes|closed|fixes|fixed|resolves|resolved):?[ \t]+((?:[A-Za-z][A-Za-z0-9]{1,9}-[1-9][0-9]{0,8}(?![A-Za-z0-9-])(?:[ \t]*(?:,|and|&)[ \t]*(?=[A-Za-z][A-Za-z0-9]{1,9}-[1-9]))?)+)/gi;
 

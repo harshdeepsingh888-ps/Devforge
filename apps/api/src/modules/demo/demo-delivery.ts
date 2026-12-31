@@ -7,8 +7,9 @@ import type { PipelineRunRepository } from "../cicd/repositories/pipeline-run.re
 import type { PipelineRepository } from "../cicd/repositories/pipeline.repository.js";
 import type { CommitRepository } from "../git/repositories/commit.repository.js";
 import type { GitLinkRepository } from "../git/repositories/git-link.repository.js";
+import type { PullRequestRepository } from "../git/repositories/pull-request.repository.js";
 import type { RepositoryRepository } from "../git/repositories/repository.repository.js";
-import { DEMO_COMMITS, DEMO_DECISIONS, DEMO_PEOPLE } from "./demo.seed.js";
+import { DEMO_COMMITS, DEMO_DECISIONS, DEMO_PEOPLE, DEMO_PULL_REQUESTS } from "./demo.seed.js";
 
 export interface DemoDeliveryRepositories {
   adrs: ArchitectureDecisionRepository;
@@ -16,6 +17,7 @@ export interface DemoDeliveryRepositories {
   repositories: RepositoryRepository;
   commits: CommitRepository;
   gitLinks: GitLinkRepository;
+  pullRequests: PullRequestRepository;
   pipelines: PipelineRepository;
   runs: PipelineRunRepository;
   deployments: DeploymentRepository;
@@ -148,7 +150,31 @@ export async function seedDemoDelivery(
     }
   };
 
+  const seedPullRequest = async (
+    entry: (typeof DEMO_PULL_REQUESTS)[number],
+  ): Promise<void> => {
+    const closedAt = entry.mergedHoursAgo === undefined ? null : hoursAgo(entry.mergedHoursAgo);
+    await repositories.pullRequests.save(
+      {
+        id: randomUUID(),
+        workspaceId,
+        repositoryId: repository.id,
+        number: entry.number,
+        title: entry.title,
+        state: closedAt ? "MERGED" : "OPEN",
+        authorName: DEMO_PEOPLE.find((person) => person.key === entry.author)!.displayName,
+        // The repository is made up, so there is no page to link to.
+        url: "",
+        openedAt: hoursAgo(entry.openedHoursAgo),
+        closedAt,
+        changedAt: closedAt ?? hoursAgo(entry.openedHoursAgo),
+      },
+      [itemId(entry.item)],
+    );
+  };
+
   await Promise.all([
+    ...DEMO_PULL_REQUESTS.map(seedPullRequest),
     ...DEMO_DECISIONS.map(seedDecision),
     ...DEMO_COMMITS.map(seedCommit),
   ]);

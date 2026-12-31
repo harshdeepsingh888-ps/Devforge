@@ -70,7 +70,12 @@ export const WebhookDialog: React.FC<{
             />
             <div>
               <p className={FIELD_LABEL}>Which events</p>
-              <p className="font-medium">Just the push event</p>
+              <p className="font-medium">
+                Let me select individual events: Pushes and Pull requests
+              </p>
+              <p className="mt-1 text-[13px] text-ink-muted">
+                Pushes bring commits. Pull requests show on the items they name.
+              </p>
             </div>
           </div>
 

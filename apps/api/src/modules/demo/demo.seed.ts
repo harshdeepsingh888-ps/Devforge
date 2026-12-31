@@ -258,6 +258,34 @@ export const DEMO_DECISIONS: readonly DemoDecision[] = [
   },
 ];
 
+export interface DemoPullRequest {
+  item: string;
+  author: string;
+  number: number;
+  title: string;
+  openedHoursAgo: number;
+  /** Absent while it is open. */
+  mergedHoursAgo?: number;
+}
+
+export const DEMO_PULL_REQUESTS: readonly DemoPullRequest[] = [
+  {
+    item: "double-charge",
+    author: "priya",
+    number: 17,
+    title: "Charge a card once, however often Pay is pressed",
+    openedHoursAgo: 53,
+    mergedHoursAgo: 49.5,
+  },
+  {
+    item: "declined",
+    author: "priya",
+    number: 21,
+    title: "Say why a card was declined",
+    openedHoursAgo: 1.5,
+  },
+];
+
 export const DEMO_COMMITS: readonly DemoCommit[] = [
   {
     item: "email-step",

@@ -20,6 +20,7 @@ import type {
   CreateRepositoryInput,
   IngestCommitInput,
   PushedCommit,
+  ReportedPullRequest,
   Repository,
   RepositorySummary,
 } from "../git.types.js";
@@ -27,10 +28,12 @@ import type { CommitSource } from "../github/commit-source.js";
 import type { CommitItemMover, Mention } from "./commit-item-mover.js";
 import type { CommitRepository } from "../repositories/commit.repository.js";
 import type { GitLinkRepository } from "../repositories/git-link.repository.js";
+import type { PullRequestRepository } from "../repositories/pull-request.repository.js";
 import type { RepositoryRepository } from "../repositories/repository.repository.js";
 import {
   findClosedItemKeys,
   findGeneratedIds,
+  findPullRequestItemKeys,
   findWorkItemKeys,
 } from "../work-item-references.js";
 
@@ -54,6 +57,7 @@ export class GitService {
     private readonly commitSource?: CommitSource,
     private readonly itemMover?: CommitItemMover,
     private readonly projectRepository?: Pick<ProjectRepository, "findById">,
+    private readonly pullRequestRepository?: PullRequestRepository,
   ) {}
 
   async createRepository(input: CreateRepositoryInput): Promise<Repository> {
@@ -326,6 +330,28 @@ export class GitService {
       isCatchUp: false,
     });
     return { commits, newLinks };
+  }
+
+  /**
+   * Keeps a pull request as it is now, on the items it names now. It moves none of
+   * them: on a public repository anybody can open one. False when something newer
+   * was known already.
+   */
+  async recordPullRequest(
+    repository: Repository,
+    { branch, body, ...reported }: ReportedPullRequest,
+  ): Promise<boolean> {
+    if (!this.pullRequestRepository) return false;
+
+    const { workspaceId } = repository;
+    const keys = findPullRequestItemKeys({ title: reported.title, branch, body });
+    const items =
+      keys.length > 0 ? ((await this.workItemRepository?.findByKeys(workspaceId, keys)) ?? []) : [];
+
+    return this.pullRequestRepository.save(
+      { ...reported, id: randomUUID(), workspaceId, repositoryId: repository.id },
+      items.map(({ id }) => id),
+    );
   }
 
   /**

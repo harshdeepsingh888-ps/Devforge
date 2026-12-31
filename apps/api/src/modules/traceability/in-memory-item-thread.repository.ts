@@ -5,10 +5,13 @@ import type { PipelineRunRepository } from "../cicd/repositories/pipeline-run.re
 import type { PipelineRepository } from "../cicd/repositories/pipeline.repository.js";
 import type { CommitRepository } from "../git/repositories/commit.repository.js";
 import type { GitLinkRepository } from "../git/repositories/git-link.repository.js";
+import type { PullRequestRepository } from "../git/repositories/pull-request.repository.js";
 import {
   THREAD_BUILD_LIMIT,
   THREAD_COMMIT_LIMIT,
   THREAD_DEPLOYMENT_LIMIT,
+  THREAD_PULL_REQUEST_LIMIT,
+  threadPullRequest,
   type ItemThread,
   type ItemThreadRepository,
   type ThreadBuild,
@@ -19,6 +22,7 @@ export interface ItemThreadSources {
   architectureLinks: ArchitectureLinkRepository;
   commits: CommitRepository;
   gitLinks: GitLinkRepository;
+  pullRequests: PullRequestRepository;
   pipelines: PipelineRepository;
   runs: PipelineRunRepository;
   deployments: DeploymentRepository;
@@ -34,7 +38,7 @@ export class InMemoryItemThreadRepository implements ItemThreadRepository {
     workspaceId: string,
     workItemId: string,
   ): Promise<ItemThread> {
-    const { adrs, architectureLinks, commits, gitLinks } = this.sources;
+    const { adrs, architectureLinks, commits, gitLinks, pullRequests } = this.sources;
 
     const adrLinks = await architectureLinks.findAdrsByWorkItem(
       workspaceId,
@@ -56,7 +60,15 @@ export class InMemoryItemThreadRepository implements ItemThreadRepository {
       .filter((commit) => commit !== null)
       .sort((a, b) => newestFirst(a.committedAt, b.committedAt));
 
+    const pulls = await pullRequests.findByWorkItem(
+      workspaceId,
+      workItemId,
+      THREAD_PULL_REQUEST_LIMIT,
+    );
+
     return {
+      pullRequests: pulls.pullRequests.map(threadPullRequest),
+      pullRequestCount: pulls.count,
       decisions: decisions
         .filter((adr) => adr !== null)
         .map(({ id, title, status, decision }) => ({

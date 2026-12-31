@@ -12,6 +12,7 @@ import { PrismaWorkItemHistoryRepository } from "./modules/work-management/repos
 import { PrismaRepositoryRepository } from "./modules/git/repositories/prisma/prisma-repository.repository.js";
 import { PrismaCommitRepository } from "./modules/git/repositories/prisma/prisma-commit.repository.js";
 import { PrismaGitLinkRepository } from "./modules/git/repositories/prisma/prisma-git-link.repository.js";
+import { PrismaPullRequestRepository } from "./modules/git/repositories/prisma/prisma-pull-request.repository.js";
 import { GithubCommitSource } from "./modules/git/github/github-commit-source.js";
 import { PrismaArchitectureDecisionRepository } from "./modules/architecture/repositories/prisma/prisma-architecture.repository.js";
 import { PrismaTechnicalSpecificationRepository } from "./modules/architecture/repositories/prisma/prisma-spec.repository.js";
@@ -56,6 +57,7 @@ const workItemHistoryRepository = new PrismaWorkItemHistoryRepository();
 const repositoryRepository = new PrismaRepositoryRepository(prisma);
 const commitRepository = new PrismaCommitRepository(prisma);
 const gitLinkRepository = new PrismaGitLinkRepository(prisma);
+const pullRequestRepository = new PrismaPullRequestRepository(prisma);
 const adrRepository = new PrismaArchitectureDecisionRepository(prisma);
 const specRepository = new PrismaTechnicalSpecificationRepository(prisma);
 const architectureLinkRepository = new PrismaArchitectureLinkRepository(prisma);
@@ -90,6 +92,7 @@ const demoService = env.demo.enabled
         repositories: repositoryRepository,
         commits: commitRepository,
         gitLinks: gitLinkRepository,
+        pullRequests: pullRequestRepository,
         pipelines: pipelineRepository,
         runs: pipelineRunRepository,
         deployments: deploymentRepository,
@@ -146,6 +149,7 @@ const app = buildApp({
   repositoryRepository,
   commitRepository,
   gitLinkRepository,
+  pullRequestRepository,
   commitSource: new GithubCommitSource(),
   adrRepository,
   specRepository,

@@ -276,8 +276,8 @@ work with the code that is already running
 - **Rate limits are counted in memory**, so they reset on a restart and would not be
   shared between several instances.
 - **Lists are not paginated.** A board loads all of a project's items.
-- **Commits, pipelines and deployments can only be read in the app.** GitHub can send
-  commits through a webhook, and DevForge asks for those it missed while asleep (public
+- **Commits, pull requests, pipelines and deployments can only be read in the app.** GitHub
+  can send commits and pull requests through a webhook, and DevForge asks for commits it missed while asleep (public
   repositories only); nothing sends builds and deployments.
 - **Only two of the four DORA metrics exist**: deployment frequency and lead time.
   Change failure rate and time to restore need incident data. Lead time covers the

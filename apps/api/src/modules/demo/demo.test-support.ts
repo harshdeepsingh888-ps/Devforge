@@ -18,6 +18,7 @@ import { InMemoryPipelineRunRepository } from "../cicd/repositories/memory/in-me
 import { InMemoryPipelineRepository } from "../cicd/repositories/memory/in-memory-pipeline.repository.js";
 import { InMemoryCommitRepository } from "../git/repositories/memory/in-memory-commit.repository.js";
 import { InMemoryGitLinkRepository } from "../git/repositories/memory/in-memory-git-link.repository.js";
+import { InMemoryPullRequestRepository } from "../git/repositories/memory/in-memory-pull-request.repository.js";
 import { InMemoryRepositoryRepository } from "../git/repositories/memory/in-memory-repository.repository.js";
 import { RegistrationService } from "../auth/services/registration.service.js";
 import {
@@ -143,6 +144,7 @@ export function buildDemoStack(options: {
     repositories: new InMemoryRepositoryRepository(),
     commits,
     gitLinks: new InMemoryGitLinkRepository(),
+    pullRequests: new InMemoryPullRequestRepository(),
     pipelines: new InMemoryPipelineRepository(),
     runs,
     deployments: new InMemoryDeploymentRepository(runs, commits),
@@ -180,6 +182,7 @@ export function buildDemoStack(options: {
     repositoryRepository: delivery.repositories,
     commitRepository: commits,
     gitLinkRepository: delivery.gitLinks,
+    pullRequestRepository: delivery.pullRequests,
     pipelineRepository: delivery.pipelines,
     pipelineRunRepository: runs,
     deploymentRepository: delivery.deployments,

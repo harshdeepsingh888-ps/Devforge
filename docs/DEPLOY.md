@@ -369,7 +369,8 @@ demo is a few dozen rows, so even the full 60 are a tiny part of the free 1 GB.
 ## Connecting a GitHub repository
 
 DevForge can record a repository's pushes and link each commit to the work items its
-message names (`fix the coupon (CR-42)`). GitHub reports them through a webhook, which
+message names (`fix the coupon (CR-42)`). Pull requests show on the items named in their
+title, branch or description, with their state. GitHub reports both through a webhook, which
 is free. An ADMIN or OWNER sets it up:
 
 1. In DevForge, open **GitHub** in the sidebar and connect the repository by its
@@ -380,7 +381,8 @@ is free. An ADMIN or OWNER sets it up:
    - Payload URL: as shown.
    - Content type: **application/json**. The other choice is refused.
    - Secret: as shown.
-   - Events: just the push event.
+   - Events: **Let me select individual events**, then **Pushes** and **Pull requests**. With
+     pushes alone everything but pull requests works.
 4. GitHub sends a `ping` at once. A green tick under **Recent Deliveries** means the
    address, the secret and the repository all match, and DevForge says when it last
    heard from GitHub.
@@ -396,6 +398,10 @@ Good to know:
     Those on another branch come once they are merged.
   - GitHub answers 60 such requests an hour per address. On shared hosting others use the
     same address, so it can say to try again later.
+- **Pull requests are not fetched afterwards yet.** One whose report was missed is brought
+  up to date by the next thing that happens to it on GitHub, or by **Redeliver**.
+- A pull request never moves an item, because anybody can open one on a public
+  repository. Its commits do once they are on the default branch, where that is switched on.
 - The secrets are worked out from `JWT_ACCESS_TOKEN_SECRET` and are not stored. If that
   value changes, every webhook needs its new secret entered on GitHub.
 - One delivery can be up to 2 MB, which is a very large push, and one address can send

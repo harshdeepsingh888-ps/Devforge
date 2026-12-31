@@ -7,6 +7,7 @@ import {
   commitTitle,
   decisionLabel,
   deploymentLabel,
+  pullRequestLabel,
 } from "../services/thread-labels.ts";
 
 test("thread labels: builds and deployments read as sentences", () => {
@@ -22,6 +23,13 @@ test("thread labels: builds and deployments read as sentences", () => {
   assert.equal(
     deploymentLabel({ environment: "STAGING", status: "ROLLED_BACK" }).tone,
     "bad",
+  );
+});
+
+test("thread labels: a pull request says whether it went in", () => {
+  assert.deepEqual(
+    ["OPEN", "DRAFT", "MERGED", "CLOSED", "IN_QUEUE"].map((state) => pullRequestLabel(state).text),
+    ["Open", "Draft", "Merged", "Closed without merging", "in queue"],
   );
 });
 

@@ -98,7 +98,7 @@ const TIED: Record<ProjectTie, string> = {
   blockers: "It waits for another item, or another one waits for it: take that off first.",
   release: "It is part of a release, which stays with the project.",
   document: "A specification or decision of the project is linked to it.",
-  workflow: "The other project works with other states.",
+  workflow: "The two projects work with different states.",
 };
 
 export interface DropItemParams {

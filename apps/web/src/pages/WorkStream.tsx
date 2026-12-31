@@ -243,8 +243,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
 
   const replaceItem = useCallback((updated: WorkItem): void => {
     changesRef.current += 1;
+    // Somebody moved it to another project. Left out here, it is looked for there.
+    const isElsewhere = Boolean(updated.projectId) && updated.projectId !== shownProjectRef.current;
     setItems((current) =>
-      current.map((item) => (item.id === updated.id ? updated : item)),
+      isElsewhere
+        ? current.filter(({ id }) => id !== updated.id)
+        : current.map((item) => (item.id === updated.id ? updated : item)),
     );
   }, []);
 

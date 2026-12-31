@@ -129,7 +129,19 @@ test("a board with other states does not take it", async (t) => {
   await prisma.workItem.update({ where: { id: there.id }, data: { workflowId: workflow.id } });
   const { status, body } = await move(item.id, other.id);
   assert.equal(status, 409);
-  assert.match(body.message, /other states/);
+  assert.match(body.message, /different states/);
+});
+
+test("an item whose states belong to its project alone stays, as it would be deleted with it", async (t) => {
+  const { item, other, projectId, move, read } = await setup(t);
+  const { workflowId } = await read();
+  await prisma.workflow.update({ where: { id: workflowId }, data: { projectId } });
+  const { status, body } = await move(item.id, other.id);
+  assert.equal(status, 409);
+  assert.match(body.message, /different states/);
+
+  await prisma.workflow.update({ where: { id: workflowId }, data: { projectId: other.id } });
+  assert.equal((await move(item.id, other.id)).status, 200);
 });
 
 test("an item that starts to wait while it moves is never in two projects", async (t) => {

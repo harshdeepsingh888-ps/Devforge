@@ -31,7 +31,8 @@ Everything in this list is in the web app and covered by tests.
 - **Work items.** Epics, features, tasks and bugs, with the hierarchy enforced
   (a feature needs an epic, a task a feature). Priority, story points, due date,
   assignee, team and parent, what it is blocked by, and a short key such as `CR-42`.
-  Ideas stay apart until someone decides on them. A board you can drag cards on and a
+  Ideas stay apart until someone decides on them. An item can move to another project, and
+  its old key still leads to it. A board you can drag cards on and a
   list, both with search and filters.
 - **Workflow.** Items move through the workflow's states (Backlog, In Progress,
   Done by default) along allowed transitions.

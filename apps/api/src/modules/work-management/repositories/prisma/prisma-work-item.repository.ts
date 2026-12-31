@@ -64,6 +64,7 @@ async function findTies(
     select: {
       parentId: true,
       workflowId: true,
+      workflow: { select: { projectId: true } },
       _count: {
         select: {
           children: true,
@@ -82,6 +83,8 @@ async function findTies(
     where: { projectId: toProjectId, workflowId: { not: item.workflowId } },
     select: { id: true },
   });
+  // One that belongs to the project here is deleted with it, and its items too.
+  const owner = item.workflow.projectId;
   const { children, blockers, blocks, releases, specLinks, adrLinks } = item._count;
   const ties: [ProjectTie, boolean][] = [
     ["parent", item.parentId !== null],
@@ -89,7 +92,7 @@ async function findTies(
     ["blockers", blockers + blocks > 0],
     ["release", releases > 0],
     ["document", specLinks + adrLinks > 0],
-    ["workflow", other !== null],
+    ["workflow", other !== null || (owner !== null && owner !== toProjectId)],
   ];
   return ties.filter(([, isTied]) => isTied).map(([tie]) => tie);
 }

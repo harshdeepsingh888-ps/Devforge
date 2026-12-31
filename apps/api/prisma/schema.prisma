@@ -52,6 +52,7 @@ model User {
   reportedWorkItems       WorkItem[]            @relation("ReportedWorkItems")
   comments                Comment[]
   projectNotes            ProjectNote[]
+  projectReleases         ProjectRelease[]
   repositoriesMovingItems Repository[]
   workItemHistory         WorkItemHistory[]
 
@@ -74,6 +75,7 @@ model Workspace {
   workItems       WorkItem[]
   comments        Comment[]
   projectNotes    ProjectNote[]
+  projectReleases ProjectRelease[]
   workItemHistory WorkItemHistory[]
   repositories    Repository[]
   adrs            ArchitectureDecision[]
@@ -195,6 +197,7 @@ model Project {
   workItems    WorkItem[]
   adrs         ArchitectureDecision[]
   notes        ProjectNote[]
+  releases     ProjectRelease[]
   specs        TechnicalSpecification[]
   pipelines    Pipeline[]
   repositories Repository[]
@@ -379,6 +382,7 @@ model WorkItem {
   history          WorkItemHistory[]
   commitLinks      CommitWorkItemLink[]
   pullRequestLinks PullRequestWorkItemLink[]
+  releases         ProjectReleaseItem[]
   specLinks        SpecWorkItemLink[]
   adrLinks         AdrWorkItemLink[]
   blockers         WorkItemBlocker[]         @relation("BlockedWorkItem")
@@ -455,6 +459,36 @@ model ProjectNote {
 
   @@index([workspaceId, projectId, createdAt])
   @@index([authorUserId])
+}
+
+/// A version somebody released by hand. Deployments are something else: a commit in production.
+model ProjectRelease {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  projectId    String
+  authorUserId String?
+  name         String
+  createdAt    DateTime @default(now())
+
+  workspace Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  project   Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author    User?                @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
+  items     ProjectReleaseItem[]
+
+  @@unique([projectId, name])
+  @@index([workspaceId, projectId, createdAt])
+  @@index([authorUserId])
+}
+
+model ProjectReleaseItem {
+  releaseId  String
+  workItemId String
+
+  release  ProjectRelease @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  workItem WorkItem       @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+
+  @@id([releaseId, workItemId])
+  @@index([workItemId])
 }
 
 model WorkItemHistory {

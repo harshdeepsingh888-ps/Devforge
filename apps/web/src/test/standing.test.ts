@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countNew, daysAgo, finishedAsText, firstOfLast, signature, splitByTrace } from "../services/standing.ts";
+import { countNew, daysAgo, finishedAsText, firstOfLast, releaseAsText, signature, splitByTrace } from "../services/standing.ts";
 
 test("standing: time away is counted in calendar days", () => {
   const now = new Date(2026, 11, 30, 9, 0);
@@ -16,6 +16,15 @@ test("standing: time away is counted in calendar days", () => {
   ];
   for (const [iso, words] of cases) assert.equal(daysAgo(iso, now), words, iso);
   for (const nothing of [null, undefined, "", "soon"]) assert.equal(daysAgo(nothing, now), "");
+});
+
+test("standing: a release as text has its name, its day and its items", () => {
+  const releasedAt = new Date(2026, 11, 31, 14).toISOString();
+  const day = new Date(releasedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  assert.equal(
+    releaseAsText("Plant Waterer", { name: "v1.2", releasedAt, items: [{ title: "Pump stops" }, { title: "Quieter" }] }),
+    `Plant Waterer v1.2, ${day}:\n- Pump stops\n- Quieter`,
+  );
 });
 
 test("standing: what is from after the last visit is new", () => {

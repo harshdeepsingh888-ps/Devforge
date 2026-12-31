@@ -12,6 +12,7 @@ import { PrismaPullRequestRepository } from "../git/repositories/prisma/prisma-p
 import { PrismaRepositoryRepository } from "../git/repositories/prisma/prisma-repository.repository.js";
 import { PrismaSearchRepository } from "../search/search.repository.js";
 import { PrismaProjectNoteRepository } from "../project-standing/project-note.repository.js";
+import { PrismaProjectReleaseRepository } from "../project-standing/project-release.repository.js";
 import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
@@ -50,6 +51,7 @@ export async function setupItem(
     adrRepository: new PrismaArchitectureDecisionRepository(prisma),
     projectActivityRepository: new PrismaProjectActivityRepository(prisma),
     projectNoteRepository: new PrismaProjectNoteRepository(prisma),
+    projectReleaseRepository: new PrismaProjectReleaseRepository(prisma),
     repositoryRepository: new PrismaRepositoryRepository(prisma),
     commitRepository: new PrismaCommitRepository(prisma),
     gitLinkRepository: new PrismaGitLinkRepository(prisma),

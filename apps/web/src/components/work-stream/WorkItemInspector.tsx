@@ -262,7 +262,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-4">
+      {/* "relative" keeps text for screen readers in here; it would make the page itself longer. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-5 pb-10 pt-4">
         <div className="mx-auto max-w-[1040px]">
           <h2>
             <GrowingText

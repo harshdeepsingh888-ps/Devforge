@@ -1,8 +1,9 @@
-import type { FastifyPluginAsync } from "fastify";
+import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 
 import { createWorkspaceTenantGuard } from "../workspaces/plugins/workspace-tenant.plugin.js";
 import type { WorkspaceService } from "../workspaces/services/workspace.service.js";
 import { requireWorkspaceRole } from "../workspaces/plugins/workspace-tenant.plugin.js";
+import { RELEASE_NAME_LIMIT, type ProjectReleasesService } from "./project-releases.service.js";
 import {
   CHANGES_LIMIT,
   OVERVIEW_LIMIT,
@@ -13,6 +14,7 @@ import {
 export interface ProjectStandingRoutesOptions {
   workspaceService: WorkspaceService;
   projectStandingService: ProjectStandingService;
+  projectReleasesService: ProjectReleasesService;
 }
 
 const text = { type: "string" } as const;
@@ -29,7 +31,7 @@ const standingResponse = {
 
 export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOptions> = async (
   app,
-  { workspaceService, projectStandingService },
+  { workspaceService, projectStandingService, projectReleasesService },
 ) => {
   app.addHook("preHandler", createWorkspaceTenantGuard(workspaceService));
 
@@ -160,6 +162,111 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
       const standing = isLeft && (await projectStandingService.describe(workspaceId, projectId));
       if (!standing) return reply.code(404).send(NOT_FOUND);
       return reply.code(201).send({ data: standing });
+    },
+  );
+
+  type ProjectRequest = FastifyRequest<{ Params: { workspaceId: string; projectId: string } }>;
+  const viewerOf = ({ params: { workspaceId, projectId }, auth, workspaceContext }: ProjectRequest) => ({
+    workspaceId,
+    projectId,
+    userId: auth!.userId,
+    role: workspaceContext!.membership.role,
+  });
+
+  app.get<{ Params: { workspaceId: string; projectId: string } }>(
+    "/projects/:projectId/releases",
+    {
+      schema: {
+        tags: ["Projects"],
+        summary: "See which version had what in it",
+        description:
+          "The versions somebody released, newest first, each with the items finished for it, and the finished items that are in none yet. Has nothing to do with deployments: those come from the build pipeline.",
+        params,
+        response: { 200: standingResponse },
+      },
+    },
+    async (request, reply) => {
+      const releases = await projectReleasesService.list(viewerOf(request));
+      if (!releases) return reply.code(404).send(NOT_FOUND);
+      return { data: releases };
+    },
+  );
+
+  app.post<{
+    Params: { workspaceId: string; projectId: string };
+    Body: { name: string };
+  }>(
+    "/projects/:projectId/releases",
+    {
+      preHandler: [requireWorkspaceRole("DEVELOPER")],
+      schema: {
+        tags: ["Projects"],
+        summary: "Release a version",
+        description:
+          "Gives a name to everything that is finished and in no release yet, and answers with all releases. An item opened again and finished once more goes into the next one too.",
+        params,
+        body: {
+          type: "object",
+          required: ["name"],
+          additionalProperties: false,
+          properties: { name: { type: "string", maxLength: RELEASE_NAME_LIMIT, pattern: "\\S" } },
+        },
+        response: { 201: standingResponse },
+      },
+    },
+    async (request, reply) => {
+      const viewer = viewerOf(request);
+      const outcome = await projectReleasesService.add({ ...viewer, name: request.body.name });
+      if (outcome === "name-taken") {
+        return reply.code(409).send({
+          error: "RELEASE_NAME_TAKEN",
+          message: `There is a release "${request.body.name.trim()}" already.`,
+        });
+      }
+      if (outcome === "nothing-new") {
+        return reply.code(409).send({
+          error: "NOTHING_TO_RELEASE",
+          message: "Everything that is finished is in a release already.",
+        });
+      }
+      const releases = outcome === "added" && (await projectReleasesService.list(viewer));
+      if (!releases) return reply.code(404).send(NOT_FOUND);
+      return reply.code(201).send({ data: releases });
+    },
+  );
+
+  app.delete<{ Params: { workspaceId: string; projectId: string; releaseId: string } }>(
+    "/projects/:projectId/releases/:releaseId",
+    {
+      preHandler: [requireWorkspaceRole("DEVELOPER")],
+      schema: {
+        tags: ["Projects"],
+        summary: "Remove a release",
+        description:
+          "For whoever made it, or an admin. The items stay, and count as not released again.",
+        params: {
+          type: "object",
+          required: ["workspaceId", "projectId", "releaseId"],
+          properties: { workspaceId: text, projectId: text, releaseId: text },
+        },
+        response: { 204: { type: "null" } },
+      },
+    },
+    async (request, reply) => {
+      const outcome = await projectReleasesService.remove(
+        viewerOf(request),
+        request.params.releaseId,
+      );
+      if (outcome === "not-found") {
+        return reply.code(404).send({ error: "RELEASE_NOT_FOUND", message: "Release not found." });
+      }
+      if (outcome === "not-yours") {
+        return reply.code(403).send({
+          error: "WORKSPACE_PERMISSION_DENIED",
+          message: "Only whoever made this release or an admin can remove it.",
+        });
+      }
+      return reply.code(204).send(null);
     },
   );
 };

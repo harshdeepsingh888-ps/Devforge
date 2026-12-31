@@ -9,14 +9,18 @@ date. Smaller changes are in the
 
 ### Added
 
+- **Releases.** The Status page says what is finished and not released yet. Give it a version
+  name, and it is written down what went out with it, to look up later or to copy as release
+  notes. An item opened again and finished once more goes into the next release too.
+  ([#131](https://github.com/harshdeepsingh888-ps/Devforge/pull/131))
 - **Overview: every project at a glance.** One page says how far each project is, how it was
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
 - **Several items at once.** In the list, select items, with Shift a whole range, or everything in
   a state, and change their state, priority, assignee or due date in one go, or decide against
-  them with one reason. What cannot be changed is named, and the rest is done anyway. Claude can do the same with `change_items`, and brings an item
-  from Backlog to Done in one call.
+  them with one reason. What cannot be changed is named, and the rest is done anyway. Claude can
+  do the same with `change_items`, and brings an item from Backlog to Done in one call.
   ([#129](https://github.com/harshdeepsingh888-ps/Devforge/pull/129),
   [#130](https://github.com/harshdeepsingh888-ps/Devforge/pull/130))
 - **Pull requests on items.** An item shows the pull requests that name it in their title,

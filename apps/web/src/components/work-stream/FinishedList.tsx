@@ -4,6 +4,7 @@ import { RouteLink } from "../../context/NavigateContext";
 import { formatWhen } from "../../services/activity-labels";
 import { daysAgo, finishedAsText, firstOfLast } from "../../services/standing";
 import type { FinishedItem } from "../../types/api.types";
+import { CopyFallback, useCopy } from "../ui/copy-text";
 import { BUTTON_SECONDARY } from "../ui/controls";
 
 const PERIODS = [7, 30] as const;
@@ -17,19 +18,10 @@ export const FinishedList: React.FC<{
   projectId: string;
 }> = ({ finished, writtenDownDone, projectName, workspaceId, projectId }) => {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
-  const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const from = firstOfLast(days);
   const shown = finished.filter(({ at }) => Date.parse(at) >= from.getTime());
   const text = finishedAsText(projectName, shown, from);
-
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied("yes");
-    } catch {
-      setCopied("failed");
-    }
-  };
+  const { copied, copy, forget } = useCopy(text);
 
   return (
     <section aria-labelledby="finished">
@@ -45,7 +37,7 @@ export const FinishedList: React.FC<{
               aria-pressed={period === days}
               onClick={() => {
                 setDays(period);
-                setCopied(null);
+                forget();
               }}
               className={`min-h-9 rounded px-2 text-[13px] md:min-h-7 ${
                 period === days ? "bg-subtle text-ink" : "text-ink-muted hover:text-ink"
@@ -58,7 +50,7 @@ export const FinishedList: React.FC<{
         {shown.length > 0 && (
           <button
             type="button"
-            onClick={() => void copy()}
+            onClick={copy}
             className={`${BUTTON_SECONDARY} ml-auto`}
           >
             {copied === "yes" ? "Copied" : "Copy as text"}
@@ -69,19 +61,7 @@ export const FinishedList: React.FC<{
         {copied === "yes" ? "The list is copied" : ""}
       </p>
       {copied === "failed" && (
-        <div role="alert" className="mt-2">
-          <p className="text-[13px] text-danger">
-            The browser did not allow copying. Select the text and copy it yourself.
-          </p>
-          <textarea
-            readOnly
-            aria-label="Finished work as text"
-            value={text}
-            rows={Math.min(shown.length + 1, 8)}
-            onFocus={(event) => event.target.select()}
-            className="field mt-2 w-full"
-          />
-        </div>
+        <CopyFallback label="Finished work as text" text={text} />
       )}
       {shown.length === 0 ? (
         <p className="mt-2 text-[13px] text-ink-muted">Nothing in the last {days} days.</p>

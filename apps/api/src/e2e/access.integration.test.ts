@@ -147,6 +147,9 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       externalRunId: "1",
       status: "SUCCESS",
     });
+    const release = await prisma.projectRelease.create({
+      data: { workspaceId: workspace, projectId: project.id, name: `${label} release` },
+    });
     const { invitation, ...sent } = await add("/invitations", {
       email: `${label}@example.test`,
       role: "DEVELOPER",
@@ -164,6 +167,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       adrId: decision.id,
       specId: spec.id,
       teamId: team.id,
+      releaseId: release.id,
       repoId: repository.id,
       repositoryId: repository.id,
       commitId: commit.id,
@@ -208,6 +212,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       ["", "/members", "/teams", "/projects", "/adrs", "/repositories", "/invitations", "/workflows"]
         .concat(`/work-items/${ids.workItemId}`, `/work-items/${ids.workItemId}/comments`)
         .concat(`/work-items/${ids.workItemId}/history`, `/work-items/${ids.workItemId}/thread`)
+        .concat(`/projects/${ids.projectId}/releases`)
         .concat(`/adrs/${ids.adrId}`, `/specs/${ids.specId}`)
         .concat(`/commits/${ids.commitId}`, `/runs/${ids.runId}`)
         .map(async (path) => {

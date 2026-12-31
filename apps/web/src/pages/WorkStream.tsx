@@ -180,6 +180,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const lastReturns = useRef(returns);
   /** Goes up with every change made here, which a list asked for before does not have. */
   const changesRef = useRef(0);
+  const shownProjectRef = useRef(project.id);
+  shownProjectRef.current = project.id;
   useEffect(() => {
     if (lastReturns.current === returns) return;
     lastReturns.current = returns;
@@ -256,6 +258,17 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     }
   };
 
+  /** Something is not as this screen thought. */
+  const readAgain = async (): Promise<void> => {
+    const changes = changesRef.current;
+    try {
+      const loaded = await api.getWorkItems(workspace.id, project.id);
+      if (changes === changesRef.current && shownProjectRef.current === project.id) setItems(loaded);
+    } catch (err) {
+      console.error("Failed to refresh the work items:", err);
+    }
+  };
+
   const changeItems = async (itemIds: string[], change: ItemsChange): Promise<string> => {
     setMoveError(null);
     let changed = 0;
@@ -271,11 +284,11 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         reasons.push(...answer.refused.map(({ reason }) => reason));
       }
       setMoveError(refusedLabel(reasons));
+      if (reasons.length > 0) await readAgain();
       return changedLabel(changed, unchanged);
     } catch (err) {
       setMoveError(`Not every item was changed. ${messageOf(err, "")}`.trim());
-      // Some may have been changed before it went wrong, and nobody said which.
-      setReloads((current) => current + 1);
+      await readAgain();
       return "";
     }
   };

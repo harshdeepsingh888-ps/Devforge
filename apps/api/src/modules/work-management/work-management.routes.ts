@@ -528,6 +528,9 @@ export const workManagementRoutes: FastifyPluginAsync<
     { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: changeWorkItemsSchema },
     async (request, reply) => {
       const { workspaceId, projectId } = request.params;
+      if (!(await projectRepository.findById(workspaceId, projectId))) {
+        return reply.code(404).send({ error: "PROJECT_NOT_FOUND", message: "Project not found." });
+      }
       const result = await itemsChanger.change({
         workspaceId,
         projectId,

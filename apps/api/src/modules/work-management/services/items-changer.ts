@@ -151,6 +151,7 @@ export class ItemsChanger {
     const now = states.find(({ id }) => id === item.workflowStateId);
     const target = states.find(({ id }) => id === targetStateId);
     if (!now || !target) throw new WorkflowStateNotFoundError();
+    if (target.category === "CANCELED") return this.workItems.dropItem(step);
     const path = findStatePath(
       now,
       ({ id }) => id === targetStateId,

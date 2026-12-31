@@ -86,9 +86,11 @@ test("won't do keeps the reason on each, and leaves finished work alone", async 
   assert.deepEqual(comments.map(({ content }) => content), ["Older than a year", "Older than a year"]);
 
   assert.equal((await change([first.id], { drop: {} })).unchangedCount, 1);
-  // Taken up again, together.
+  // Taken up again, together, and then not after all.
   const again = await change([first.id, second.id], { targetStateId: await stateId("Backlog") });
   assert.equal(again.changed.length, 2);
+  const dropped = await change([first.id, finished.id], { targetStateId: await stateId("Won't Do") });
+  assert.deepEqual([dropped.changed.length, dropped.refused.length], [1, 1]);
 });
 
 test("one refusal stops no other, and it says why in words", async (t) => {
@@ -159,6 +161,15 @@ test("a move that needs a higher role is not made for somebody below it", async 
 
 test("a request has to name items and exactly one change", async (t) => {
   const { first, items, send } = await setup(t);
+  const foreign = await setup(t);
+  const elsewhere = await send(
+    "POST",
+    `/${first.workspaceId}/projects/${foreign.projectId}/work-items/change`,
+    { itemIds: [foreign.first.id], change: { priority: "HIGH" } },
+  );
+  assert.equal(elsewhere.status, 404);
+  assert.notEqual((await foreign.read(foreign.first.id)).priority, "HIGH");
+
   const status = async (itemIds: unknown, change: unknown) =>
     (await send("POST", `${items}/change`, { itemIds, change })).status;
 

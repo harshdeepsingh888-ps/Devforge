@@ -92,7 +92,8 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
         <ProjectTabs workspaceId={workspace.id} projectId={project.id} view={null} />
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">
+      {/* "relative" keeps text for screen readers in here; it would make the page itself longer. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">
         <div className="max-w-[760px]">
           {failed ? (
             <div role="alert">

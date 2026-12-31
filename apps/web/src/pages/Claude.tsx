@@ -144,6 +144,7 @@ const Connected: React.FC<{ workspaceName: string; onConnectAnother: () => void 
     <ul className="mt-3 space-y-1.5">
       <li>“Where did I leave the checkout project?”</li>
       <li>“Add a bug: the timer drifts. High priority, and mine.”</li>
+      <li>“CR-4, CR-7 and CR-9 are finished. Move them to Done.”</li>
       <li>“I am stopping for today. Write down where we are.”</li>
     </ul>
     <p className="mt-4 text-[13px] text-ink-muted [overflow-wrap:anywhere]">

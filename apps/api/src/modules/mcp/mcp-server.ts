@@ -292,7 +292,7 @@ export function createMcpServer(
     {
       title: "Move a work item to another state",
       description:
-        'For example to "In Progress" or "Done". "Idea" puts work nobody has begun back with the ideas; any other state makes an idea real work. "Won\'t Do" is for work the person decided against: it stays readable and counts neither as done nor as open.',
+        'For example to "In Progress" or "Done". A move to "Done" does not stop at In Review: name In Review yourself for work nobody has checked. "Idea" puts work nobody has begun back with the ideas; any other state makes an idea real work. "Won\'t Do" is for work the person decided against: it stays readable and counts neither as done nor as open.',
       inputSchema: z.strictObject({
         item: itemKey,
         state: words(255),
@@ -307,7 +307,7 @@ export function createMcpServer(
     "change_items",
     {
       title: "Change several work items at once",
-      description: `One change for up to ${MAX_ITEMS} items of a project, for example when the person cleans up or hands work over. Give the keys and exactly one of state, priority, assignee and due_date. The answer names what was refused; the others are changed all the same. Show the person the list first unless they named the items.`,
+      description: `One change for up to ${MAX_ITEMS} items of a project, for example when the person cleans up or hands work over. Give the keys and exactly one of state, priority, assignee and due_date. "Done" does not stop at In Review. The answer names what was refused; the others are changed all the same. Show the person the list first unless they named the items.`,
       inputSchema: z.strictObject({
         items: z.array(itemKey).min(1).max(MAX_ITEMS),
         state: words(255).optional().describe('Such as "In Progress", "Done" or "Won\'t Do"'),

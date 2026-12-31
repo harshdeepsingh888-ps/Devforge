@@ -857,7 +857,10 @@ export class WorkspaceAssistant {
       const next = await this.reachableStates(item);
       throw new Refusal(`${refused[0].reason} The next states are ${next.join(", ") || "none"}.`);
     }
-    return `Moved ${await this.line(changed[0] ?? item)}`;
+    // Somebody else may have moved it there in the meantime.
+    return changed[0]
+      ? `Moved ${await this.line(changed[0])}`
+      : `Already there: ${await this.line(await this.findItem(item.key))}`;
   }
 
   async changeBlocker(key: string, blockerKey: string, isBlocked: boolean): Promise<string> {

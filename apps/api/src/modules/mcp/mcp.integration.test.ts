@@ -656,6 +656,17 @@ test("an assistant sees the review column where there is one, and moves work thr
   assert.match((await call("get_project_status", { project })).text, new RegExp(`- ${item} .*In Review since`));
   assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Done, Won't Do/);
   assert.match((await call("move_item", { item, state: "Done" })).text, /^Moved .* Done/);
+
+  // A move to Done goes the short way; only naming In Review brings work there.
+  const others = ["Two", "Three"].map((title) => ({ type: "TASK", title }));
+  await call("create_items", { project, items: others });
+  await call("move_item", { item: `${project}-2`, state: "Done" });
+  await call("change_items", { items: [`${project}-3`], state: "Done" });
+  for (const number of [2, 3]) {
+    const { text } = await call("get_item", { item: `${project}-${number}` });
+    assert.match(text, /\| Done/);
+    assert.doesNotMatch(text, /In Review/);
+  }
 });
 
 test("an assistant sets, reads and removes a due date", async (t) => {

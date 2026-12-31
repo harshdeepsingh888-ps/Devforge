@@ -111,8 +111,9 @@ date. Smaller changes are in the
 ### Fixed
 
 - People who share an internet connection no longer use up each other's requests. Each signed-in person
-  has 300 a minute; it was 100 for all of them together.
-  ([#139](https://github.com/harshdeepsingh888-ps/Devforge/pull/139))
+  has 300 a minute, and Claude 300 more for each person; it was 100 for all of them together.
+  ([#139](https://github.com/harshdeepsingh888-ps/Devforge/pull/139),
+  [#141](https://github.com/harshdeepsingh888-ps/Devforge/pull/141))
 - Work can no longer be assigned to a viewer, who could neither begin nor finish it. What a viewer
   has already stays theirs until somebody changes it.
   ([#136](https://github.com/harshdeepsingh888-ps/Devforge/pull/136))

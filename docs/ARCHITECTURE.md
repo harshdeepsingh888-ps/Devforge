@@ -70,8 +70,8 @@ Take a developer moving a card to Done:
 
 1. **Rate limit.** 300 requests a minute for each signed-in person, so that people in one
    office do not stop each other, and 600 for all of them at one address. Whoever is not
-   signed in, or sends a token that is not genuine, has 100 for the address; so do
-   assistants. Wrong passwords have
+   signed in, or sends a token that is not genuine, has 100 for the address. A person's
+   assistants have 300 of their own. Wrong passwords have
    limits of their own: 10 in 15 minutes for one account from one address, 50 for one
    address, and 100 an hour for one account from everywhere. An address may make 20
    accounts an hour.

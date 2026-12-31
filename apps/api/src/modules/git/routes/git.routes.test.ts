@@ -98,6 +98,14 @@ test("git routes: VIEWER is forbidden from every write, DEVELOPER is allowed", a
     url: "https://github.com/example/devforge/commit/abc123",
   };
 
+  const scriptRes = await app.inject({
+    method: "POST",
+    url: `/api/workspaces/${workspaceId}/repositories/${repositoryId}/commits`,
+    headers: devHeader,
+    payload: { ...commitPayload, url: "javascript:alert(1)" },
+  });
+  assert.equal(scriptRes.statusCode, 400);
+
   const viewerCommitRes = await app.inject({
     method: "POST",
     url: `/api/workspaces/${workspaceId}/repositories/${repositoryId}/commits`,

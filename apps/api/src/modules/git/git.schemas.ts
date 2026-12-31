@@ -146,7 +146,7 @@ export const ingestCommitSchema = {
       authorName: { type: "string", minLength: 1 },
       authorEmail: { type: "string", minLength: 1 },
       committedAt: { type: "string", minLength: 1 },
-      url: { type: "string", minLength: 1 },
+      url: { type: "string", maxLength: 500, pattern: "^https?://\\S+$" },
     },
   },
   response: {

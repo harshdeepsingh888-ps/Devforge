@@ -47,6 +47,16 @@ const workspaceNotFoundSchema = {
   },
 } as const;
 
+const memberTargetNotFoundSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["error", "message"],
+  properties: {
+    error: { type: "string", enum: ["WORKSPACE_NOT_FOUND", "USER_NOT_FOUND"] },
+    message: { type: "string" },
+  },
+} as const;
+
 const forbiddenSchema = {
   type: "object",
   additionalProperties: false,
@@ -213,7 +223,7 @@ export const addWorkspaceMemberSchema = {
       },
     },
     403: forbiddenSchema,
-    404: workspaceNotFoundSchema,
+    404: memberTargetNotFoundSchema,
   },
 } as const;
 

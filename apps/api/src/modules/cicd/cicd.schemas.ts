@@ -102,7 +102,6 @@ export const ingestPipelineRunSchema = {
       startedAt: { type: "string" },
       finishedAt: { type: "string", nullable: true },
       durationMs: { type: "number", nullable: true },
-      triggeredByUserId: { type: "string", nullable: true },
       externalRunId: { type: "string", minLength: 1 },
     },
   },

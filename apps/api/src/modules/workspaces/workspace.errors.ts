@@ -26,6 +26,16 @@ export class InvalidNameError extends Error {
   }
 }
 
+/** Somebody is to be added who has no account. */
+export class PersonNotFoundError extends Error {
+  readonly code = "USER_NOT_FOUND";
+
+  constructor() {
+    super("There is no account with this id.");
+    this.name = "PersonNotFoundError";
+  }
+}
+
 export class WorkspaceMembershipNotFoundError extends Error {
   readonly code = "WORKSPACE_MEMBERSHIP_NOT_FOUND";
 

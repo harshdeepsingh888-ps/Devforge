@@ -10,6 +10,7 @@ import {
 } from "../workspace.schemas.js";
 import {
   InvalidNameError,
+  PersonNotFoundError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
   WorkspaceMembershipAlreadyExistsError,
@@ -126,7 +127,7 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRoutesOptions> = async
 
       return reply.code(201).send({ data: member });
     } catch (error) {
-      if (error instanceof WorkspaceNotFoundError) {
+      if (error instanceof WorkspaceNotFoundError || error instanceof PersonNotFoundError) {
         return reply.code(404).send({
           error: error.code,
           message: error.message,

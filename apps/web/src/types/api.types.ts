@@ -240,7 +240,15 @@ export interface FinishedItem extends StandingItem {
   at: string;
 }
 
+/** What a project is about; `version` stands for exactly this text. */
+export interface ProjectAbout {
+  text: string;
+  version: string;
+}
+
 export interface ProjectStanding {
+  /** Absent from an older API. */
+  about?: ProjectAbout;
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
   /** The last one. Outdated when work went on after it. */

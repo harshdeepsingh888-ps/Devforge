@@ -33,6 +33,7 @@ import {
   type WorkspaceRole,
 } from "../workspaces/workspace.types.js";
 import { openBlockers } from "../work-management/blockers.js";
+import { aboutOf, describeProject } from "../projects/describe-project.js";
 import { fillFromRepository } from "./fill-from-repository.js";
 import { Refusal, refusalText } from "./refusal.js";
 
@@ -116,6 +117,13 @@ const signature = ({
 const day = (timestamp: string): string => timestamp.slice(0, 10);
 const list = (lines: string[], whenEmpty: string): string =>
   lines.length === 0 ? whenEmpty : lines.map((line) => `- ${line}`).join("\n");
+
+/** Of a longer text only how it begins, where many are listed. */
+const GLANCE = 200;
+const inOneLine = (text: string): string => {
+  const line = text.replace(/\s+/g, " ").trim();
+  return line.length > GLANCE ? `${line.slice(0, GLANCE).trimEnd()}…` : line;
+};
 
 const fromTo = (from: string | number | null, to: string | number | null): string =>
   `from ${from ?? "nothing"} to ${to ?? "nothing"}`;
@@ -255,7 +263,7 @@ export class WorkspaceAssistant {
       list(
         projects.map(
           ({ id, key, name, status, description }) =>
-            `${key}: ${name} (${status})${description ? ` - ${description}` : ""}${inShort(id)}`,
+            `${key}: ${name} (${status})${description ? ` - ${inOneLine(description)}` : ""}${inShort(id)}`,
         ),
         "None yet. create_project makes one.",
       ),
@@ -310,7 +318,13 @@ export class WorkspaceAssistant {
 
     return [
       `${project.key}: ${project.name} (${project.status})`,
-      ...(project.description ? [project.description] : []),
+      ...(project.description
+        ? [
+            `About this project (description_version ${aboutOf(project).version}):`,
+            project.description,
+            "",
+          ]
+        : []),
       counts.total === 0
         ? `No work is recorded yet.${ideaCount === 0 && hasMinimumRole(this.role, "DEVELOPER") ? ` If there is a repository for this project, offer to fill the project from it. How: ${fillFromRepository(project.key)}` : ""}`
         : `${counts.done} of ${counts.total} items done, ${counts.doing} in progress, ${counts.waiting} not started. Items that only group others are not counted.`,
@@ -556,6 +570,27 @@ export class WorkspaceAssistant {
       ...(description?.trim() && { description: description.trim() }),
     });
     return `Created project ${project.key}: ${project.name}. Its items will be called ${project.key}-1, ${project.key}-2 and so on.`;
+  }
+
+  async writeAbout(name: string, text: string, seenVersion?: string): Promise<string> {
+    const project = await this.findProject(name);
+    if (project.description?.trim() && !seenVersion) {
+      throw new Refusal(
+        `${project.key} has a description already. Read it with get_project_status, keep what others wrote, and send its description_version along. Nothing was changed.`,
+      );
+    }
+    const result = await describeProject(this.deps.projects, {
+      workspaceId: this.workspaceId,
+      projectId: project.id,
+      text,
+      seenVersion: seenVersion ?? aboutOf(project).version,
+    });
+    if (!result?.isSaved) {
+      throw new Refusal(
+        `The description of ${project.key} changed after you read it. Read it again with get_project_status. Nothing was changed.`,
+      );
+    }
+    return `Described ${project.key}: ${project.name}. The description_version is now ${result.about.version}.`;
   }
 
   /** Adds what it can and says what happened to each one. */

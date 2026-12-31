@@ -8,6 +8,7 @@ import type { UserRepository } from "../auth/repositories/user.repository.js";
 import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import { openBlockers } from "../work-management/blockers.js";
+import { aboutOf, type ProjectAbout } from "../projects/describe-project.js";
 import { byChosenNext } from "../work-management/do-next.js";
 import { byDueDate } from "../work-management/due-date.js";
 import { historyDetails, readHistoryDetails } from "../work-management/history-details.js";
@@ -136,6 +137,8 @@ export interface FinishedItem extends StandingItem {
 
 /** Where a project stands, from what is stored and nothing else. */
 export interface ProjectStanding {
+  /** What the project is, how it is started, where it runs. Empty until somebody writes it. */
+  about: ProjectAbout;
   /** Items with nothing below them. A group is as done as what is in it. */
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
@@ -561,6 +564,7 @@ export class ProjectStandingService {
     const { lastActivityAt, isNoteOutdated } = dateWork(found, items, decisions, note);
 
     return {
+      about: aboutOf(project),
       counts,
       lastActivityAt,
       note: note ? { ...toProjectNote(note, people), isOutdated: isNoteOutdated } : null,

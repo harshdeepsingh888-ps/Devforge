@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **About this project.** The Status page has a place for what a project is, how it is started
+  and where it runs. It is written right there, or by Claude with `describe_project`.
+  ([#125](https://github.com/harshdeepsingh888-ps/Devforge/pull/125))
 - **Do next.** Choose what comes next in an item's menu. It then stands before the more urgent
   work on the board, the Status page and My work, until somebody begins it. Claude offers it
   first too. ([#124](https://github.com/harshdeepsingh888-ps/Devforge/pull/124))

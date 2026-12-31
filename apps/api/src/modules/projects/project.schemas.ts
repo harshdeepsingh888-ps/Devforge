@@ -1,3 +1,4 @@
+import { PROJECT_DESCRIPTION_LIMIT } from "./describe-project.js";
 import { PROJECT_STATUSES } from "./project.types.js";
 
 const projectProperties = {
@@ -169,7 +170,7 @@ export const createProjectSchema = {
       },
       description: {
         type: "string",
-        maxLength: 500,
+        maxLength: PROJECT_DESCRIPTION_LIMIT,
         examples: [
           "Developer operating system backend.",
         ],
@@ -233,6 +234,52 @@ export const renameProjectSchema = {
   response: {
     200: projectResponseSchema,
     404: projectNotFoundSchema,
+  },
+} as const;
+
+const aboutSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: ["text", "version"],
+  properties: {
+    text: { type: "string" },
+    version: { type: "string", description: "Stands for exactly this text." },
+  },
+} as const;
+
+export const describeProjectSchema = {
+  tags: ["Projects"],
+  summary: "Write what a project is about",
+  description:
+    "Replaces the description as a whole: what the project is, how to start it, where it runs. An empty text removes it. Refused when somebody changed it after the version sent along; the text of now comes with the answer.",
+  params: updateProjectStatusSchema.params,
+  body: {
+    type: "object",
+    additionalProperties: false,
+    required: ["description", "seenVersion"],
+    properties: {
+      description: { type: "string", maxLength: PROJECT_DESCRIPTION_LIMIT },
+      seenVersion: { type: "string", maxLength: 64 },
+    },
+  },
+  response: {
+    200: {
+      type: "object",
+      additionalProperties: false,
+      required: ["data"],
+      properties: { data: aboutSchema },
+    },
+    404: projectNotFoundSchema,
+    409: {
+      type: "object",
+      additionalProperties: false,
+      required: ["error", "message", "data"],
+      properties: {
+        error: { type: "string", const: "TEXT_CHANGED" },
+        message: { type: "string" },
+        data: aboutSchema,
+      },
+    },
   },
 } as const;
 

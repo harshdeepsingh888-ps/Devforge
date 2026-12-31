@@ -155,6 +155,7 @@ for (const era of ["auto", "legacy"] as const) {
         "add_comment",
         "create_items",
         "create_project",
+        "describe_project",
         "find_items",
         "get_item",
         "get_project_status",
@@ -785,4 +786,26 @@ test("an assistant reads and sets what comes next", async (t) => {
   assert.doesNotMatch(await status(), /\| do next/);
   const refused = await call("update_item", { item: key, do_next: true });
   assert.match(refused.text, /cannot be done next: it is in In Progress already/);
+});
+
+test("an assistant writes what a project is about, but not over an unread text", async (t) => {
+  const { call, project } = await atWork(t);
+  const status = async () => (await call("get_project_status", { project })).text;
+  assert.doesNotMatch(await status(), /About this project/);
+
+  const first = await call("describe_project", { project, description: "Bills for a shop.\n\nStart: npm run dev" });
+  assert.match(first.text, /^Described /);
+  const read = await status();
+  assert.match(read, /About this project \(description_version \S+\):\nBills for a shop\.\n\nStart: npm run dev\n/);
+  assert.match((await call("get_workspace", {})).text, /Bills for a shop\. Start: npm run dev/);
+
+  assert.match((await call("describe_project", { project, description: "Mine" })).text, /has a description already/);
+  const version = /description_version (\S+)\)/.exec(read)![1]!;
+  const next = { project, description: "Bills. Runs on Render.", description_version: version };
+  assert.match((await call("describe_project", next)).text, /^Described /);
+  assert.match(
+    (await call("describe_project", { ...next, description: "Late" })).text,
+    /changed after you read it/,
+  );
+  assert.match(await status(), /\nBills\. Runs on Render\.\n/);
 });

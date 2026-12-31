@@ -190,13 +190,14 @@ model Project {
   description    String?
   status         ProjectStatus @default(ACTIVE)
 
-  workspace Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  workflows Workflow[]
-  workItems WorkItem[]
-  adrs      ArchitectureDecision[]
-  notes     ProjectNote[]
-  specs     TechnicalSpecification[]
-  pipelines Pipeline[]
+  workspace    Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workflows    Workflow[]
+  workItems    WorkItem[]
+  adrs         ArchitectureDecision[]
+  notes        ProjectNote[]
+  specs        TechnicalSpecification[]
+  pipelines    Pipeline[]
+  repositories Repository[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -490,6 +491,10 @@ model Repository {
   workspace Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   commits   Commit[]
 
+  /// The project whose work is done in it. Empty until somebody chooses one.
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
   /// When GitHub last reached the repository's webhook, if it ever has.
   lastDeliveryAt DateTime?
 
@@ -504,6 +509,7 @@ model Repository {
 
   @@unique([workspaceId, externalId])
   @@index([workspaceId])
+  @@index([projectId])
 }
 
 model Commit {

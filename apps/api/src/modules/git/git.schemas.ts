@@ -17,6 +17,7 @@ export const createRepositorySchema = {
       externalId: { type: "string", maxLength: 200, pattern: "\\S" },
       // Shown as a link, so nothing but a web address.
       url: { type: "string", maxLength: 500, pattern: "^https://\\S+$" },
+      projectId: { type: "string", nullable: true, minLength: 1, maxLength: 100 },
     },
   },
   response: {
@@ -60,6 +61,7 @@ export const listRepositoriesSchema = {
                   provider: { type: "string" },
                   externalId: { type: "string" },
                   url: { type: "string" },
+                  projectId: { type: "string", nullable: true },
                   createdAt: { type: "string" },
                   lastDeliveryAt: { type: "string", nullable: true },
                   commitCount: { type: "integer" },
@@ -94,15 +96,18 @@ export const removeRepositorySchema = {
 
 export const updateRepositorySchema = {
   tags: ["Git"],
-  summary: "Let a repository's commits move the items they name",
+  summary: "Choose a repository's project, and whether its commits move items",
   description:
-    "The first commit that names an item starts it, and \"closes CR-42\" on the default branch finishes it. Items move in the name of the caller, for as long as they are an admin or owner.",
+    "Commits that name no item show up on the status of the repository's project. With movesItems, the first commit that names an item starts it, and \"closes CR-42\" on the default branch finishes it. Items move in the name of the caller, for as long as they are an admin or owner.",
   params: removeRepositorySchema.params,
   body: {
     type: "object",
     additionalProperties: false,
-    required: ["movesItems"],
-    properties: { movesItems: { type: "boolean" } },
+    minProperties: 1,
+    properties: {
+      movesItems: { type: "boolean" },
+      projectId: { type: "string", nullable: true, minLength: 1, maxLength: 100 },
+    },
   },
   response: { 204: { type: "null" } },
 };

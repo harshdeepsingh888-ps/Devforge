@@ -53,6 +53,7 @@ export async function seedDemoDelivery(
     provider: "GITHUB",
     externalId: "northwind-shop",
     url: "",
+    projectId,
     movesItemsSince: null,
     movesItemsAsUserId: null,
     lastDeliveryAt: timestamp,

@@ -152,6 +152,16 @@ export interface ProjectStanding {
    * `finished`: nobody knows when that was.
    */
   writtenDownDone: number;
+  /**
+   * Commits in the project's repositories that name no item, newest first, from after the
+   * note above when there is one. `count` also counts those left out.
+   */
+  looseCommits: {
+    commits: StandingCommit[];
+    count: number;
+    /** No repository belongs to the project, and one in the workspace to none. */
+    mayMiss: boolean;
+  };
   /** Newest first. `ideaCount` also counts those left out. */
   ideas: StandingIdea[];
   ideaCount: number;
@@ -188,7 +198,7 @@ export const OVERVIEW_LIMIT = 50;
 const OVERVIEW_AT_ONCE = 5;
 const GLANCE_NOTE_LIMIT = 400;
 
-export const STANDING_LIMITS = { doing: 25, next: 10, finished: 100, ideas: 20, recent: 15, groups: 20, decisions: 20 };
+export const STANDING_LIMITS = { doing: 25, next: 10, finished: 100, looseCommits: 10, ideas: 20, recent: 15, groups: 20, decisions: 20 };
 /** How far back somebody can look in one go. */
 export const CHANGES_LIMIT = 200;
 /** Thirty days, and one more because a day begins earlier in the east. */
@@ -490,13 +500,18 @@ export class ProjectStandingService {
         a.number - b.number,
     );
 
-    const [found, timeline] = await Promise.all([
+    const [note] = projectNotes;
+    const [found, timeline, loose] = await Promise.all([
       activity.read(
         workspaceId,
         projectId,
         doing.map(({ id }) => id),
       ),
       this.timelineOf(workspaceId, projectId, { items, states, decisions }, window),
+      activity.readLooseCommits(workspaceId, projectId, {
+        limit: STANDING_LIMITS.looseCommits,
+        ...(note && { since: new Date(note.createdAt) }),
+      }),
     ]);
     const people = await resolvePeople(this.deps.users, [
       ...items.map(({ assigneeUserId }) => assigneeUserId).filter((id) => id !== null),
@@ -537,7 +552,6 @@ export class ProjectStandingService {
         lastCommit: commit ? toCommit(commit) : null,
       }),
     );
-    const [note] = projectNotes;
     const { finished, writtenDownDone } = finishedLately(done);
     const { lastActivityAt, isNoteOutdated } = dateWork(found, items, decisions, note);
 
@@ -549,6 +563,7 @@ export class ProjectStandingService {
       next: waiting.slice(0, STANDING_LIMITS.next).map(toItem),
       finished: finished.map((item) => ({ ...toItem(item), at: item.completedAt })),
       writtenDownDone,
+      looseCommits: { ...loose, commits: loose.commits.map(toCommit) },
       ideas: ideas.slice(0, STANDING_LIMITS.ideas).map((item) => ({
         ...toItem(item),
         description: item.description && shorten(item.description),

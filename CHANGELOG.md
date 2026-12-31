@@ -13,6 +13,10 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Commits that name no item.** Choose once, on the GitHub page, which project a repository
+  belongs to. The Status page then lists the commits nobody linked to an item, from after the
+  last note, and Claude reads them too.
+  ([#123](https://github.com/harshdeepsingh888-ps/Devforge/pull/123))
 - **What got finished.** The Status page lists what was finished in the last 7 or 30 days, and
   copies it as text for somebody without an account. Claude reads the same list.
   ([#122](https://github.com/harshdeepsingh888-ps/Devforge/pull/122))

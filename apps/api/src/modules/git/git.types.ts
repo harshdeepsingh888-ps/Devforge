@@ -8,6 +8,8 @@ export interface Repository {
   provider: GitProvider;
   externalId: string; // Repo ID from provider
   url: string;
+  /** The project whose work is done in it; null until somebody chooses one. */
+  projectId: string | null;
   /** When GitHub last reached this repository's webhook; null until it does. */
   lastDeliveryAt: string | null;
   /** Since when its commits move the items they name; null when they do not. */
@@ -30,6 +32,7 @@ export interface CreateRepositoryInput {
   provider?: GitProvider;
   externalId: string;
   url: string;
+  projectId?: string | null | undefined;
 }
 
 export interface Commit {

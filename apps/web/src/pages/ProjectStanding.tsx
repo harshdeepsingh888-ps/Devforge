@@ -92,7 +92,9 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
             <p role="status" className="text-ink-muted">
               Loading the status…
             </p>
-          ) : standing.counts.total === 0 && standing.ideaCount === 0 && !standing.note ? (
+          ) : standing.counts.total === 0 && standing.ideaCount === 0 &&
+            !standing.note &&
+            standing.looseCommits.count === 0 ? (
             <div className="max-w-[60ch]">
               <h2 className="font-display text-2xl">Nothing to pick up yet</h2>
               <p className="mt-3 text-ink-secondary">
@@ -134,7 +136,7 @@ const Answer: React.FC<
     children: React.ReactNode;
   } & Place
 > = ({ standing, projectName, lastVisit, children, ...place }) => {
-  const { note, counts, doing, next, finished, ideas, ideaCount, recent, decisions } = standing;
+  const { note, counts, doing, next, looseCommits, finished, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const newCount = lastVisit ? countNew(recent, lastVisit) : 0;
   const [stopped, ...others] = traced;
@@ -231,6 +233,37 @@ const Answer: React.FC<
             </li>
           ))}
         </ListSection>
+      )}
+
+      {looseCommits.count > 0 && (
+        <ListSection
+          title="Commits without an item"
+          hint={`${note ? "From after the note above. " : ""}To link one, put an item's key in its message, such as “fix the coupon (CR-42)”.`}
+        >
+          {looseCommits.commits.map((commit) => (
+            <li key={commit.sha} className="py-3">
+              <Commit commit={commit} />
+            </li>
+          ))}
+        </ListSection>
+      )}
+      {looseCommits.count > looseCommits.commits.length && (
+        <p className="!mt-3 text-[13px] text-ink-muted">
+          The newest {looseCommits.commits.length} of {looseCommits.count} are listed.
+        </p>
+      )}
+      {looseCommits.mayMiss && (
+        <p className="text-[13px] text-ink-muted">
+          Commits that name no item can show up here too. For that, an admin chooses this project
+          for its repository on the{" "}
+          <RouteLink
+            to={{ kind: "github", workspaceId: place.workspaceId }}
+            className="text-ink-secondary underline underline-offset-2 hover:text-ink"
+          >
+            GitHub page
+          </RouteLink>
+          .
+        </p>
       )}
 
       {next.length > 0 && (

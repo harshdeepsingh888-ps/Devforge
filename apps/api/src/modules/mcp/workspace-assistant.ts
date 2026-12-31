@@ -337,6 +337,22 @@ export class WorkspaceAssistant {
       "",
       "Not started, most urgent first:",
       list(next.map(line), "Nothing.") + more(counts.waiting, next),
+      ...(standing.looseCommits.count > 0
+        ? [
+            "",
+            `Commits that name no item${standing.note ? ", since that note" : ""}, newest first. This work is on no list:`,
+            list(standing.looseCommits.commits.map(commit), ""),
+            ...(standing.looseCommits.count > standing.looseCommits.commits.length
+              ? [`(${standing.looseCommits.count - standing.looseCommits.commits.length} older ones are left out.)`]
+              : []),
+          ]
+        : []),
+      ...(standing.looseCommits.mayMiss
+        ? [
+            "",
+            "No repository belongs to this project yet, so commits that name no item are not known here. An admin chooses it on the GitHub page.",
+          ]
+        : []),
       "",
       "Finished in the last 30 days, newest first:",
       list(

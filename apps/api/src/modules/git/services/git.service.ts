@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ArchitectureDecisionRepository } from "../../architecture/repositories/architecture.repository.js";
+import type { ProjectRepository } from "../../projects/project.repository.js";
 import type { WorkItemRepository } from "../../work-management/repositories/work-item.repository.js";
 import {
   CommitNotFoundError,
@@ -8,6 +9,7 @@ import {
   GitTenantMismatchError,
   RepositoryInUseError,
   RepositoryNotFoundError,
+  RepositoryProjectNotFoundError,
   RepositoryNotReachedError,
 } from "../git.errors.js";
 import type {
@@ -51,9 +53,12 @@ export class GitService {
     private readonly adrRepository?: ArchitectureDecisionRepository,
     private readonly commitSource?: CommitSource,
     private readonly itemMover?: CommitItemMover,
+    private readonly projectRepository?: Pick<ProjectRepository, "findById">,
   ) {}
 
   async createRepository(input: CreateRepositoryInput): Promise<Repository> {
+    const projectId = input.projectId ?? null;
+    await this.assertProject(input.workspaceId, projectId);
     const repository: Repository = {
       id: randomUUID(),
       workspaceId: input.workspaceId,
@@ -62,6 +67,7 @@ export class GitService {
       // GitHub ignores case in "owner/name", so two spellings are one repository.
       externalId: input.externalId.trim().toLowerCase(),
       url: input.url,
+      projectId,
       lastDeliveryAt: null,
       movesItemsSince: null,
       movesItemsAsUserId: null,
@@ -110,6 +116,20 @@ export class GitService {
       asUserId ? { since: new Date(), asUserId } : null,
     );
     if (!isSet) throw new RepositoryNotFoundError();
+  }
+
+  /** Its commits then count as work on that project, also those that name no item. */
+  async setProject(workspaceId: string, id: string, projectId: string | null): Promise<void> {
+    await this.assertProject(workspaceId, projectId);
+    if (!(await this.repositoryRepository.setProject(workspaceId, id, projectId))) {
+      throw new RepositoryNotFoundError();
+    }
+  }
+
+  private async assertProject(workspaceId: string, projectId: string | null): Promise<void> {
+    if (projectId && !(await this.projectRepository?.findById(workspaceId, projectId))) {
+      throw new RepositoryProjectNotFoundError();
+    }
   }
 
   /** GitHub reached the webhook, with a push or with the ping it starts with. */

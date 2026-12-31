@@ -2,11 +2,21 @@ import type { PrismaClient } from "../../generated/prisma/client.js";
 import type {
   ActivityCommit,
   ActivityNote,
+  LooseCommits,
   ProjectActivity,
   ProjectActivityRepository,
   ProjectTimeline,
   TimelineWindow,
 } from "./project-activity.js";
+
+/** How the messages begin that Git and GitHub write for a merge. */
+const MERGES = [
+  "Merge pull request ",
+  "Merge branch ",
+  "Merge remote-tracking branch ",
+  "Merge tag ",
+  "Merge origin/",
+];
 
 const NOTE = {
   workItemId: true,
@@ -64,7 +74,13 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
     const [lastCommit, lastNotes, lastLinks, lastChanges, lastChange] =
       await Promise.all([
         this.prisma.commit.findFirst({
-          where: { workspaceId, workItemLinks: { some: inProject } },
+          where: {
+            workspaceId,
+            OR: [
+              { workItemLinks: { some: inProject } },
+              { repository: { projectId }, workItemLinks: { none: {} } },
+            ],
+          },
           orderBy: { committedAt: "desc" },
           select: { committedAt: true },
         }),
@@ -106,6 +122,32 @@ export class PrismaProjectActivityRepository implements ProjectActivityRepositor
       lastChangeAt: lastChange?.createdAt.toISOString() ?? null,
       lastCommitAt: lastCommit?.committedAt.toISOString() ?? null,
     };
+  }
+
+  async readLooseCommits(
+    workspaceId: string,
+    projectId: string,
+    { limit, since }: TimelineWindow,
+  ): Promise<LooseCommits> {
+    const where = {
+      workspaceId,
+      repository: { projectId },
+      workItemLinks: { none: {} },
+      NOT: MERGES.map((start) => ({ message: { startsWith: start } })),
+      ...(since && { committedAt: { gte: since } }),
+    };
+    const [commits, count, own, unassigned] = await Promise.all([
+      this.prisma.commit.findMany({
+        where,
+        orderBy: { committedAt: "desc" },
+        take: limit,
+        select: commitOf({ workspaceId, workItem: { workspaceId, projectId } }),
+      }),
+      this.prisma.commit.count({ where }),
+      this.prisma.repository.count({ where: { workspaceId, projectId } }),
+      this.prisma.repository.count({ where: { workspaceId, projectId: null } }),
+    ]);
+    return { commits: commits.map(toCommit), count, mayMiss: own === 0 && unassigned > 0 };
   }
 
   async readTimeline(

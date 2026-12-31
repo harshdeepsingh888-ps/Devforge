@@ -59,6 +59,7 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
       provider?: GitProvider;
       externalId: string;
       url: string;
+      projectId?: string | null;
     };
   }>(
     "/repositories",
@@ -72,6 +73,7 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
           provider: request.body.provider ?? "GITHUB",
           externalId: request.body.externalId,
           url: request.body.url,
+          projectId: request.body.projectId,
         });
 
         return reply.code(201).send({ data: repo });
@@ -118,7 +120,7 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
 
   app.patch<{
     Params: { workspaceId: string; repoId: string };
-    Body: { movesItems: boolean };
+    Body: { movesItems?: boolean; projectId?: string | null };
   }>(
     "/repositories/:repoId",
     {
@@ -127,12 +129,19 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
     },
     async (request, reply) => {
       const { workspaceId, repoId } = request.params;
+      const { movesItems, projectId } = request.body;
       try {
-        await gitService.setMovesItems(
-          workspaceId,
-          repoId,
-          request.body.movesItems ? request.auth!.userId : null,
-        );
+        // Only what was sent: choosing a project must not switch the other one off.
+        if (projectId !== undefined) {
+          await gitService.setProject(workspaceId, repoId, projectId);
+        }
+        if (movesItems !== undefined) {
+          await gitService.setMovesItems(
+            workspaceId,
+            repoId,
+            movesItems ? request.auth!.userId : null,
+          );
+        }
         return reply.code(204).send();
       } catch (error) {
         return handleGitError(error, reply);

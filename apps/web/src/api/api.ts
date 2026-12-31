@@ -524,10 +524,11 @@ export const api = {
   async connectRepository(
     workspaceId: string,
     { name, url }: GithubRepository,
+    projectId: string | null,
   ): Promise<Pick<ConnectedRepository, "id">> {
     return apiFetch(`/api/workspaces/${workspaceId}/repositories`, {
       method: "POST",
-      body: JSON.stringify({ name, externalId: name, url }),
+      body: JSON.stringify({ name, externalId: name, url, projectId }),
     });
   },
 
@@ -540,6 +541,17 @@ export const api = {
       `/api/workspaces/${workspaceId}/repositories/${repositoryId}/missed-commits`,
       { method: "POST" },
     );
+  },
+
+  async setRepositoryProject(
+    workspaceId: string,
+    repositoryId: string,
+    projectId: string | null,
+  ): Promise<void> {
+    await apiFetch(`/api/workspaces/${workspaceId}/repositories/${repositoryId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ projectId }),
+    });
   },
 
   /** Items then move in the name of whoever switches it on. */

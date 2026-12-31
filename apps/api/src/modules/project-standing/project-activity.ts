@@ -37,6 +37,19 @@ export interface TimelineWindow {
   since?: Date;
 }
 
+/** Work in the project's repositories that no item tells about. */
+export interface LooseCommits {
+  /** Newest first, up to the limit. Without merges, which bring no work of their own. */
+  commits: ActivityCommit[];
+  /** Also counts those left out because there are too many. */
+  count: number;
+  /**
+   * The project has no repository, and the workspace has one that belongs to no project:
+   * there may be commits nobody sees here.
+   */
+  mayMiss: boolean;
+}
+
 export interface ProjectActivity {
   /** The newest of each, for every item asked about that has one. */
   lastNotes: ActivityNote[];
@@ -45,6 +58,7 @@ export interface ProjectActivity {
   lastChanges: ActivityChange[];
   /** When anything was last done to any of the project's items. */
   lastChangeAt: string | null;
+  /** Of the newest commit that names an item, or that names none in a repository of the project. */
   lastCommitAt: string | null;
 }
 
@@ -65,4 +79,11 @@ export interface ProjectActivityRepository {
     projectId: string,
     window: TimelineWindow,
   ): Promise<ProjectTimeline>;
+
+  /** Commits in the project's repositories that belong to no item at all. */
+  readLooseCommits(
+    workspaceId: string,
+    projectId: string,
+    window: TimelineWindow,
+  ): Promise<LooseCommits>;
 }

@@ -386,6 +386,7 @@ export function buildApp(
       onError: (err, item) =>
         app.log.warn({ err, item }, "A commit could not move its item"),
     }),
+    projectRepository,
   );
   app.decorate("gitService", gitService);
 

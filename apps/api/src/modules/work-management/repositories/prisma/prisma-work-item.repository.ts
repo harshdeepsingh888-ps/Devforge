@@ -7,11 +7,11 @@ import type {
 import { versionOfDescription } from "../../description-version.js";
 import { isNewBlocker, type BlockerPair } from "../../blockers.js";
 import { WorkItemNotFoundError } from "../../work-management.errors.js";
-import type { WorkItemRepository } from "../work-item.repository.js";
+import type { MoveToProject, ProjectTie, WorkItemRepository } from "../work-item.repository.js";
 
 type WorkItemDatabaseClient = Pick<
   PrismaClient,
-  "workItem" | "workItemBlocker" | "$transaction"
+  "workItem" | "workItemBlocker" | "workItemFormerKey" | "$transaction"
 >;
 
 /** The item key starts with the project's key, so every read brings it along. */
@@ -51,6 +51,47 @@ function toWorkItemDomain(raw: any): WorkItem {
     createdAt: raw.createdAt instanceof Date ? raw.createdAt.toISOString() : raw.createdAt,
     updatedAt: raw.updatedAt instanceof Date ? raw.updatedAt.toISOString() : raw.updatedAt,
   } as WorkItem;
+}
+
+async function findTies(
+  database: Pick<PrismaClient, "workItem">,
+  workspaceId: string,
+  workItemId: string,
+  toProjectId: string,
+): Promise<ProjectTie[]> {
+  const item = await database.workItem.findFirst({
+    where: { id: workItemId, workspaceId },
+    select: {
+      parentId: true,
+      workflowId: true,
+      _count: {
+        select: {
+          children: true,
+          blockers: true,
+          blocks: true,
+          releases: true,
+          specLinks: true,
+          adrLinks: { where: { adr: { projectId: { not: null } } } },
+        },
+      },
+    },
+  });
+  if (!item) return [];
+  // A board shows the states of one workflow. An item of another would be nowhere on it.
+  const other = await database.workItem.findFirst({
+    where: { projectId: toProjectId, workflowId: { not: item.workflowId } },
+    select: { id: true },
+  });
+  const { children, blockers, blocks, releases, specLinks, adrLinks } = item._count;
+  const ties: [ProjectTie, boolean][] = [
+    ["parent", item.parentId !== null],
+    ["children", children > 0],
+    ["blockers", blockers + blocks > 0],
+    ["release", releases > 0],
+    ["document", specLinks + adrLinks > 0],
+    ["workflow", other !== null],
+  ];
+  return ties.filter(([, isTied]) => isTied).map(([tie]) => tie);
 }
 
 export class PrismaWorkItemRepository implements WorkItemRepository {
@@ -129,6 +170,11 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
           select: { workItemId: true, blockerId: true },
         });
         if (!isNewBlocker(pairs, { workItemId, blockerId })) return false;
+        // One of them can have gone to another project while this waited for the lock.
+        const here = await transaction.workItem.count({
+          where: { id: { in: [workItemId, blockerId] }, workspaceId, projectId },
+        });
+        if (here < 2) throw new WorkItemNotFoundError();
         await transaction.workItemBlocker.create({ data: { workspaceId, workItemId, blockerId } });
         // The item says something new, and readers go by when it last changed.
         await transaction.workItem.updateMany({
@@ -162,8 +208,8 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
     });
   }
 
-  async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
-    if (keys.length === 0) return [];
+  async findByKeys(workspaceId: string, keys: string[]): Promise<Map<string, WorkItem>> {
+    if (keys.length === 0) return new Map();
 
     const wanted = new Set(keys);
     const parts = keys.map((key) => {
@@ -173,20 +219,73 @@ export class PrismaWorkItemRepository implements WorkItemRepository {
 
     // Every project and number that was named, in one query. That can also match
     // pairs nobody named (CR-1 and DEV-2 also find CR-2), which are dropped here.
-    const items = await this.database.workItem.findMany({
-      where: {
+    const named = {
+      number: { in: [...new Set(parts.map((part) => part.number))] },
+      project: {
         workspaceId,
-        number: { in: [...new Set(parts.map((part) => part.number))] },
-        project: {
-          key: { in: [...new Set(parts.map((part) => part.projectKey))] },
-        },
+        key: { in: [...new Set(parts.map((part) => part.projectKey))] },
       },
-      include: WITH_KEY_AND_BLOCKERS,
-    });
+    };
+    const [items, former] = await Promise.all([
+      this.database.workItem.findMany({
+        where: { workspaceId, ...named },
+        include: WITH_KEY_AND_BLOCKERS,
+      }),
+      this.database.workItemFormerKey.findMany({
+        where: named,
+        select: {
+          number: true,
+          project: { select: { key: true } },
+          workItem: { include: WITH_KEY_AND_BLOCKERS },
+        },
+      }),
+    ]);
 
-    return items
-      .map((item) => toWorkItemDomain(item))
-      .filter((item) => wanted.has(item.key));
+    return new Map(
+      [
+        ...items.map(toWorkItemDomain).map((item) => [item.key, item] as const),
+        ...former.map(
+          ({ project, number, workItem }) =>
+            [`${project.key}-${number}`, toWorkItemDomain(workItem)] as const,
+        ),
+      ].filter(([key]) => wanted.has(key)),
+    );
+  }
+
+  async findTiesToProject(
+    workspaceId: string,
+    workItemId: string,
+    toProjectId: string,
+  ): Promise<ProjectTie[]> {
+    return findTies(this.database, workspaceId, workItemId, toProjectId);
+  }
+
+  async moveToProject({ workspaceId, workItemId, fromProjectId, to }: MoveToProject): Promise<WorkItem | null> {
+    return this.database.$transaction(async (transaction) => {
+      // Blockers and releases of a project are made under the same lock. In the same order
+      // for everybody, so that two moves in opposite directions do not wait for each other.
+      await transaction.$queryRaw`
+        SELECT "id" FROM "Project" WHERE "id" IN (${fromProjectId}, ${to.projectId})
+        ORDER BY "id" FOR UPDATE`;
+      await transaction.$queryRaw`SELECT "id" FROM "WorkItem" WHERE "id" = ${workItemId} FOR UPDATE`;
+      const item = await transaction.workItem.findFirst({
+        where: { id: workItemId, workspaceId, projectId: fromProjectId },
+        select: { number: true },
+      });
+      if (!item) return null;
+      if ((await findTies(transaction, workspaceId, workItemId, to.projectId)).length > 0) return null;
+
+      await transaction.workItemFormerKey.create({
+        data: { projectId: fromProjectId, number: item.number, workItemId },
+      });
+      return toWorkItemDomain(
+        await transaction.workItem.update({
+          where: { id: workItemId },
+          data: { projectId: to.projectId, number: to.number },
+          include: WITH_KEY_AND_BLOCKERS,
+        }),
+      );
+    });
   }
 
   async findByWorkspace(

@@ -360,6 +360,16 @@ test("activity: a due date is named as a day, whatever the time zone", () => {
   assert.match(said("2027-01-31", null), /^removed the due date \(.*31.*\)$/);
 });
 
+test("activity: an item that went to another project says from where to where", () => {
+  const said = (from: unknown, to: unknown) =>
+    describeHistoryAction(
+      { action: "UPDATED", actorUserId: "a", metadataJson: details({ field: "project", from, to }) },
+      { currentUserId: "a", states: [], members: [] },
+    );
+  assert.equal(said("Shop (SHO-4)", "App (APP-1)"), "moved it from Shop (SHO-4) to App (APP-1)");
+  assert.equal(said(null, 3), "moved it to another project");
+});
+
 test("activity: what blocks an item is named", () => {
   const said = (from: unknown, to: unknown) =>
     describeHistoryAction(

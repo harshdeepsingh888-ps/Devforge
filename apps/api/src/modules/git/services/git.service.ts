@@ -364,15 +364,15 @@ export class GitService {
     const { workspaceId } = repository;
     const named = reported.map((one) => ({ one, keys: findPullRequestItemKeys(one) }));
     const keys = [...new Set(named.flatMap((pullRequest) => pullRequest.keys))];
-    const items =
-      keys.length > 0 ? ((await this.workItemRepository?.findByKeys(workspaceId, keys)) ?? []) : [];
-    const idByKey = new Map(items.map(({ key, id }) => [key, id]));
+    const itemByKey =
+      keys.length > 0 ? await this.workItemRepository?.findByKeys(workspaceId, keys) : undefined;
 
     let news = 0;
     let onItems = 0;
     for (const { one, keys: mentioned } of named) {
       const { branch: _branch, body: _body, ...kept } = one;
-      const itemIds = mentioned.flatMap((key) => idByKey.get(key) ?? []);
+      // Two keys can be the same item, by its former key and by the one it has now.
+      const itemIds = [...new Set(mentioned.flatMap((key) => itemByKey?.get(key)?.id ?? []))];
       const isNews = await this.pullRequestRepository.save(
         { ...kept, id: randomUUID(), workspaceId, repositoryId: repository.id },
         itemIds,
@@ -533,8 +533,7 @@ export class GitService {
     const keys = [...new Set(named.flatMap((mention) => mention.keys))];
     if (keys.length === 0) return none;
 
-    const items = await this.workItemRepository.findByKeys(workspaceId, keys);
-    const itemByKey = new Map(items.map((item) => [item.key, item]));
+    const itemByKey = await this.workItemRepository.findByKeys(workspaceId, keys);
 
     const mentions = named.flatMap(({ commit, keys: mentioned, closed }) =>
       mentioned.flatMap((key): Mention[] => {

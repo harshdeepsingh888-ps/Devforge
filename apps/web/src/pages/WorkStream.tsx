@@ -9,6 +9,7 @@ import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { IdeaList } from "../components/work-stream/IdeaList";
 import { ItemList } from "../components/work-stream/ItemList";
+import { MoveToProjectDialog } from "../components/work-stream/MoveToProjectDialog";
 import { ProjectHeader } from "../components/work-stream/ProjectHeader";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
 import {
@@ -38,6 +39,8 @@ import type {
 interface WorkStreamProps {
   workspace: Workspace;
   project: Project;
+  /** All of the workspace. */
+  projects: Project[];
   /**
    * The work item named by the address, or null. The address owns this: the
    * screen only reads it and asks for changes through the callbacks below.
@@ -76,6 +79,7 @@ const messageOf = (err: unknown, fallback: string): string =>
 export const WorkStream: React.FC<WorkStreamProps> = ({
   workspace,
   project,
+  projects,
   selectedItemId,
   onSelectItem,
   onCloseItem,
@@ -122,6 +126,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [itemToDelete, setItemToDelete] = useState<WorkItem | null>(null);
 
   const [itemToDrop, setItemToDrop] = useState<WorkItem | null>(null);
+  const [itemToMove, setItemToMove] = useState<WorkItem | null>(null);
   const [isAddingReview, setIsAddingReview] = useState(false);
   /** Somebody followed a link to an item that is not here. */
   const [isItemGone, setIsItemGone] = useState(false);
@@ -132,6 +137,9 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const canManage = role === "OWNER" || role === "ADMIN";
   const isArchived = project.status === "ARCHIVED";
   const canAdd = canEdit && !isArchived;
+  const otherProjects = projects.filter(
+    ({ id, status }) => id !== project.id && status !== "ARCHIVED",
+  );
   const isLoading = itemsLoadedFor !== project.id && !loadError;
 
   // The open item is not reset here: it comes from the address, and a new
@@ -351,14 +359,42 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       : project.name,
   );
 
-  // An address naming an item this project does not have: ask for it to be
-  // dropped from the address instead of leaving an empty panel behind.
+  /** Keeps the item open and shows it where it is now, in place of the address so far. */
+  const showInItsProject = ({ id, projectId = project.id }: WorkItem): void =>
+    navigate(
+      { kind: "work-item", workspaceId: workspace.id, projectId, itemId: id },
+      { replace: true },
+    );
+
+  // An address naming an item this project does not have: it may have moved to another
+  // project. If not, ask for it to be dropped from the address instead of leaving an
+  // empty panel behind.
+  const lookElsewhereRef = useRef({ onItemNotFound, showInItsProject });
+  lookElsewhereRef.current = { onItemNotFound, showInItsProject };
   useEffect(() => {
-    if (itemIsMissing) {
-      if (deletedHereRef.current !== selectedItemId) setIsItemGone(true);
-      onItemNotFound();
+    if (!itemIsMissing || !selectedItemId) return;
+    if (deletedHereRef.current === selectedItemId) {
+      lookElsewhereRef.current.onItemNotFound();
+      return;
     }
-  }, [itemIsMissing, onItemNotFound, selectedItemId]);
+    let isCurrent = true;
+    api.getWorkItem(workspace.id, selectedItemId).then(
+      (item) => {
+        if (!isCurrent) return;
+        if (item.projectId && item.projectId !== project.id) lookElsewhereRef.current.showInItsProject(item);
+        // Added since the list was read.
+        else setItems((current) => [...current.filter(({ id }) => id !== item.id), item]);
+      },
+      () => {
+        if (!isCurrent) return;
+        setIsItemGone(true);
+        lookElsewhereRef.current.onItemNotFound();
+      },
+    );
+    return () => {
+      isCurrent = false;
+    };
+  }, [itemIsMissing, selectedItemId, workspace.id, project.id]);
   const hasOpenItem = selection.state === "open";
   useEffect(() => {
     if (hasOpenItem) setIsItemGone(false);
@@ -578,6 +614,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onMove={moveItem}
           onDeleteRequest={setItemToDelete}
           onDropRequest={setItemToDrop}
+          onProjectRequest={otherProjects.length > 0 ? setItemToMove : undefined}
           onSelectItem={(target) => onSelectItem(target.id)}
           onAddChild={isArchived ? undefined : openForm}
         />
@@ -611,6 +648,18 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           }
           onClose={() => setItemToDrop(null)}
           onDropped={handleDropped}
+        />
+      )}
+      {itemToMove && (
+        <MoveToProjectDialog
+          workspaceId={workspace.id}
+          item={itemToMove}
+          targets={otherProjects}
+          onClose={() => setItemToMove(null)}
+          onMoved={(moved) => {
+            setItemToMove(null);
+            showInItsProject(moved);
+          }}
         />
       )}
       {itemToDelete && (

@@ -21,6 +21,7 @@ import {
   updateWorkItemSchema,
   transitionWorkItemSchema,
   dropWorkItemSchema,
+  moveToProjectSchema,
   changeWorkItemsSchema,
   getChildrenSchema,
   addBlockerSchema,
@@ -257,7 +258,8 @@ export const workManagementRoutes: FastifyPluginAsync<
         request.params.workspaceId,
         request.query.keys.split(","),
       );
-      return { data: items.map(({ id, key, title, projectId }) => ({ id, key, title, projectId })) };
+      // Under the key in the text, which the item may have had in another project.
+      return { data: [...items].map(([key, { id, title, projectId }]) => ({ id, key, title, projectId })) };
     },
   );
 
@@ -513,6 +515,27 @@ export const workManagementRoutes: FastifyPluginAsync<
           reason: request.body.reason,
         });
         return reply.code(200).send({ data: dropped });
+      } catch (error) {
+        return handleWorkManagementError(error, reply);
+      }
+    },
+  );
+
+  // TO ANOTHER PROJECT (DEVELOPER+)
+  app.post<{
+    Params: { workspaceId: string; workItemId: string };
+    Body: { projectId: string };
+  }>(
+    "/work-items/:workItemId/project",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: moveToProjectSchema },
+    async (request, reply) => {
+      try {
+        const moved = await workItemService.moveToProject({
+          ...request.params,
+          actorUserId: request.auth!.userId,
+          projectId: request.body.projectId,
+        });
+        return reply.code(200).send({ data: moved });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

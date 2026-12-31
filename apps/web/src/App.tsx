@@ -929,6 +929,7 @@ export const App: React.FC = () => {
           <WorkStream
             workspace={workspace}
             project={project}
+            projects={projects}
             selectedItemId={routeItemId}
             onSelectItem={(itemId) =>
               selectItem(workspace.id, project.id, itemId)

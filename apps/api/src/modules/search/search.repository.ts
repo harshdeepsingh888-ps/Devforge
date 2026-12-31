@@ -100,7 +100,18 @@ export class PrismaSearchRepository implements SearchRepository {
       OR: [
         { AND: words.map((word) => ({ title: has(word) })) },
         ...(projectKey && number
-          ? [{ number: Number(number), project: { key: projectKey.toUpperCase() } }]
+          ? [
+              { number: Number(number), project: { key: projectKey.toUpperCase() } },
+              // The key it had before it moved to another project.
+              {
+                formerKeys: {
+                  some: {
+                    number: Number(number),
+                    project: { workspaceId, key: projectKey.toUpperCase() },
+                  },
+                },
+              },
+            ]
           : []),
       ],
     };

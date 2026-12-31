@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Ban, Lightbulb, ListStart, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { ArrowRight, Ban, Lightbulb, ListStart, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../../api/api";
 import { useEditedText } from "../../hooks/useEditedText";
@@ -45,6 +45,8 @@ interface WorkItemInspectorProps {
   onMove: (item: WorkItem, target: WorkflowState) => Promise<string | null>;
   onDeleteRequest: (item: WorkItem) => void;
   onDropRequest: (item: WorkItem) => void;
+  /** Left out where there is no other project. */
+  onProjectRequest?: ((item: WorkItem) => void) | undefined;
   onSelectItem: (item: WorkItem) => void;
   /** Left out where nothing can be added. */
   onAddChild?: ((parent: WorkItem) => void) | undefined;
@@ -71,6 +73,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   onMove,
   onDeleteRequest,
   onDropRequest,
+  onProjectRequest,
   onSelectItem,
   onAddChild,
 }) => {
@@ -225,6 +228,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               {canBecomeIdea && (
                 <MenuItem icon={Lightbulb} onSelect={() => void save({ isIdea: true })}>
                   Put with the ideas
+                </MenuItem>
+              )}
+              {onProjectRequest && (
+                <MenuItem icon={ArrowRight} onSelect={() => onProjectRequest(item)}>
+                  Move to another project…
                 </MenuItem>
               )}
               {canDrop(item, states) && (

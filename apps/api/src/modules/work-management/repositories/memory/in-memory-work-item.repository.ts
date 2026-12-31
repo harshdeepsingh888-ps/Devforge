@@ -6,10 +6,11 @@ import type {
 } from "../../work-management.types.js";
 import { versionOfDescription } from "../../description-version.js";
 import { isNewBlocker, type BlockerPair } from "../../blockers.js";
-import type { WorkItemRepository } from "../work-item.repository.js";
+import type { MoveToProject, ProjectTie, WorkItemRepository } from "../work-item.repository.js";
 
 export class InMemoryWorkItemRepository implements WorkItemRepository {
   private readonly workItems = new Map<string, WorkItem>();
+  private readonly idsByFormerKey = new Map<string, string>();
 
   async create(input: CreateWorkItemInput): Promise<WorkItem> {
     const timestamp = new Date().toISOString();
@@ -57,11 +58,47 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     return item;
   }
 
-  async findByKeys(workspaceId: string, keys: string[]): Promise<WorkItem[]> {
-    const wanted = new Set(keys);
-    return [...this.workItems.values()].filter(
-      (item) => item.workspaceId === workspaceId && wanted.has(item.key),
+  async findByKeys(workspaceId: string, keys: string[]): Promise<Map<string, WorkItem>> {
+    const items = await this.findByWorkspace(workspaceId);
+    return new Map(
+      keys.flatMap((key) => {
+        const id = this.idsByFormerKey.get(`${workspaceId} ${key}`);
+        const item = items.find((one) => one.key === key || one.id === id);
+        return item ? [[key, item] as const] : [];
+      }),
     );
+  }
+
+  /** Releases, documents and other workflows are not known here. */
+  async findTiesToProject(workspaceId: string, workItemId: string): Promise<ProjectTie[]> {
+    const item = await this.findById(workspaceId, workItemId);
+    if (!item) return [];
+    const [children, waiting] = await Promise.all([
+      this.findChildren(workspaceId, workItemId),
+      this.findBlockedBy(workspaceId, workItemId),
+    ]);
+    const ties: [ProjectTie, boolean][] = [
+      ["parent", item.parentId !== null],
+      ["children", children.length > 0],
+      ["blockers", item.blockerIds.length + waiting.length > 0],
+    ];
+    return ties.filter(([, isTied]) => isTied).map(([tie]) => tie);
+  }
+
+  async moveToProject({ workspaceId, workItemId, fromProjectId, to }: MoveToProject): Promise<WorkItem | null> {
+    const item = await this.findById(workspaceId, workItemId);
+    if (item?.projectId !== fromProjectId) return null;
+    if ((await this.findTiesToProject(workspaceId, workItemId)).length > 0) return null;
+    this.idsByFormerKey.set(`${workspaceId} ${item.key}`, item.id);
+    const moved: WorkItem = {
+      ...item,
+      projectId: to.projectId,
+      number: to.number,
+      key: `${to.projectKey}-${to.number}`,
+      updatedAt: new Date().toISOString(),
+    };
+    this.workItems.set(moved.id, moved);
+    return moved;
   }
 
   async findByWorkspace(

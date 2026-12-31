@@ -198,6 +198,7 @@ model Project {
   adrs         ArchitectureDecision[]
   notes        ProjectNote[]
   releases     ProjectRelease[]
+  formerKeys   WorkItemFormerKey[]
   specs        TechnicalSpecification[]
   pipelines    Pipeline[]
   repositories Repository[]
@@ -383,6 +384,7 @@ model WorkItem {
   commitLinks      CommitWorkItemLink[]
   pullRequestLinks PullRequestWorkItemLink[]
   releases         ProjectReleaseItem[]
+  formerKeys       WorkItemFormerKey[]
   specLinks        SpecWorkItemLink[]
   adrLinks         AdrWorkItemLink[]
   blockers         WorkItemBlocker[]         @relation("BlockedWorkItem")
@@ -395,6 +397,21 @@ model WorkItem {
   @@index([workspaceId, teamId])
   @@index([workspaceId, workflowStateId])
   @@index([parentId])
+}
+
+/// A key an item had before it moved to another project. It goes on finding the item:
+/// the numbers of a project are never given out twice.
+model WorkItemFormerKey {
+  projectId  String
+  number     Int
+  workItemId String
+  createdAt  DateTime @default(now())
+
+  project  Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workItem WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+
+  @@id([projectId, number])
+  @@index([workItemId])
 }
 
 /// One item has to wait for another of its project. The database also refuses an

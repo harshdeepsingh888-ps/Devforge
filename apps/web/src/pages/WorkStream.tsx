@@ -242,7 +242,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     item: WorkItem,
     target: WorkflowState,
   ): Promise<string | null> => {
-    replaceItem({ ...item, workflowStateId: target.id, ideaSince: null });
+    replaceItem({ ...item, workflowStateId: target.id, ideaSince: null, nextSince: null });
     try {
       replaceItem(await api.transitionWorkItem(workspace.id, item.id, target.id));
       return null;

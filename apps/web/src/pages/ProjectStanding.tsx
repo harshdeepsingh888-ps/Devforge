@@ -8,7 +8,7 @@ import { ProjectTabs } from "../components/work-stream/ProjectTabs";
 import { FormattedText } from "../components/ui/FormattedText";
 import { LinkedText } from "../components/ui/LinkedText";
 import { ListSection } from "../components/ui/ListSection";
-import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
+import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { useReturns } from "../hooks/useReturns";
@@ -64,7 +64,8 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
     };
   }, [workspace.id, project.id, userId, attempt, returns]);
 
-  const noteForm = workspace.membership?.role !== "VIEWER" && (
+  const canEdit = workspace.membership?.role !== "VIEWER";
+  const noteForm = canEdit && (
     <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />
   );
 
@@ -110,6 +111,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
             <Answer
               standing={standing}
               projectName={project.name}
+              canEdit={canEdit}
               lastVisit={lastVisit}
               workspaceId={workspace.id}
               projectId={project.id}
@@ -132,10 +134,11 @@ const Answer: React.FC<
   {
     standing: Standing;
     projectName: string;
+    canEdit: boolean;
     lastVisit: string | null;
     children: React.ReactNode;
   } & Place
-> = ({ standing, projectName, lastVisit, children, ...place }) => {
+> = ({ standing, projectName, canEdit, lastVisit, children, ...place }) => {
   const { note, counts, doing, next, looseCommits, finished, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const newCount = lastVisit ? countNew(recent, lastVisit) : 0;
@@ -267,7 +270,14 @@ const Answer: React.FC<
       )}
 
       {next.length > 0 && (
-        <ListSection title="Next, most urgent first">
+        <ListSection
+          title={next[0]!.isNext ? "Next" : "Next, most urgent first"}
+          hint={
+            next[0]!.isNext
+              ? "What was chosen to be done next, then the most urgent."
+              : canEdit && "To put one on top, choose “Do next” in its menu."
+          }
+        >
           {next.map((item) => (
             <li key={item.id} className="py-3">
               <ItemHeading item={item} {...place} />
@@ -383,6 +393,7 @@ const ItemHeading: React.FC<
       )}
       <TypeMark type={item.type} />
       <ItemKey itemKey={item.key} />
+      <NextMark isNext={item.isNext} />
       <PriorityMark priority={item.priority} />
       <DueMark dueDate={item.dueDate} />
       <BlockedMark by={item.blockedBy} />

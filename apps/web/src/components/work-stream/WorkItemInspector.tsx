@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Ban, Lightbulb, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { Ban, Lightbulb, ListStart, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../../api/api";
 import { useEditedText } from "../../hooks/useEditedText";
@@ -19,7 +19,7 @@ import { GrowingText } from "../ui/GrowingText";
 import { Menu, MenuItem } from "../ui/Menu";
 import { StateMark } from "../ui/StateMark";
 import { TooLong } from "../ui/TooLong";
-import { ItemKey, TypeMark } from "../ui/WorkItemMarks";
+import { ItemKey, NextMark, TypeMark } from "../ui/WorkItemMarks";
 import { ALERT, BUTTON_ICON, BUTTON_SECONDARY } from "../ui/controls";
 import { DescriptionField } from "./DescriptionField";
 import { ItemActivity } from "./ItemActivity";
@@ -122,6 +122,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     children.length === 0 &&
     states.some((state) => state.id === item.workflowStateId && heatOf(state) === "cold");
 
+  const canBeNext =
+    !isIdea(item) &&
+    workInside.length === 0 &&
+    states.some((state) => state.id === item.workflowStateId && heatOf(state) === "cold");
+
   // The menus, dialogs and fields inside keep Escape to themselves.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
@@ -203,6 +208,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
       <div className="flex h-12 shrink-0 items-center gap-3 border-b border-line pl-5 pr-2 md:h-14">
         <TypeMark type={item.type} className="text-[13px]" />
         <ItemKey itemKey={item.key} className="text-[13px]" />
+        <NextMark isNext={Boolean(item.nextSince)} />
         <div className="ml-auto flex items-center">
           {canEdit && (
             <Menu
@@ -211,6 +217,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               trigger={<MoreHorizontal className="h-4 w-4" aria-hidden="true" />}
               className={BUTTON_ICON}
             >
+              {(canBeNext || item.nextSince) && (
+                <MenuItem icon={ListStart} onSelect={() => void save({ isNext: !item.nextSince })}>
+                  {item.nextSince ? "Not next any more" : "Do next"}
+                </MenuItem>
+              )}
               {canBecomeIdea && (
                 <MenuItem icon={Lightbulb} onSelect={() => void save({ isIdea: true })}>
                   Put with the ideas

@@ -216,6 +216,9 @@ function describeChange(
     case "idea":
       return to ? "put it with the ideas" : "made it real work";
 
+    case "next":
+      return to ? "chose it to be done next" : "took it off what comes next";
+
     case "team":
       if (isWord(to)) return `gave it to the team ${to}`;
       return isWord(from) ? `took it off the team ${from}` : "changed the team";

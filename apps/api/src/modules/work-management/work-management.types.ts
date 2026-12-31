@@ -111,6 +111,8 @@ export interface BaseWorkItem {
   dueDate: string | null;
   /** Since when it is only an idea, which counts nowhere. Null for work. */
   ideaSince: string | null;
+  /** Since when somebody wants it done next. Only for work nobody has begun. */
+  nextSince: string | null;
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;

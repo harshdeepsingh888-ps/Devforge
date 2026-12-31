@@ -360,6 +360,8 @@ model WorkItem {
 
   /// Since when it is only an idea. Null for work, which is what counts.
   ideaSince   DateTime?
+  /// Since when somebody wants it done next. Null again as soon as it is begun.
+  nextSince   DateTime?
   completedAt DateTime?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt

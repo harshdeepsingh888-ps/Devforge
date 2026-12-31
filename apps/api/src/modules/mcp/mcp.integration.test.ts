@@ -762,3 +762,27 @@ test("an assistant reads the commits that name no item", async (t) => {
   assert.match(text, /Commits that name no item, newest first.*\n.*abcdef1 by Lee on .*: tune the threshold\n/);
   assert.doesNotMatch(text, /No repository belongs|lee-private/);
 });
+
+test("an assistant reads and sets what comes next", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [
+      { type: "TASK", title: "Burning", priority: "URGENT" },
+      { type: "TASK", title: "Tidy up", priority: "LOW" },
+    ],
+  });
+  const status = async () => (await call("get_project_status", { project })).text;
+  assert.match(await status(), /Not started, most urgent first:\n- \S+ TASK "Burning"/);
+
+  const key = /(\S+) TASK "Tidy up"/.exec(await status())![1]!;
+  assert.match((await call("update_item", { item: key, do_next: true })).text, /"Tidy up" \| Backlog \| do next/);
+  const chosen = await status();
+  assert.match(chosen, /First what somebody chose .*\n- \S+ TASK "Tidy up".*do next.*\n- \S+ TASK "Burning"/);
+  assert.match(chosen, /chosen to be done next by Ada Lovelace through/);
+
+  await call("move_item", { item: key, state: "In Progress" });
+  assert.doesNotMatch(await status(), /\| do next/);
+  const refused = await call("update_item", { item: key, do_next: true });
+  assert.match(refused.text, /cannot be done next: it is in In Progress already/);
+});

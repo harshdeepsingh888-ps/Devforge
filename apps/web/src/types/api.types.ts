@@ -119,6 +119,8 @@ export interface WorkItem {
   blockerIds?: string[];
   /** Since when it is only an idea. Null or absent for work. */
   ideaSince?: string | null;
+  /** Since when somebody wants it done next; absent from an older API. */
+  nextSince?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -175,6 +177,8 @@ export interface StandingItem {
   dueDate?: string | null;
   /** The keys of what it still waits for; absent from an older API. */
   blockedBy?: string[];
+  /** Somebody chose it to be done next; absent from an older API. */
+  isNext?: boolean;
   state: string;
   assignee: string | null;
   /** Such as "CR-1 Payments". */
@@ -536,6 +540,8 @@ export interface MyWorkItem {
   dueDate?: string | null;
   /** The keys of what it still waits for; absent from an older API. */
   blockedBy?: string[];
+  /** Somebody chose it to be done next; absent from an older API. */
+  isNext?: boolean;
   state: string;
   project: { id: string; name: string };
 }
@@ -557,6 +563,7 @@ export interface NewWorkItemInput {
 export interface UpdateWorkItemInput {
   type?: WorkItemType;
   isIdea?: boolean;
+  isNext?: boolean;
   title?: string;
   description?: string | null;
   priority?: WorkItemPriority;

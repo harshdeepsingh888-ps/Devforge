@@ -25,6 +25,8 @@ export type FieldChange =
   | { field: "blockedBy"; from: string | null; to: string | null }
   | { field: "assignee" }
   | { field: "idea"; to: boolean }
+  /** Chosen to be done next, or not any more. */
+  | { field: "next"; to: boolean }
   /** Work that was written down after it was begun or finished. Only on CREATED. */
   | { field: "state"; to: string }
   /**
@@ -99,6 +101,10 @@ export async function describeChanges(
   const changes: FieldChange[] = [];
   if (updates.ideaSince !== undefined) {
     changes.push({ field: "idea", to: updates.ideaSince !== null });
+  }
+  // An idea cannot be next, so that much goes without saying.
+  if (updates.nextSince !== undefined && !updates.ideaSince) {
+    changes.push({ field: "next", to: updates.nextSince !== null });
   }
   const word = async (
     id: string | null,

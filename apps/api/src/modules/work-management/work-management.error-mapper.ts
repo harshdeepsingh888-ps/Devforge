@@ -8,6 +8,7 @@ import {
   WorkItemBlockerInvalidError,
   ProjectArchivedError,
   WorkItemCannotBeIdeaError,
+  WorkItemCannotBeNextError,
   WorkItemStartStateInvalidError,
   WorkItemTextChangedError,
   WorkItemTenantMismatchError,
@@ -75,6 +76,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     error instanceof WorkItemHasChildrenError ||
     error instanceof WorkItemBlockerInvalidError ||
     error instanceof WorkItemCannotBeIdeaError ||
+    error instanceof WorkItemCannotBeNextError ||
     error instanceof WorkItemStartStateInvalidError ||
     error instanceof WorkItemTenantMismatchError ||
     error instanceof InvalidStateTransitionError ||

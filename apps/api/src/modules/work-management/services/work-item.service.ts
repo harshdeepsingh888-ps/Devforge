@@ -29,6 +29,7 @@ import {
   WorkItemBlockerInvalidError,
   ProjectArchivedError,
   WorkItemCannotBeIdeaError,
+  WorkItemCannotBeNextError,
   WorkItemStartStateInvalidError,
   WorkItemTenantMismatchError,
   WorkItemTextChangedError,
@@ -44,6 +45,8 @@ import {
   WorkspacePermissionDeniedError,
 } from "../../workspaces/workspace.errors.js";
 
+const isUnbegun = (state: WorkflowState | null): boolean =>
+  state?.category === "BACKLOG" || state?.category === "UNSTARTED";
 const isOver = ({ category }: WorkflowState): boolean =>
   category === "COMPLETED" || category === "CANCELED";
 
@@ -125,6 +128,8 @@ export interface UpdateWorkItemParams {
   dueDate?: string | null | undefined;
   /** Written down, but not decided on. */
   isIdea?: boolean | undefined;
+  /** Wanted before everything else that nobody has begun, until it is begun. */
+  isNext?: boolean | undefined;
   assigneeUserId?: string | null | undefined;
   teamId?: string | null | undefined;
   parentId?: string | null | undefined;
@@ -361,11 +366,25 @@ export class WorkItemService {
       this.workflowRepo.findStateById(item.workflowId, item.workflowStateId),
       this.workItemRepo.findChildren(item.workspaceId, item.id),
     ]);
-    if (state?.category !== "BACKLOG" && state?.category !== "UNSTARTED") {
+    if (!isUnbegun(state)) {
       throw new WorkItemCannotBeIdeaError(`it is in ${state?.name ?? "another state"} already.`);
     }
     if (children.length > 0) {
       throw new WorkItemCannotBeIdeaError("there are items in it.");
+    }
+  }
+
+  private async assertCanBeNext(item: WorkItem): Promise<void> {
+    const [state, children] = await Promise.all([
+      this.workflowRepo.findStateById(item.workflowId, item.workflowStateId),
+      this.workItemRepo.findChildren(item.workspaceId, item.id),
+    ]);
+    if (!isUnbegun(state)) {
+      throw new WorkItemCannotBeNextError(`it is in ${state?.name ?? "another state"} already.`);
+    }
+    // It then only groups them, and is on no list of what to do.
+    if (children.some(({ ideaSince }) => ideaSince === null)) {
+      throw new WorkItemCannotBeNextError("there are items in it. Choose one of those.");
     }
   }
 
@@ -519,6 +538,8 @@ export class WorkItemService {
         completedAt,
         // Whoever moves an idea has decided on it, a commit that names it too.
         ideaSince: null,
+        // Begun or over, it is not what comes next any more, also when it is taken back.
+        ...(!isUnbegun(targetState) && { nextSince: null }),
       },
       fromStateId === undefined ? {} : { workflowStateId: fromStateId },
     );
@@ -816,6 +837,14 @@ export class WorkItemService {
     if (params.isIdea !== undefined && params.isIdea !== (existing.ideaSince !== null)) {
       if (params.isIdea) await this.assertCanBeIdea(existing);
       sent.ideaSince = params.isIdea ? new Date().toISOString() : null;
+      if (params.isIdea) sent.nextSince = null;
+    }
+    if (params.isNext && (params.isIdea ?? existing.ideaSince !== null)) {
+      throw new WorkItemCannotBeNextError("it is only an idea. Make it real work first.");
+    }
+    if (params.isNext !== undefined && params.isNext !== (existing.nextSince !== null)) {
+      if (params.isNext) await this.assertCanBeNext(existing);
+      sent.nextSince = params.isNext ? new Date().toISOString() : null;
     }
 
     const updates = changedFields(existing, sent);
@@ -847,7 +876,9 @@ export class WorkItemService {
           description: existing.description,
         }),
         // It may have been started since it was read.
-        ...(updates.ideaSince && { workflowStateId: existing.workflowStateId }),
+        ...((updates.ideaSince || updates.nextSince) && {
+          workflowStateId: existing.workflowStateId,
+        }),
         // The two were checked against each other as they were read.
         ...((updates.type !== undefined || updates.parentId !== undefined) && {
           type: existing.type,
@@ -864,6 +895,9 @@ export class WorkItemService {
       if (!current) throw new WorkItemNotFoundError();
       if (updates.ideaSince && current.workflowStateId !== existing.workflowStateId) {
         throw new WorkItemCannotBeIdeaError("someone moved it a moment ago.");
+      }
+      if (updates.nextSince && current.workflowStateId !== existing.workflowStateId) {
+        throw new WorkItemCannotBeNextError("someone moved it a moment ago.");
       }
       if (current.type !== existing.type || current.parentId !== existing.parentId) {
         throw new WorkItemHierarchyInvalidError(

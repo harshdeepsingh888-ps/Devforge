@@ -132,6 +132,10 @@ test("board: most urgent first, then newest", () => {
   assert.deepEqual(sortByUrgency(items).map(({ id }) => id), ["urgent", "new", "old", "low"]);
   const dated = items.map((item) => (item.id === "old" ? { ...item, dueDate: "2027-01-31" } : item));
   assert.deepEqual(sortByUrgency(dated).map(({ id }) => id), ["urgent", "old", "new", "low"]);
+  const chosen = items.map((item) =>
+    ["low", "old"].includes(item.id) ? { ...item, nextSince: `2026-12-3${item.id === "low" ? 1 : 0}T00:00:00Z` } : item,
+  );
+  assert.deepEqual(sortByUrgency(chosen).map(({ id }) => id), ["low", "old", "urgent", "new"]);
   assert.equal(items[0]!.id, "low", "the list given is not reordered");
 });
 

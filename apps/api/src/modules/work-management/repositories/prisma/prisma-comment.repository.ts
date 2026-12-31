@@ -57,7 +57,8 @@ export class PrismaCommentRepository implements CommentRepository {
   ): Promise<Comment[]> {
     const comments = await this.database.comment.findMany({
       where: { workspaceId, workItemId },
-      orderBy: { createdAt: "asc" },
+      // Two can be written in the same millisecond. Ids made here go up.
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
     return comments.map(toCommentDomain);
   }
@@ -69,7 +70,8 @@ export class PrismaCommentRepository implements CommentRepository {
         needsAnswer: true,
         workItem: { workflowState: { category: { notIn: ["COMPLETED", "CANCELED"] } } },
       },
-      orderBy: { createdAt: "asc" },
+      // Two can be written in the same millisecond. Ids made here go up.
+      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: limit,
     });
     return comments.map(toCommentDomain);

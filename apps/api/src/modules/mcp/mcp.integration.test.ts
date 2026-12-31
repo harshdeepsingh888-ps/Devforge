@@ -165,6 +165,7 @@ for (const era of ["auto", "legacy"] as const) {
         "get_workspace",
         "leave_note",
         "move_item",
+        "move_to_project",
         "propose_decision",
         "release_version",
         "search",
@@ -440,6 +441,7 @@ test("an assistant can do no more than the person: a viewer only reads", async (
     ["update_item", { item, title: "Changed" }],
     ["move_item", { item, state: "In Progress" }],
     ["change_items", { items: [item], priority: "HIGH" }],
+    ["move_to_project", { item, project }],
     ["add_comment", { item, text: "Hello" }],
     ["leave_note", { project, text: "Hello" }],
     ["release_version", { project, version: "v1" }],
@@ -763,6 +765,41 @@ test("an assistant records what an item waits for, and is told while it still ho
   await call("set_blocker", { item: page, blocked_by: endpoint, blocked: false });
   assert.doesNotMatch((await call("get_item", { item: page })).text, /Blocked by/);
   assert.match(await status(), new RegExp(`no longer blocked by ${endpoint}`));
+});
+
+test("an assistant moves an item to another project and reads it by the key it had", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_project", { name: "Garden" });
+  await call("create_items", {
+    project,
+    items: [
+      { ref: "e", type: "EPIC", title: "Payments" },
+      { type: "TASK", title: "Store the attempt", parent: "e" },
+      { type: "BUG", title: "Pump stops at night" },
+    ],
+  });
+  const old = `${project}-3`;
+
+  const moved = await call("move_to_project", { item: old, project: "garden" });
+  assert.equal(moved.isError, false, moved.text);
+  const now = /It is now (\S+-1) BUG "Pump stops at night"/.exec(moved.text)?.[1];
+  assert.ok(now, moved.text);
+  assert.match((await call("move_to_project", { item: old, project: "Garden" })).text, /^Nothing to change/);
+
+  const read = (await call("get_item", { item: old })).text;
+  assert.match(read, new RegExp(`^${now} .*\\nIt was ${old} before it moved to another project\\. Use ${now} now\\.`));
+  assert.doesNotMatch((await call("get_item", { item: now })).text, /before it moved/);
+  assert.match((await call("add_comment", { item: old, text: "Seen again." })).text, new RegExp(now));
+  assert.match(
+    (await call("get_project_status", { project: "Garden" })).text,
+    new RegExp(`project from Checkout \\(${old}\\) to Garden \\(${now}\\) by Ada Lovelace through`),
+  );
+  const both = await call("change_items", { items: [old, now], priority: "HIGH" });
+  assert.equal(both.text.match(/Changed/g)?.length, 1, both.text);
+
+  const tied = await call("move_to_project", { item: `${project}-2`, project: "Garden" });
+  assert.deepEqual([tied.isError, /belongs to another item/.test(tied.text)], [true, true], tied.text);
+  assert.equal((await call("move_to_project", { item: now, project: "Nowhere" })).isError, true);
 });
 
 test("a project is filled from code that exists: built, half built and left", async (t) => {

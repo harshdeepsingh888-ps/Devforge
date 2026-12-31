@@ -305,6 +305,18 @@ export function createMcpServer(
   );
 
   server.registerTool(
+    "move_to_project",
+    {
+      title: "Move a work item to another project",
+      description:
+        "For an item that was written down in the wrong project. It gets a key of the other project and keeps its comments, history and commits; the key it had goes on finding it. An item that belongs to another one, has items in it, waits for one or is part of a release is refused, with the reason. Undo such a tie only when the person agrees. For another state use move_item.",
+      inputSchema: z.strictObject({ item: itemKey, project }),
+      annotations: { ...CHANGES, destructiveHint: false },
+    },
+    ({ item, project: name }) => change(() => assistant.moveToProject(item, name)),
+  );
+
+  server.registerTool(
     "change_items",
     {
       title: "Change several work items at once",

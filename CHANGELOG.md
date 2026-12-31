@@ -20,7 +20,9 @@ date. Smaller changes are in the
   and keeps its comments, history, commits and pull requests. The key it had still leads to it, in
   addresses, texts, commit messages and pull requests. An item that belongs to another one, has
   items in it, waits for one or is part of a release stays, and the message says what to do first.
-  ([#133](https://github.com/harshdeepsingh888-ps/Devforge/pull/133))
+  Claude can do it with `move_to_project`.
+  ([#133](https://github.com/harshdeepsingh888-ps/Devforge/pull/133),
+  [#134](https://github.com/harshdeepsingh888-ps/Devforge/pull/134))
 - **Overview: every project at a glance.** One page says how far each project is, how it was
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.

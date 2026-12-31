@@ -767,6 +767,35 @@ test("an assistant records what an item waits for, and is told while it still ho
   assert.match(await status(), new RegExp(`no longer blocked by ${endpoint}`));
 });
 
+test("an assistant hears when an epic has nothing left to do in it", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", {
+    project,
+    items: [
+      { type: "EPIC", title: "Billing", ref: "b" },
+      { type: "TASK", title: "One", parent: "b" },
+      { type: "TASK", title: "Two", parent: "b" },
+      { type: "TASK", title: "Later", parent: "b", idea: true },
+    ],
+  });
+  const [epic, one, two] = [1, 2, 3].map((number) => `${project}-${number}`);
+  const told = new RegExp(`Everything in ${epic} "Billing" is done, but ${epic} itself is in Backlog\\.`);
+  const move = async (item: string | undefined, state: string) => (await call("move_item", { item, state })).text;
+
+  assert.doesNotMatch(await move(one, "Done"), told);
+  assert.doesNotMatch(await move(two, "In Progress"), told);
+  assert.match(await move(two, "Done"), told, "an idea does not keep it open");
+  assert.doesNotMatch(await move(epic, "Done"), told);
+
+  // Several at once, and what is decided against is over as well.
+  await move(epic, "In Progress");
+  await move(one, "In Progress");
+  await move(two, "In Progress");
+  await move(two, "Won't Do");
+  const { text } = await call("change_items", { items: [one], state: "Done" });
+  assert.match(text, new RegExp(`Everything in ${epic} "Billing" is done, but ${epic} itself is in In Progress\\.`));
+});
+
 test("an assistant finds what nobody has, and gives nothing to a viewer", async (t) => {
   const { call, project, person, join, workspaceId } = await atWork(t);
   const viewer = await person("Vera");

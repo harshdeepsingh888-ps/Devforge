@@ -1,12 +1,20 @@
 import React, { useRef, useState } from "react";
 
 import { usePeople } from "../../context/PeopleContext";
-import { blockedBy, heatOf, sortByUrgency } from "../../services/board";
+import { blockedBy, finishedInside, heatOf, sortByUrgency } from "../../services/board";
 import { afterTick } from "../../services/item-selection";
 import type { ItemsChange, WorkItem, WorkflowState } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { StateMark } from "../ui/StateMark";
-import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../ui/WorkItemMarks";
+import {
+  BlockedMark,
+  DueMark,
+  FinishedInsideMark,
+  ItemKey,
+  NextMark,
+  PriorityMark,
+  TypeMark,
+} from "../ui/WorkItemMarks";
 import type { ItemActions } from "./Board";
 import { ItemLink } from "./ItemLink";
 import { SelectionBar } from "./SelectionBar";
@@ -37,6 +45,7 @@ export const ItemList: React.FC<ItemListProps> = ({
   const { membersById } = usePeople();
   const titles = new Map(allItems.map(({ id, title }) => [id, title]));
   const sorted = sortByUrgency(items);
+  const readyToFinish = finishedInside(allItems, states);
   // Work in progress first: that is what a list is opened to look at.
   const groups = [
     ...states.filter((state) => heatOf(state) === "hot"),
@@ -130,6 +139,7 @@ export const ItemList: React.FC<ItemListProps> = ({
               {group.map((item) => {
                 const assignee = membersById.get(item.assigneeUserId ?? "");
                 const waitsFor = blockedBy(item, allItems, states);
+                const isFinishedInside = readyToFinish.has(item.id);
                 const parent = item.parentId ? titles.get(item.parentId) : undefined;
 
                 return (
@@ -175,13 +185,18 @@ export const ItemList: React.FC<ItemListProps> = ({
                             <NextMark isNext={Boolean(item.nextSince)} />
                             {isOpen && <DueMark dueDate={item.dueDate} />}
                             <BlockedMark by={waitsFor} />
+                            <FinishedInsideMark isFinished={isFinishedInside} />
                           </span>
                         </span>
-                        {((isOpen && item.dueDate) || item.nextSince || waitsFor.length > 0) && (
+                        {((isOpen && item.dueDate) ||
+                          item.nextSince ||
+                          waitsFor.length > 0 ||
+                          isFinishedInside) && (
                           <span className="list-flags shrink-0 flex-wrap gap-x-3">
                             <NextMark isNext={Boolean(item.nextSince)} />
                             {isOpen && <DueMark dueDate={item.dueDate} />}
                             <BlockedMark by={waitsFor} />
+                            <FinishedInsideMark isFinished={isFinishedInside} />
                           </span>
                         )}
                       </span>

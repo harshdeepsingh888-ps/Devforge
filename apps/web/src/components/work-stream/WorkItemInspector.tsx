@@ -4,7 +4,7 @@ import { ArrowRight, Ban, Lightbulb, ListStart, Maximize2, Minimize2, MoreHorizo
 import { api } from "../../api/api";
 import { useEditedText } from "../../hooks/useEditedText";
 import { ApiError } from "../../services/api-client";
-import { canDrop, heatOf, isIdea, nextStates } from "../../services/board";
+import { canDrop, finishedInside, heatOf, isIdea, nextStates } from "../../services/board";
 import type { StoredText } from "../../services/edited-text";
 import { TITLE_MAX_LENGTH, tooLongMessage } from "../../services/text-limits";
 import type {
@@ -78,6 +78,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   onAddChild,
 }) => {
   const [error, setError] = useState<string | null>(null);
+  const [isFinishing, setIsFinishing] = useState(false);
   const isOpen = useRef(true);
   useEffect(() => {
     isOpen.current = true;
@@ -113,6 +114,8 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   const doneCount = workInside.filter((child) =>
     states.some((state) => state.id === child.workflowStateId && heatOf(state) === "cool"),
   ).length;
+  const doneState = states.find((state) => heatOf(state) === "cool");
+  const isFinishedInside = finishedInside(allItems, states).has(item.id);
   const isUnfinished =
     !isIdea(item) &&
     states.some(
@@ -163,6 +166,23 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
     },
     [workspace.id, project.id, item, onItemUpdated, onTextNotSaved],
   );
+
+  // The way there may have several steps, which the server takes one by one.
+  const finish = async (targetStateId: string): Promise<void> => {
+    setError(null);
+    setIsFinishing(true);
+    try {
+      const { changed, refused } = await api.changeWorkItems(workspace.id, project.id, [item.id], {
+        targetStateId,
+      });
+      changed.forEach(onItemUpdated);
+      if (refused[0]) setError(refused[0].reason);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "The item was not moved.");
+    } finally {
+      setIsFinishing(false);
+    }
+  };
 
   const changeBlocker = async (blockerId: string, isBlocked: boolean): Promise<void> => {
     setError(null);
@@ -319,6 +339,21 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                 targets={canEdit ? nextStates(item, workflow) : []}
                 onMove={(target) => void onMove(item, target).then(setError)}
               />
+            )}
+            {isFinishedInside && doneState && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md bg-surface px-3 py-2.5">
+                <p className="text-ink-secondary">Everything in this is done.</p>
+                {canEdit && (
+                  <button
+                    type="button"
+                    disabled={isFinishing}
+                    onClick={() => void finish(doneState.id)}
+                    className={BUTTON_SECONDARY}
+                  >
+                    Move to {doneState.name}
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

@@ -1,5 +1,4 @@
 import helmet from "@fastify/helmet";
-import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import Fastify, {
@@ -31,6 +30,7 @@ import {
 } from "./modules/demo/demo.routes.js";
 import { hasNullCharacter } from "./http/null-character.js";
 import { pathOnly } from "./http/path-only.js";
+import { registerRequestLimits } from "./http/request-limits.js";
 import { readinessRoutes } from "./routes/readiness.routes.js";
 import { webAssetsPlugin, type WebAssetsOptions } from "./routes/web-assets.js";
 import type { AccessTokenService } from "./modules/auth/security/jwt.service.js";
@@ -675,16 +675,7 @@ export function buildApp(
     async function applicationRoutes(
       application,
     ) {
-      await application.register(
-        rateLimit,
-        {
-          global: true,
-          max: 100,
-          timeWindow: "1 minute",
-          keyGenerator: (request) =>
-            request.ip,
-        },
-      );
+      await registerRequestLimits(application, accessTokenService);
 
       application.get(
         "/health",

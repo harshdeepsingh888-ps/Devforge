@@ -5,6 +5,14 @@ numbered releases: every change goes live from `main`, so entries are grouped by
 date. Smaller changes are in the
 [merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
 
+## 31 December 2026
+
+### Security
+
+- **Guessing passwords is stopped early.** After 10 wrong passwords for an account from one
+  address, signing in there has to wait up to 15 minutes. Guessing from many addresses is
+  limited too. ([#110](https://github.com/harshdeepsingh888-ps/Devforge/pull/110))
+
 ## 30 December 2026
 
 ### Changed

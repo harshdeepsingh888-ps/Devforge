@@ -15,6 +15,10 @@ import type {
 } from "../authentication.types.js";
 import type { AuthenticationService } from "../services/authentication/authentication.service.js";
 import { requireAuth } from "../guards/require-auth.guard.js";
+import { inMinutes, SignInGuard } from "../security/sign-in-guard.js";
+
+/** Accounts one client address may make in an hour. A class may sit behind one address. */
+export const MAX_ACCOUNTS_PER_ADDRESS_PER_HOUR = 20;
 
 export type AuthenticationServiceContract = Pick<
   AuthenticationService,
@@ -155,6 +159,7 @@ const registerSchema = {
     201: authenticationResultSchema,
     400: errorResponseSchema,
     409: errorResponseSchema,
+    429: errorResponseSchema,
   },
 } as const;
 
@@ -162,7 +167,7 @@ const loginSchema = {
   tags: ["Authentication"],
   summary: "Authenticate a user",
   description:
-    "Authenticates an existing user and returns a new authenticated session.",
+    "Authenticates an existing user and returns a new authenticated session. After too many wrong passwords it answers 429, and Retry-After says for how long.",
   body: {
     type: "object",
     additionalProperties: false,
@@ -187,6 +192,7 @@ const loginSchema = {
     200: authenticationResultSchema,
     400: errorResponseSchema,
     401: errorResponseSchema,
+    429: errorResponseSchema,
   },
 } as const;
 
@@ -234,10 +240,19 @@ const logoutSchema = {
 export const authRoutes: FastifyPluginAsync<
   AuthRoutesOptions
 > = async (app, options) => {
+  const guard = new SignInGuard();
+
   app.post<RegisterRoute>(
     "/register",
     {
       schema: registerSchema,
+      // Needs the rate-limit plugin in an enclosing scope, which app.ts registers first.
+      config: {
+        rateLimit: {
+          max: MAX_ACCOUNTS_PER_ADDRESS_PER_HOUR,
+          timeWindow: "1 hour",
+        },
+      },
     },
     async (request, reply) => {
       try {
@@ -270,11 +285,25 @@ export const authRoutes: FastifyPluginAsync<
       schema: loginSchema,
     },
     async (request, reply) => {
+      const attempt = guard.start(request.body.email, request.ip);
+      if (!attempt.isAllowed) {
+        const { retryAfterSeconds } = attempt;
+        return reply
+          .code(429)
+          .header("retry-after", retryAfterSeconds)
+          .send({
+            error: "TOO_MANY_SIGN_INS",
+            message: `Too many wrong passwords. Try again ${inMinutes(retryAfterSeconds)}.`,
+            requestId: request.id,
+          });
+      }
+
       try {
         const result =
           await options.authenticationService.login(
             request.body,
           );
+        attempt.forget();
 
         return reply.code(200).send(result);
       } catch (error) {
@@ -289,6 +318,8 @@ export const authRoutes: FastifyPluginAsync<
           });
         }
 
+        // The server's own fault says nothing about the password.
+        attempt.forget();
         throw error;
       }
     },

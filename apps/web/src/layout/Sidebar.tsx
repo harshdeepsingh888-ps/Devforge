@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   LogOut,
   MoreHorizontal,
+  Pencil,
   Pin,
   PinOff,
   Plug,
@@ -154,6 +155,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const [isCreating, setIsCreating] = useState(false);
   const [isArchivedOpen, setIsArchivedOpen] = useState(false);
   const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [pinnedIds, setPinnedIds] = useState<string[]>(() =>
@@ -219,6 +221,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderProject = (project: Project): React.ReactNode => {
     const isOpen = project.id === activeProject?.id;
     const isArchived = project.status === "ARCHIVED";
+    if (renamingId === project.id) {
+      return (
+        <li key={project.id}>
+          <ProjectNameForm
+            initialName={project.name}
+            submitLabel="Save"
+            onSave={async (name) => {
+              onProjectUpdated(await api.renameProject(workspace.id, project.id, name));
+              setRenamingId(null);
+            }}
+            onCancel={() => setRenamingId(null)}
+          />
+        </li>
+      );
+    }
 
     return (
       <li
@@ -260,6 +277,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {canManage && (
             <>
               {!isArchived && <MenuLine />}
+              <MenuItem icon={Pencil} onSelect={() => setRenamingId(project.id)}>
+                Rename
+              </MenuItem>
               <MenuItem
                 icon={isArchived ? ArchiveRestore : Archive}
                 onSelect={() => void setArchived(project, !isArchived)}
@@ -359,10 +379,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
 
         {isCreating && (
-          <NewProjectForm
-            workspaceId={workspace.id}
+          <ProjectNameForm
+            submitLabel="Create"
             onCancel={() => setIsCreating(false)}
-            onCreated={(project) => {
+            onSave={async (name) => {
+              const project = await api.createProject(workspace.id, name);
               setIsCreating(false);
               onProjectCreated(project);
               onNavigate();
@@ -462,12 +483,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 };
 
-const NewProjectForm: React.FC<{
-  workspaceId: string;
-  onCreated: (project: Project) => void;
+/** For a new project and for one that gets another name. */
+const ProjectNameForm: React.FC<{
+  initialName?: string;
+  submitLabel: string;
+  /** Takes the form away when it succeeds. */
+  onSave: (name: string) => Promise<void>;
   onCancel: () => void;
-}> = ({ workspaceId, onCreated, onCancel }) => {
-  const [name, setName] = useState("");
+}> = ({ initialName = "", submitLabel, onSave, onCancel }) => {
+  const [name, setName] = useState(initialName);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -478,9 +502,9 @@ const NewProjectForm: React.FC<{
     setIsSaving(true);
     setError(null);
     try {
-      onCreated(await api.createProject(workspaceId, name.trim()));
+      await onSave(name.trim());
     } catch (err) {
-      setError(messageOf(err, "The project could not be created."));
+      setError(messageOf(err, "The project could not be saved."));
       setIsSaving(false);
     }
   };
@@ -496,8 +520,10 @@ const NewProjectForm: React.FC<{
       <input
         type="text"
         autoFocus
+        maxLength={100}
         value={name}
         onChange={(event) => setName(event.target.value)}
+        onFocus={(event) => event.target.select()}
         placeholder="Project name"
         aria-label="Project name"
         disabled={isSaving}
@@ -517,7 +543,7 @@ const NewProjectForm: React.FC<{
           disabled={isSaving || !name.trim()}
           className={`${BUTTON_PRIMARY} md:h-8`}
         >
-          {isSaving ? "Creating…" : "Create"}
+          {isSaving ? "Saving…" : submitLabel}
         </button>
       </div>
     </form>

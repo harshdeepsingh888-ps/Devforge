@@ -163,6 +163,30 @@ test("enforces tenant isolation across multiple workspaces", async (t) => {
   assert.equal(forbiddenRes.statusCode, 404);
 });
 
+test("a project can be renamed by an admin, and keeps its key", async (t) => {
+  const { app, workspace, workspaceService, projectRepository } = await createTestSetup();
+  t.after(() => app.close());
+  const other = await workspaceService.createWorkspace({ name: "Other", creatorUserId: "other" });
+  const { id, key } = await projectRepository.create({ workspaceId: workspace.id, name: "Checkout" });
+  const headers = await getAuthHeader("user-owner-1");
+  const rename = (name: unknown, workspaceId = workspace.id) =>
+    app.inject({
+      method: "PATCH",
+      url: `/api/workspaces/${workspaceId}/projects/${id}`,
+      headers,
+      payload: { name },
+    });
+
+  const renamed = await rename("  Payments ");
+  assert.equal(renamed.statusCode, 200);
+  assert.deepEqual([renamed.json().data.name, renamed.json().data.key], ["Payments", key]);
+  for (const bad of ["", "   ", "x".repeat(101), undefined]) {
+    assert.equal((await rename(bad)).statusCode, 400);
+  }
+  assert.equal((await rename("Mine", other.id)).statusCode, 404);
+  assert.equal((await projectRepository.findById(workspace.id, id))!.name, "Payments");
+});
+
 test("PATCH /api/workspaces/:workspaceId/projects/:projectId/status updates status within tenant", async (t) => {
   const { app, workspace, projectRepository } = await createTestSetup();
 

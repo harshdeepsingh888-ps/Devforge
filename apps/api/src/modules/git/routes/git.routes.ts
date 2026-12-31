@@ -47,7 +47,8 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
   const requireWorkspaceMember = createWorkspaceTenantGuard(workspaceService);
   app.addHook("preHandler", requireWorkspaceMember);
 
-  // Writes require DEVELOPER or higher; reads are open to every workspace member.
+  // Most writes require DEVELOPER or higher; reads are open to every workspace member.
+  // Which repositories the workspace listens to is for ADMIN and OWNER.
   const requireDeveloper = requireWorkspaceRole("DEVELOPER");
 
   // 1. Create Repository
@@ -61,7 +62,7 @@ export const gitRoutes: FastifyPluginAsync<GitRoutesOptions> = async (
     };
   }>(
     "/repositories",
-    { schema: createRepositorySchema, preHandler: [requireDeveloper] },
+    { schema: createRepositorySchema, preHandler: [requireWorkspaceRole("ADMIN")] },
     async (request, reply) => {
       const { workspaceId } = request.params;
       try {

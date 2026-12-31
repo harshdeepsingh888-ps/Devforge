@@ -217,6 +217,25 @@ export const updateProjectStatusSchema = {
   },
 } as const;
 
+export const renameProjectSchema = {
+  tags: ["Projects"],
+  summary: "Rename a project",
+  description: "Changes the name. The key stays, so CR-42 is still CR-42 in commits and links.",
+  params: updateProjectStatusSchema.params,
+  body: {
+    type: "object",
+    additionalProperties: false,
+    required: ["name"],
+    properties: {
+      name: { type: "string", maxLength: 100, pattern: "\\S", examples: ["Checkout"] },
+    },
+  },
+  response: {
+    200: projectResponseSchema,
+    404: projectNotFoundSchema,
+  },
+} as const;
+
 export const deleteProjectSchema = {
   tags: ["Projects"],
   summary: "Delete a project",

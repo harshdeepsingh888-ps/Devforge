@@ -6,6 +6,7 @@ import {
   deleteProjectSchema,
   getProjectSchema,
   listProjectsSchema,
+  renameProjectSchema,
   updateProjectStatusSchema,
 } from "./project.schemas.js";
 import type { ProjectStatus } from "./project.types.js";
@@ -148,6 +149,33 @@ export const projectRoutes: FastifyPluginAsync<
       return {
         data: project,
       };
+    },
+  );
+
+  app.patch<{
+    Params: WorkspaceProjectParams;
+    Body: { name: string };
+  }>(
+    "/:projectId",
+    {
+      schema: renameProjectSchema,
+      preHandler: [requireWorkspaceRole("ADMIN")],
+    },
+    async (request, reply) => {
+      const project = await options.repository.rename(
+        request.params.workspaceId,
+        request.params.projectId,
+        request.body.name.trim(),
+      );
+
+      if (!project) {
+        return reply.code(404).send({
+          error: "PROJECT_NOT_FOUND",
+          message: "Project not found.",
+        });
+      }
+
+      return { data: project };
     },
   );
 

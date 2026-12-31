@@ -53,13 +53,14 @@ async function createWorkspaceWithRoles() {
   return {
     app,
     workspaceId,
+    ownerHeader,
     devHeader: await getAuthHeader("user-dev-1"),
     viewerHeader: await getAuthHeader("user-viewer-1"),
   };
 }
 
-test("git routes: VIEWER is forbidden from every write, DEVELOPER is allowed", async (t) => {
-  const { app, workspaceId, devHeader, viewerHeader } = await createWorkspaceWithRoles();
+test("git routes: VIEWER is forbidden from every write, DEVELOPER connects no repository", async (t) => {
+  const { app, workspaceId, ownerHeader, devHeader, viewerHeader } = await createWorkspaceWithRoles();
 
   t.after(async () => {
     await app.close();
@@ -86,8 +87,16 @@ test("git routes: VIEWER is forbidden from every write, DEVELOPER is allowed", a
     headers: devHeader,
     payload: repositoryPayload,
   });
-  assert.equal(devRepoRes.statusCode, 201);
-  const repositoryId: string = devRepoRes.json().data.id;
+  assert.equal(devRepoRes.statusCode, 403);
+
+  const ownerRepoRes = await app.inject({
+    method: "POST",
+    url: `/api/workspaces/${workspaceId}/repositories`,
+    headers: ownerHeader,
+    payload: repositoryPayload,
+  });
+  assert.equal(ownerRepoRes.statusCode, 201);
+  const repositoryId: string = ownerRepoRes.json().data.id;
 
   const commitPayload = {
     externalId: "abc123",

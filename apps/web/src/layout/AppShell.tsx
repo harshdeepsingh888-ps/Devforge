@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Menu as MenuIcon } from "lucide-react";
 
 import { AccountPanel } from "../components/account/AccountPanel";
@@ -68,6 +68,21 @@ const Shell: React.FC<AppShellProps> = ({
     return () => window.removeEventListener("keydown", openSearch);
   }, [navigate, workspace.id]);
 
+  const navButtonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isNavOpen) return;
+    const closeNav = (event: KeyboardEvent): void => {
+      // A field inside keeps Escape to itself, as an open menu does.
+      const isTheirs =
+        (event.target as HTMLElement).closest("input") || document.querySelector("dialog[open]");
+      if (event.key !== "Escape" || isTheirs) return;
+      setIsNavOpen(false);
+      navButtonRef.current?.focus();
+    };
+    window.addEventListener("keydown", closeNav);
+    return () => window.removeEventListener("keydown", closeNav);
+  }, [isNavOpen]);
+
   const closeMembers = (): void => {
     setIsMembersOpen(false);
     reload();
@@ -78,6 +93,7 @@ const Shell: React.FC<AppShellProps> = ({
       {/* On a phone the sidebar is behind a button and only the screen's name stays. */}
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-1.5 md:hidden">
         <button
+          ref={navButtonRef}
           type="button"
           onClick={() => setIsNavOpen(true)}
           aria-label="Open navigation"

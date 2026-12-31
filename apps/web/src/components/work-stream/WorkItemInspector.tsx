@@ -45,7 +45,8 @@ interface WorkItemInspectorProps {
   onMove: (item: WorkItem, target: WorkflowState) => Promise<string | null>;
   onDeleteRequest: (item: WorkItem) => void;
   onSelectItem: (item: WorkItem) => void;
-  onAddChild: (parent: WorkItem) => void;
+  /** Left out where nothing can be added. */
+  onAddChild?: ((parent: WorkItem) => void) | undefined;
 }
 
 const storedTitle = ({ title }: WorkItem): StoredText => ({ text: title, version: title });
@@ -314,6 +315,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
                   note={workInside.length > 0 ? `${doneCount} of ${workInside.length} done` : ""}
                   action={
                     canEdit &&
+                    onAddChild &&
                     canHaveChildren && (
                       <button
                         type="button"

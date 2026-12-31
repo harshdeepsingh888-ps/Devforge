@@ -280,6 +280,13 @@ export const api = {
     );
   },
 
+  async renameProject(workspaceId: string, projectId: string, name: string): Promise<Project> {
+    return apiFetch<Project>(`/api/workspaces/${workspaceId}/projects/${projectId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ name }),
+    });
+  },
+
   async updateProjectStatus(
     workspaceId: string,
     projectId: string,

@@ -179,7 +179,16 @@ test("the overview says of every project what its own page says", async (t) => {
     title: "Node", context: "c", decision: "d", consequences: "e",
   });
   const archived = await project("Over");
+  const addTo = () =>
+    send("POST", `/${workspaceId}/projects/${archived.id}/work-items`, { type: "TASK", title: "Late" });
+  assert.equal((await addTo()).status, 201);
+  assert.equal(
+    (await send("PATCH", `/${workspaceId}/projects/${archived.id}`, { name: "All over" })).body.data.name,
+    "All over",
+  );
   await send("PATCH", `/${workspaceId}/projects/${archived.id}/status`, { status: "ARCHIVED" });
+  const late = await addTo();
+  assert.deepEqual([late.status, late.body.error], [409, "PROJECT_ARCHIVED"]);
 
   const { projects, projectCount } = await overview();
   assert.deepEqual(projects.map(({ id }) => id), [decided.id, noted.id, projectId, empty.id]);

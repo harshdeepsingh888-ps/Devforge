@@ -2,6 +2,8 @@
  * Which items of a list are ticked, and what is said after changing them.
  */
 
+import type { WorkItem } from "../types/api.types.ts";
+
 /**
  * The ticked ids after a click on one. With Shift everything from the last click to
  * this one follows it, in the order in which the list shows them.
@@ -34,6 +36,17 @@ export function changedLabel(changed: number, unchanged: number): string {
 }
 
 const REASONS_SHOWN = 3;
+
+/** Who has each of these on this screen, for the server to compare with who has it now. */
+export const assigneesOf = (
+  items: readonly Pick<WorkItem, "id" | "assigneeUserId">[],
+  ids: readonly string[],
+): Record<string, string | null> =>
+  Object.fromEntries(
+    items
+      .filter(({ id }) => ids.includes(id))
+      .map(({ id, assigneeUserId }) => [id, assigneeUserId ?? null]),
+  );
 
 /** Why some were left as they are, or null when none was. */
 export function refusedLabel(reasons: readonly string[]): string | null {

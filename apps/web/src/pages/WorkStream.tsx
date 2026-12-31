@@ -25,7 +25,7 @@ import { useTitle } from "../hooks/useTitle";
 import { NO_FILTERS, canDrop, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
-import { changedLabel, refusedLabel } from "../services/item-selection";
+import { assigneesOf, changedLabel, refusedLabel } from "../services/item-selection";
 import { SEARCH_TEXT_MIN } from "../services/search";
 import { resolveSelectedItem } from "../services/work-item-selection";
 import type {
@@ -290,7 +290,13 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     try {
       for (let at = 0; at < itemIds.length; at += CHANGE_LIMIT) {
         const some = itemIds.slice(at, at + CHANGE_LIMIT);
-        const answer = await api.changeWorkItems(workspace.id, project.id, some, change);
+        const answer = await api.changeWorkItems(
+          workspace.id,
+          project.id,
+          some,
+          change,
+          "assigneeUserId" in change ? assigneesOf(items, some) : undefined,
+        );
         answer.changed.forEach(replaceItem);
         changed += answer.changed.length;
         unchanged += answer.unchangedCount;

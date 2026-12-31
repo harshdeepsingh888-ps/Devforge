@@ -478,10 +478,12 @@ export const api = {
     projectId: string,
     itemIds: readonly string[],
     change: ItemsChange,
+    /** Who had each item on the screen, by its id. */
+    seenAssignees?: Record<string, string | null>,
   ): Promise<ChangedItems> {
     return apiFetch<ChangedItems>(
       `/api/workspaces/${workspaceId}/projects/${projectId}/work-items/change`,
-      { method: "POST", body: JSON.stringify({ itemIds, change }) },
+      { method: "POST", body: JSON.stringify({ itemIds, change, seenAssignees }) },
     );
   },
 

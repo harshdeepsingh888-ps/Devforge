@@ -37,6 +37,11 @@ export interface ChangeItemsParams {
   projectId: string;
   itemIds: readonly string[];
   change: ItemsChange;
+  /**
+   * Who had each item where the choice was made, by its id. An item somebody else has by
+   * now is refused instead of taken from them unseen.
+   */
+  seenAssignees?: Readonly<Record<string, string | null>> | undefined;
   actorUserId: string;
   role: WorkspaceRole;
   via?: ChangedVia | undefined;
@@ -144,7 +149,12 @@ export class ItemsChanger {
     const isSame = Object.entries(change).every(
       ([field, value]) => (item[field as keyof WorkItem] ?? null) === value,
     );
-    return isSame ? null : this.workItems.updateWorkItem({ ...target, ...change });
+    if (isSame) return null;
+    return this.workItems.updateWorkItem({
+      ...target,
+      ...change,
+      seen: { assigneeUserId: params.seenAssignees?.[item.id] },
+    });
   }
 
   private async move(

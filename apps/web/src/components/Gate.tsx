@@ -1,6 +1,7 @@
 import React from "react";
 
 import { Brand, BrandMark } from "./Brand";
+import { inApp } from "./in-app";
 
 interface GateProps {
   title: string;
@@ -22,11 +23,7 @@ export const Gate: React.FC<GateProps> = ({ title, intro, onHome, children }) =>
         <a
           href="/"
           aria-label="DevForge home"
-          onClick={(event) => {
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            event.preventDefault();
-            onHome();
-          }}
+          onClick={inApp(onHome)}
           className="self-start rounded"
         >
           <Brand className="text-lg" />

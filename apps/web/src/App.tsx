@@ -732,15 +732,15 @@ export const App: React.FC = () => {
       );
     }
 
-    const onAccountScreen =
-      route.kind === "sign-in" || route.kind === "register";
+    // Somebody invited, or asked by an assistant, would lose what they came for.
+    const canLeave = !pendingInvitationToken && route.kind !== "authorize";
 
     return (
       <AuthGate
         initialMode={route.kind === "register" ? "register" : "login"}
         isForAssistant={route.kind === "authorize"}
         onBack={
-          onAccountScreen
+          canLeave
             ? () => navigate({ kind: "home" })
             : undefined
         }

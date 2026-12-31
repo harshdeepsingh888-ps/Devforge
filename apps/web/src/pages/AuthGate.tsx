@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Gate } from "../components/Gate";
+import { inApp } from "../components/in-app";
 import {
   ALERT,
   BUTTON_PRIMARY,
@@ -17,11 +18,14 @@ interface AuthGateProps {
   initialMode?: AuthMode;
   /** An assistant waits for this sign-in; a demo account could not let it in. */
   isForAssistant?: boolean;
-  /** When given, a way back to the page the visitor came from. */
+  /** When given, a way to the landing page. */
   onBack?: () => void;
 }
 
 export type AuthMode = "login" | "register";
+
+const TEXT_LINK =
+  "font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent";
 
 export const AuthGate: React.FC<AuthGateProps> = ({
   onAuthenticated,
@@ -173,7 +177,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
         <button
           type="button"
           onClick={() => switchMode(isRegistering ? "login" : "register")}
-          className="font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4 hover:text-accent"
+          className={TEXT_LINK}
         >
           {isRegistering ? "Sign in" : "Create an account"}
         </button>
@@ -182,7 +186,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       {!isForAssistant && (
         <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
           <p className="min-w-0 flex-1 text-ink-secondary">
-            Only looking? The demo needs no account.
+            Only looking?{" "}
+            {onBack && (
+              <>
+                <a href="/" onClick={inApp(onBack)} className={TEXT_LINK}>
+                  See what DevForge does
+                </a>
+                .{" "}
+              </>
+            )}
+            The demo needs no account.
           </p>
           <TryDemoButton onStarted={onDemoStarted} className={BUTTON_SECONDARY} />
         </div>

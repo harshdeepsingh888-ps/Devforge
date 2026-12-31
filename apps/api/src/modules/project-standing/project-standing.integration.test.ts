@@ -414,13 +414,24 @@ test("a project says what was finished lately, and when", async (t) => {
   await move(reopened, "In Progress");
 
   // Written down as done already: nobody knows when it was finished.
-  await move(await add({ title: "Done before" }), "In Progress", "Done");
+  const before = await add({ title: "Done before" });
+  await move(before, "In Progress", "Done");
+  const { createdAt } = await prisma.workItem.findUniqueOrThrow({ where: { id: before.id } });
+  await prisma.workItem.update({ where: { id: before.id }, data: { completedAt: createdAt } });
+  // Made and moved to done a few seconds later, as an assistant does with a small fix.
+  const quick = await add({ title: "Quick fix" });
+  await move(quick, "In Progress", "Done");
+  await prisma.workItem.update({
+    where: { id: quick.id },
+    data: { createdAt: new Date(Date.now() - 5_000) },
+  });
   // Not doing something is not finishing it.
   await prisma.workItem.update({ where: { id: item.id }, data: { createdAt: ago(90) } });
   assert.equal((await send("POST", `/${workspaceId}/work-items/${item.id}/drop`, {})).status, 200);
 
-  const { finished, counts } = await standing();
-  assert.deepEqual(finished.map(({ title }) => title), ["Newer", "Older"]);
-  assert.ok(Math.abs(Date.parse(finished[0]!.at) - ago(2).getTime()) < 60_000);
-  assert.deepEqual(counts, { done: 4, doing: 1, waiting: 0, total: 5 });
+  const { finished, writtenDownDone, counts } = await standing();
+  assert.equal(writtenDownDone, 1);
+  assert.deepEqual(finished.map(({ title }) => title), ["Quick fix", "Newer", "Older"]);
+  assert.ok(Math.abs(Date.parse(finished[1]!.at) - ago(2).getTime()) < 60_000);
+  assert.deepEqual(counts, { done: 5, doing: 1, waiting: 0, total: 6 });
 });

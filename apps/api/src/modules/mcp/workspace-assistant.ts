@@ -345,6 +345,9 @@ export class WorkspaceAssistant {
           .map((item) => `${item.key} "${item.title}" on ${day(item.at)}${item.assignee ? `, ${item.assignee}` : ""}`),
         "Nothing.",
       ) + more(finished.length, finished.slice(0, FINISHED_LISTED)),
+      ...(standing.writtenDownDone > 0
+        ? [`(${standing.writtenDownDone} more were written down as done already, so nobody knows when they were finished.)`]
+        : []),
       "",
       "Ideas, newest first. Nobody decided to do these, and they are not counted above:",
       list(

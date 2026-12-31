@@ -248,8 +248,13 @@ const Answer: React.FC<
         </p>
       )}
 
-      {finished.length > 0 && (
-        <FinishedList finished={finished} projectName={projectName} {...place} />
+      {(finished.length > 0 || standing.writtenDownDone > 0) && (
+        <FinishedList
+          finished={finished}
+          writtenDownDone={standing.writtenDownDone}
+          projectName={projectName}
+          {...place}
+        />
       )}
 
       {ideas.length > 0 && (

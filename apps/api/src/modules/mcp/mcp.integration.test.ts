@@ -728,7 +728,6 @@ test("an assistant can say that nobody will do an item, and why", async (t) => {
 
   // What was finished in the last weeks is told with the day.
   const finished = async () => (await call("get_project_status", { project })).text.split("Finished in the last 30 days, newest first:\n")[1]!;
-  assert.match(await finished(), /^\W*Nothing\./);
   await prisma.workItem.updateMany({ where: { workspaceId, title: "Mail" }, data: { createdAt: new Date("2026-01-01") } });
   assert.match(await finished(), new RegExp(`^\\W*${mail} "Mail" on \\d{4}-\\d\\d-\\d\\d`));
 });

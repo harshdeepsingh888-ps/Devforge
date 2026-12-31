@@ -246,6 +246,8 @@ export interface ProjectStanding {
   next: StandingItem[];
   /** Within about a month, newest first. */
   finished: FinishedItem[];
+  /** Made as done within that month, so nobody knows when they were finished. */
+  writtenDownDone: number;
   /** Newest first; `ideaCount` also counts those left out. */
   ideas: (StandingItem & { description: string | null; since: string })[];
   ideaCount: number;

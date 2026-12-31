@@ -11,10 +11,11 @@ const PERIODS = [7, 30] as const;
 /** What got done lately, to look at and to tell others. */
 export const FinishedList: React.FC<{
   finished: readonly FinishedItem[];
+  writtenDownDone: number;
   projectName: string;
   workspaceId: string;
   projectId: string;
-}> = ({ finished, projectName, workspaceId, projectId }) => {
+}> = ({ finished, writtenDownDone, projectName, workspaceId, projectId }) => {
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
   const [copied, setCopied] = useState<"yes" | "failed" | null>(null);
   const from = firstOfLast(days);
@@ -101,6 +102,13 @@ export const FinishedList: React.FC<{
             </li>
           ))}
         </ul>
+      )}
+      {writtenDownDone > 0 && (
+        <p className="mt-2 text-[13px] text-ink-muted">
+          {writtenDownDone === 1
+            ? "1 more was written down as done already, so nobody knows when it was finished."
+            : `${writtenDownDone} more were written down as done already, so nobody knows when they were finished.`}
+        </p>
       )}
     </section>
   );

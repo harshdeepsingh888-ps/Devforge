@@ -70,7 +70,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
     <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />
   );
 
-  const about = standing?.about && (
+  const about = standing?.about && (canEdit || standing.about.text) && (
     <AboutProject
       workspace={workspace}
       projectId={project.id}
@@ -222,8 +222,6 @@ const Answer: React.FC<
         </section>
       )}
 
-      {about}
-
       {others.length > 0 && (
         <ListSection title="Also in progress">
           {others.map((item) => (
@@ -252,6 +250,8 @@ const Answer: React.FC<
           ))}
         </ListSection>
       )}
+
+      {about}
 
       {looseCommits.count > 0 && (
         <ListSection

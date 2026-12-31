@@ -44,8 +44,6 @@ export const AboutProject: React.FC<{
     },
   });
 
-  if (!canEdit && !about.text) return null;
-
   return (
     <section>
       <h2 className="mb-1 font-display text-base">About this project</h2>

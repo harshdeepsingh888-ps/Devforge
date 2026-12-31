@@ -13,6 +13,12 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Screens catch up when you come back to them.** What a colleague or Claude changed
+  meanwhile is there without a reload: on the board, in an open item, on Status, Overview and
+  My work. What you are writing stays.
+  ([#118](https://github.com/harshdeepsingh888-ps/Devforge/pull/118))
+- Browser tabs are named after the project or item in them. Claude sees the commits and
+  decisions behind an item. ([#118](https://github.com/harshdeepsingh888-ps/Devforge/pull/118))
 - **A project can be renamed** from its menu in the sidebar. Its key stays, so CR-42 is still
   CR-42 in commits and links.
   ([#117](https://github.com/harshdeepsingh888-ps/Devforge/pull/117))

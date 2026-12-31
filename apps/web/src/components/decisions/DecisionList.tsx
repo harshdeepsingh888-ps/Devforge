@@ -17,7 +17,11 @@ export const DecisionList: React.FC<{
   workspace: Workspace;
   projects: Project[];
 }> = ({ workspace, projects }) => {
-  const { data, error, reload } = useLoad(workspace.id, () => api.getDecisions(workspace.id));
+  const { data, error, reload } = useLoad(
+    workspace.id,
+    () => api.getDecisions(workspace.id),
+    { isLive: true },
+  );
   const mayPropose = canPropose(workspace.membership?.role);
   const newDecision = (
     <RouteLink

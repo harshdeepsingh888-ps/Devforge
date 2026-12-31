@@ -1,31 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { api } from "../api/api";
 import { ListSection } from "../components/ui/ListSection";
 import { BlockedMark, DueMark, ItemKey, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
-import type { MyWork as Work, MyWorkItem } from "../types/api.types";
+import { useLoad } from "../hooks/useLoad";
+import type { MyWorkItem } from "../types/api.types";
 
 /** What the signed-in person still has to do, in every project of the workspace. */
 export const MyWork: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
-  const [work, setWork] = useState<Work | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let isCurrent = true;
-    setFailed(false);
-
-    api.getMyWork(workspaceId).then(
-      (loaded) => isCurrent && setWork(loaded),
-      () => isCurrent && setFailed(true),
-    );
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [workspaceId, attempt]);
+  const { data: work, error, reload } = useLoad(workspaceId, () => api.getMyWork(workspaceId), {
+    isLive: true,
+  });
 
   const list = (title: string, items: MyWorkItem[]): React.ReactNode =>
     items.length > 0 && (
@@ -60,12 +47,12 @@ export const MyWork: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">
         <div className="max-w-[760px]">
-          {failed ? (
+          {error ? (
             <div role="alert">
               <p className="mb-4 text-ink-secondary">Your work could not be loaded.</p>
               <button
                 type="button"
-                onClick={() => setAttempt((current) => current + 1)}
+                onClick={reload}
                 className={BUTTON_SECONDARY}
               >
                 Try again

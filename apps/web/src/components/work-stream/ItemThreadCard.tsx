@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { api } from "../../api/api";
 import { RouteLink } from "../../context/NavigateContext";
+import { useLoad } from "../../hooks/useLoad";
 import { formatWhen } from "../../services/activity-labels";
 import {
   buildLabel,
@@ -13,7 +14,7 @@ import {
 } from "../../services/thread-labels";
 import { FormattedText } from "../ui/FormattedText";
 import { LinkedText } from "../ui/LinkedText";
-import type { ItemThread, ThreadCommit } from "../../types/api.types";
+import type { ThreadCommit } from "../../types/api.types";
 
 const TEXT: Record<ThreadLabel["tone"], string> = {
   good: "text-cool",
@@ -105,25 +106,13 @@ export const ItemThreadCard: React.FC<{
   workspaceId: string;
   workItemId: string;
 }> = ({ workspaceId, workItemId }) => {
-  const [thread, setThread] = useState<ItemThread | null>(null);
-  const [failed, setFailed] = useState(false);
+  const { data: thread, error } = useLoad(
+    `${workspaceId} ${workItemId}`,
+    () => api.getItemThread(workspaceId, workItemId),
+    { isLive: true },
+  );
 
-  useEffect(() => {
-    let isCurrent = true;
-    setThread(null);
-    setFailed(false);
-
-    api.getItemThread(workspaceId, workItemId).then(
-      (loaded) => isCurrent && setThread(loaded),
-      () => isCurrent && setFailed(true),
-    );
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [workspaceId, workItemId]);
-
-  if (failed) {
+  if (error) {
     return <p className="text-ink-muted">Decisions and code could not be loaded.</p>;
   }
   if (!thread) {

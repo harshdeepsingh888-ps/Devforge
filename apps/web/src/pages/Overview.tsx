@@ -1,31 +1,18 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 
 import { api } from "../api/api";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
+import { useLoad } from "../hooks/useLoad";
 import { withoutMarks } from "../services/formatted-text";
 import { daysAgo, signature } from "../services/standing";
-import type { ProjectGlance, WorkspaceOverview } from "../types/api.types";
+import type { ProjectGlance } from "../types/api.types";
 
 /** Where every project was left, for someone who does not know which to open. */
 export const Overview: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
-  const [overview, setOverview] = useState<WorkspaceOverview | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let isCurrent = true;
-    setFailed(false);
-
-    api.getOverview(workspaceId).then(
-      (loaded) => isCurrent && setOverview(loaded),
-      () => isCurrent && setFailed(true),
-    );
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [workspaceId, attempt]);
+  const { data: overview, error, reload } = useLoad(workspaceId, () => api.getOverview(workspaceId), {
+    isLive: true,
+  });
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -35,12 +22,12 @@ export const Overview: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">
         <div className="max-w-[760px]">
-          {failed ? (
+          {error ? (
             <div role="alert">
               <p className="mb-4 text-ink-secondary">The projects could not be loaded.</p>
               <button
                 type="button"
-                onClick={() => setAttempt((current) => current + 1)}
+                onClick={reload}
                 className={BUTTON_SECONDARY}
               >
                 Try again

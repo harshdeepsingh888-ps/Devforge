@@ -7,6 +7,8 @@ import { GithubPayloadError, readPullRequest } from "../webhooks/github-payload.
 import type { CommitSource } from "./commit-source.js";
 
 const PAGE_SIZE = 100;
+/** Fewer, because GitHub describes the whole repository twice in each: 26 kB apiece. */
+const PULL_REQUESTS = 50;
 const MINUTE_MS = 60_000;
 
 /**
@@ -63,7 +65,7 @@ export class GithubCommitSource implements CommitSource {
       state: "all",
       sort: "updated",
       direction: "desc",
-      per_page: String(PAGE_SIZE),
+      per_page: String(PULL_REQUESTS),
     });
     return list.flatMap((entry) => {
       try {

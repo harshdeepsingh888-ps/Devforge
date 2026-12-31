@@ -398,7 +398,7 @@ Good to know:
     Those on another branch come once they are merged.
   - GitHub answers 60 such requests an hour per address. On shared hosting others use the
     same address, so it can say to try again later.
-  - Of the pull requests it reads the 100 that changed last. So they show up even without the
+  - Of the pull requests it reads the 50 that changed last. So they show up even without the
     event ticked in the webhook, but only when it asks.
 - A pull request never moves an item, because anybody can open one on a public
   repository. Its commits do once they are on the default branch, where that is switched on.

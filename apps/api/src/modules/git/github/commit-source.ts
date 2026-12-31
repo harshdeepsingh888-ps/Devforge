@@ -11,6 +11,6 @@ export interface CommitSource {
     since: Date,
     page: number,
   ): Promise<{ commits: PushedCommit[]; isLastPage: boolean }>;
-  /** The hundred pull requests that changed last. Throws the same. */
+  /** The fifty pull requests that changed last. Throws the same. */
   listPullRequests(externalId: string): Promise<ReportedPullRequest[]>;
 }

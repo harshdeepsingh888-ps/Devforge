@@ -99,7 +99,7 @@ test("pull requests are read as the webhook reports them, the last changed first
   ]);
   const [url] = github.asked;
   assert.equal(url!.origin + url!.pathname, "https://api.github.com/repos/acme/shop/pulls");
-  assert.equal(url!.search, "?state=all&sort=updated&direction=desc&per_page=100");
+  assert.equal(url!.search, "?state=all&sort=updated&direction=desc&per_page=50");
 });
 
 test("being told to wait counts for commits and pull requests together", async () => {

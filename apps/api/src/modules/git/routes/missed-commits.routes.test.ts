@@ -49,7 +49,6 @@ class FakeGithub implements CommitSource {
   pullRequests: ReportedPullRequest[] = [];
   failure: Error | null = null;
   asked: Array<{ externalId: string; since: Date; page: number }> = [];
-  askedForPullRequests: string[] = [];
 
   async listCommits(externalId: string, since: Date, page: number) {
     this.asked.push({ externalId, since, page });
@@ -58,8 +57,7 @@ class FakeGithub implements CommitSource {
     return { commits, isLastPage: commits.length < 100 };
   }
 
-  async listPullRequests(externalId: string) {
-    this.askedForPullRequests.push(externalId);
+  async listPullRequests() {
     if (this.failure) throw this.failure;
     return this.pullRequests;
   }
@@ -177,7 +175,7 @@ test("missed pull requests show on their item, and only what changed counts", as
   const first = pull(1, { title: `Coupon (${item.key})` });
   // The last change to it was before the repository was connected.
   const old = pull(2, { title: item.key, changedAt: "2026-12-01T00:00:00.000Z" });
-  github.pullRequests = [first, old, pull(3, { branch: `lee/${item.key.toLowerCase()}-x` })];
+  github.pullRequests = [first, old, pull(3, { branch: `lee/${item.key.toLowerCase()}-x` }), pull(4)];
   assert.equal(await ask(), 2);
   assert.deepEqual(await shown(), [[3, "OPEN"], [1, "OPEN"]]);
   assert.equal(await ask(), 0);
@@ -189,6 +187,18 @@ test("missed pull requests show on their item, and only what changed counts", as
   ];
   assert.equal(await ask(), 1);
   assert.deepEqual(await shown(), [[3, "OPEN"], [1, "MERGED"]]);
+});
+
+test("commits are kept when the list of pull requests does not come", async (t) => {
+  const { owner, github, repositories, push, check } = await setup(t);
+  await push([commit(1)]);
+  github.commits = [commit(2), commit(1)];
+  github.listPullRequests = async () => {
+    throw new GithubUnavailableError();
+  };
+
+  assert.equal((await owner("POST", check)).statusCode, 503);
+  assert.equal((await owner("GET", repositories)).json().data.repositories[0].commitCount, 2);
 });
 
 test("it reads on while pages bring something new, but not without end", async (t) => {
@@ -210,7 +220,7 @@ test("a repository GitHub never reached is not filled with a stranger's commits"
   const refused = await owner("POST", check);
   assert.equal(refused.statusCode, 409);
   assert.equal(refused.json().message, "Set up the webhook on GitHub first.");
-  assert.equal(github.askedForPullRequests.length, 0);
+  assert.equal(github.asked.length, 0);
 });
 
 test("only members who may write can ask, and only for their own repository", async (t) => {
@@ -223,7 +233,7 @@ test("only members who may write can ask, and only for their own repository", as
   const { id } = (await stranger("POST", "", { name: "Other" })).json().data;
   const elsewhere = check.replace(/^\/[^/]+/, `/${id}`);
   assert.equal((await stranger("POST", elsewhere)).statusCode, 404);
-  assert.equal(github.askedForPullRequests.length, 0);
+  assert.equal(github.asked.length, 0);
 
   assert.equal((await (await as("DEVELOPER"))("POST", check)).statusCode, 200);
 });
@@ -247,7 +257,7 @@ test("people are told why it did not work, and one workspace cannot ask without 
   const tooMany = await owner("POST", check);
   assert.equal(tooMany.statusCode, 503);
   assert.match(tooMany.json().message, /many times in the last hour/);
-  assert.equal(github.askedForPullRequests.length, 8);
+  assert.equal(github.asked.length, 8);
 });
 
 test("at the start every reached repository catches up, and one failure stops only itself", async () => {

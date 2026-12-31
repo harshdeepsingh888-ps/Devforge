@@ -51,7 +51,7 @@ const HOUR_MS = 60 * 60 * 1000;
 /** What asking GitHub brought that was not known here. */
 export interface CaughtUp {
   newCommits: number;
-  /** New ones, and those that changed. */
+  /** New or changed ones that name an item. The others show nowhere. */
   pullRequests: number;
 }
 
@@ -351,15 +351,15 @@ export class GitService {
     repository: Repository,
     reported: ReportedPullRequest,
   ): Promise<boolean> {
-    return (await this.savePullRequests(repository, [reported])) === 1;
+    return (await this.savePullRequests(repository, [reported])).news === 1;
   }
 
-  /** Answers how many of them were news. */
+  /** Answers how many of them were news, and how many of those show on an item. */
   private async savePullRequests(
     repository: Repository,
     reported: ReportedPullRequest[],
-  ): Promise<number> {
-    if (!this.pullRequestRepository) return 0;
+  ): Promise<{ news: number; onItems: number }> {
+    if (!this.pullRequestRepository) return { news: 0, onItems: 0 };
 
     const { workspaceId } = repository;
     const named = reported.map((one) => ({ one, keys: findPullRequestItemKeys(one) }));
@@ -369,15 +369,18 @@ export class GitService {
     const idByKey = new Map(items.map(({ key, id }) => [key, id]));
 
     let news = 0;
+    let onItems = 0;
     for (const { one, keys: mentioned } of named) {
       const { branch: _branch, body: _body, ...kept } = one;
+      const itemIds = mentioned.flatMap((key) => idByKey.get(key) ?? []);
       const isNews = await this.pullRequestRepository.save(
         { ...kept, id: randomUUID(), workspaceId, repositoryId: repository.id },
-        mentioned.flatMap((key) => idByKey.get(key) ?? []),
+        itemIds,
       );
       if (isNews) news += 1;
+      if (isNews && itemIds.length > 0) onItems += 1;
     }
-    return news;
+    return { news, onItems };
   }
 
   /**
@@ -425,9 +428,6 @@ export class GitService {
   private async catchUp(repository: Repository): Promise<CaughtUp> {
     if (!this.commitSource) throw new GithubUnavailableError();
 
-    // Asked for first: when GitHub refuses, nothing is half done.
-    const listed = await this.commitSource.listPullRequests(repository.externalId);
-
     let newCommits = 0;
     for (let page = 1; page <= MAX_CATCH_UP_PAGES; page++) {
       const { commits, isLastPage } = await this.commitSource.listCommits(
@@ -443,13 +443,14 @@ export class GitService {
       // A whole page without anything new: older ones were caught up before.
       if (isLastPage || stored.newCommits === 0) break;
     }
-    return {
-      newCommits,
-      pullRequests: await this.savePullRequests(
-        repository,
-        await this.onlyNews(repository, listed),
-      ),
-    };
+
+    // Asked for last: this answer is the larger one, and must not keep the commits away.
+    const listed = await this.commitSource.listPullRequests(repository.externalId);
+    const { onItems } = await this.savePullRequests(
+      repository,
+      await this.onlyNews(repository, listed),
+    );
+    return { newCommits, pullRequests: onItems };
   }
 
   /** Most of a list was reported already, and saving each again would take long. */

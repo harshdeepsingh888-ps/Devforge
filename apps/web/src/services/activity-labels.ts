@@ -198,6 +198,11 @@ function describeChange(
       if (isWord(to)) return `marked it as blocked by ${to}`;
       return isWord(from) ? `took ${from} off as a blocker` : "changed what blocks it";
 
+    case "project":
+      return isWord(from) && isWord(to)
+        ? `moved it from ${from} to ${to}`
+        : "moved it to another project";
+
     case "dueDate": {
       const [before, after] = [from, to].map((day) => (typeof day === "string" ? formatDay(day) : ""));
       if (!after) return `removed the due date${before && ` (${before})`}`;

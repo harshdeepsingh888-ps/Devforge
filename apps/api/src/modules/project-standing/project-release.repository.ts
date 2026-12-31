@@ -76,7 +76,11 @@ export class PrismaProjectReleaseRepository implements ProjectReleaseRepository 
       await transaction.$queryRaw`SELECT "id" FROM "Project" WHERE "id" = ${projectId} FOR UPDATE`;
       const earlier = await readReleases(transaction, workspaceId, projectId);
       if (earlier.some((one) => one.name === name)) return "name-taken";
-      const items = notReleased(done, earlier);
+      // One can have been deleted, or gone to another project, since `done` was read.
+      const items = await transaction.workItem.findMany({
+        where: { projectId, id: { in: notReleased(done, earlier).map(({ id }) => id) } },
+        select: { id: true },
+      });
       if (items.length === 0) return "nothing-new";
 
       await transaction.projectRelease.create({

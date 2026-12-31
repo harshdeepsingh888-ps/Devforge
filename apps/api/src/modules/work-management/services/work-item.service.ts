@@ -1,4 +1,4 @@
-import type { WorkItemRepository } from "../repositories/work-item.repository.js";
+import type { ProjectTie, WorkItemRepository } from "../repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../repositories/workflow.repository.js";
 import type { CommentRepository } from "../repositories/comment.repository.js";
 import type { WorkItemHistoryRepository } from "../repositories/work-item-history.repository.js";
@@ -28,6 +28,8 @@ import {
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
   ProjectArchivedError,
+  TargetProjectNotFoundError,
+  WorkItemTiedToProjectError,
   WorkItemCannotBeIdeaError,
   WorkItemCannotBeNextError,
   WorkItemStartStateInvalidError,
@@ -81,6 +83,23 @@ export interface TransitionStateParams {
   fromStateId?: string;
   via?: ChangedVia | undefined;
 }
+
+export interface MoveToProjectParams {
+  workspaceId: string;
+  workItemId: string;
+  actorUserId: string;
+  projectId: string;
+  via?: ChangedVia | undefined;
+}
+
+const TIED: Record<ProjectTie, string> = {
+  parent: "It belongs to another item: take it out of there first.",
+  children: "There are items in it: take them out first.",
+  blockers: "It waits for another item, or another one waits for it: take that off first.",
+  release: "It is part of a release, which stays with the project.",
+  document: "A specification or decision of the project is linked to it.",
+  workflow: "The two projects work with different states.",
+};
 
 export interface DropItemParams {
   workspaceId: string;
@@ -564,6 +583,59 @@ export class WorkItemService {
     }
 
     return updated;
+  }
+
+  /**
+   * Takes an item on its own to another project. It gets a key of that project, and the one
+   * it had goes on finding it. Whatever only works inside one project keeps it where it is.
+   */
+  async moveToProject(params: MoveToProjectParams): Promise<WorkItem> {
+    const { workspaceId, workItemId } = params;
+    const { role } = await this.assertActorWorkspaceMember(workspaceId, params.actorUserId);
+    if (role === "VIEWER") {
+      throw new WorkspacePermissionDeniedError("Action requires DEVELOPER or higher role.");
+    }
+    const [item, target] = await Promise.all([
+      this.workItemRepo.findById(workspaceId, workItemId),
+      this.projectRepo.findById(workspaceId, params.projectId),
+    ]);
+    if (!item) throw new WorkItemNotFoundError();
+    if (!target) throw new TargetProjectNotFoundError();
+    if (item.projectId === target.id) return item;
+    if (target.status === "ARCHIVED") throw new ProjectArchivedError();
+
+    const refuseIfTied = async (): Promise<void> => {
+      const ties = await this.workItemRepo.findTiesToProject(workspaceId, workItemId, target.id);
+      if (ties.length > 0) throw new WorkItemTiedToProjectError(ties.map((tie) => TIED[tie]));
+    };
+    // Asked first, so that a refusal does not use up a number.
+    await refuseIfTied();
+    const source = await this.projectRepo.findById(workspaceId, item.projectId);
+    const number = await this.projectRepo.allocateItemNumber(workspaceId, target.id);
+    if (!source || number === null) throw new TargetProjectNotFoundError();
+
+    const moved = await this.workItemRepo.moveToProject({
+      workspaceId,
+      workItemId,
+      fromProjectId: source.id,
+      to: { projectId: target.id, projectKey: target.key, number },
+    });
+    if (!moved) {
+      await refuseIfTied();
+      // Somebody else moved or deleted it just now.
+      throw new WorkItemNotFoundError();
+    }
+
+    await this.historyRepo?.create({
+      workspaceId,
+      workItemId,
+      actorUserId: params.actorUserId,
+      action: "UPDATED",
+      metadataJson: historyDetails(params.via, [
+        { field: "project", from: `${source.name} (${item.key})`, to: `${target.name} (${moved.key})` },
+      ]),
+    });
+    return moved;
   }
 
   /** Nobody will do it any more. It stays readable, with the reason, and can be taken up again. */

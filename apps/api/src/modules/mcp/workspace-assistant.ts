@@ -761,7 +761,8 @@ export class WorkspaceAssistant {
       throw new Refusal("Give exactly one of state, priority, assignee and due_date. Another change takes another call.");
     }
     const wantedKeys = [...new Set(keys.map((key) => key.trim().toUpperCase()))];
-    const items = await this.deps.workItems.findByKeys(this.workspaceId, wantedKeys);
+    const byKey = await this.deps.workItems.findByKeys(this.workspaceId, wantedKeys);
+    const items = [...new Map([...byKey.values()].map((item) => [item.id, item])).values()];
     const [first] = items;
     if (!first) throw new Refusal(`There is no item ${wantedKeys.join(", ")}. find_items searches by words.`);
     if (items.some(({ projectId }) => projectId !== first.projectId)) {
@@ -782,9 +783,9 @@ export class WorkspaceAssistant {
     // The workflow may have got the state Won't Do just now.
     this.states.clear();
 
-    const found = new Set(items.map(({ key }) => key));
-    const missing = wantedKeys.filter((key) => !found.has(key));
-    const inOrder = [...changed].sort((a, b) => wantedKeys.indexOf(a.key) - wantedKeys.indexOf(b.key));
+    const missing = wantedKeys.filter((key) => !byKey.has(key));
+    const asked = wantedKeys.map((key) => byKey.get(key)?.id);
+    const inOrder = [...changed].sort((a, b) => asked.indexOf(a.id) - asked.indexOf(b.id));
     const lines = [
       ...(await Promise.all(inOrder.map(async (item) => `Changed ${await this.line(item)}`))),
       ...(unchangedCount > 0 ? [`Like that already: ${unchangedCount}`] : []),
@@ -1017,7 +1018,7 @@ export class WorkspaceAssistant {
 
   private async findItem(key: string): Promise<WorkItem> {
     const wanted = key.trim().toUpperCase();
-    const [item] = await this.deps.workItems.findByKeys(this.workspaceId, [wanted]);
+    const item = (await this.deps.workItems.findByKeys(this.workspaceId, [wanted])).get(wanted);
     if (!item) {
       throw new Refusal(`There is no item ${wanted}. find_items searches by words.`);
     }

@@ -46,6 +46,25 @@ export class ProjectArchivedError extends Error {
   }
 }
 
+/** Something of its project refers to the item. The message says what to do about it. */
+export class WorkItemTiedToProjectError extends Error {
+  readonly code = "WORK_ITEM_TIED_TO_PROJECT";
+
+  constructor(reasons: readonly string[]) {
+    super(`This item cannot go to another project yet. ${reasons.join(" ")}`);
+    this.name = "WorkItemTiedToProjectError";
+  }
+}
+
+export class TargetProjectNotFoundError extends Error {
+  readonly code = "PROJECT_NOT_FOUND";
+
+  constructor() {
+    super("Project not found.");
+    this.name = "TargetProjectNotFoundError";
+  }
+}
+
 /** Only work that nobody has begun can be what comes next. */
 export class WorkItemCannotBeNextError extends Error {
   readonly code = "WORK_ITEM_CANNOT_BE_NEXT";

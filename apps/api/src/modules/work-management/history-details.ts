@@ -23,6 +23,8 @@ export type FieldChange =
   | { field: "team" | "parent"; from: string | null; to: string | null }
   /** One item it waits for, now (`to`) or no longer (`from`). */
   | { field: "blockedBy"; from: string | null; to: string | null }
+  /** Both with the key it had there, such as "Shop (SHO-4)". */
+  | { field: "project"; from: string; to: string }
   | { field: "assignee" }
   | { field: "idea"; to: boolean }
   /** Chosen to be done next, or not any more. */

@@ -7,6 +7,8 @@ import {
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
   ProjectArchivedError,
+  TargetProjectNotFoundError,
+  WorkItemTiedToProjectError,
   WorkItemCannotBeIdeaError,
   WorkItemCannotBeNextError,
   WorkItemStartStateInvalidError,
@@ -42,7 +44,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     });
   }
 
-  if (error instanceof CommentNotFoundError) {
+  if (error instanceof CommentNotFoundError || error instanceof TargetProjectNotFoundError) {
     return reply.code(404).send({
       error: error.code,
       message: error.message,
@@ -64,7 +66,11 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     });
   }
 
-  if (error instanceof ProjectArchivedError || error instanceof WorkItemAlreadyDoneError) {
+  if (
+    error instanceof ProjectArchivedError ||
+    error instanceof WorkItemAlreadyDoneError ||
+    error instanceof WorkItemTiedToProjectError
+  ) {
     return reply.code(409).send({ error: error.code, message: error.message });
   }
 

@@ -370,6 +370,13 @@ export const api = {
     });
   },
 
+  async moveToProject(workspaceId: string, itemId: string, projectId: string): Promise<WorkItem> {
+    return apiFetch<WorkItem>(`/api/workspaces/${workspaceId}/work-items/${itemId}/project`, {
+      method: "POST",
+      body: JSON.stringify({ projectId }),
+    });
+  },
+
   async getWorkItem(workspaceId: string, itemId: string): Promise<WorkItem> {
     return apiFetch<WorkItem>(`/api/workspaces/${workspaceId}/work-items/${itemId}`);
   },

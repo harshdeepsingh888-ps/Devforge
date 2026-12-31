@@ -134,7 +134,7 @@ export const getItemRefsSchema = {
   tags: ["Work Management"],
   summary: "Find items by their keys",
   description:
-    `Which of these keys belong to an item of the workspace, for turning "CR-42" in a text into a link. At most ${ITEM_REFS_LIMIT}, separated by commas. Keys of nothing are left out.`,
+    `Which of these keys belong to an item of the workspace, for turning "CR-42" in a text into a link. At most ${ITEM_REFS_LIMIT}, separated by commas. An item that moved to another project answers to its former keys too. Keys of nothing are left out.`,
   params: {
     type: "object",
     required: ["workspaceId"],
@@ -466,6 +466,21 @@ export const dropWorkItemSchema = {
     type: "object",
     additionalProperties: false,
     properties: { reason: commentContent },
+  },
+  response: transitionWorkItemSchema.response,
+};
+
+export const moveToProjectSchema = {
+  tags: ["Work Management"],
+  summary: "Move a work item to another project",
+  description:
+    "The item gets a key of the other project and keeps its state, comments, history, commits and pull requests. Its former key goes on finding it, also in commit messages. An item that belongs to another item, has items in it, waits for one or is waited for, or is part of a release is refused, with the reason.",
+  params: transitionWorkItemSchema.params,
+  body: {
+    type: "object",
+    required: ["projectId"],
+    additionalProperties: false,
+    properties: { projectId: { type: "string" } },
   },
   response: transitionWorkItemSchema.response,
 };

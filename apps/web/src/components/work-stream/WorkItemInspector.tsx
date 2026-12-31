@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Lightbulb, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
+import { Ban, Lightbulb, Maximize2, Minimize2, MoreHorizontal, Plus, Trash2, X } from "lucide-react";
 
 import { api } from "../../api/api";
 import { useEditedText } from "../../hooks/useEditedText";
 import { ApiError } from "../../services/api-client";
-import { heatOf, isIdea, nextStates } from "../../services/board";
+import { canDrop, heatOf, isIdea, nextStates } from "../../services/board";
 import type { StoredText } from "../../services/edited-text";
 import { TITLE_MAX_LENGTH, tooLongMessage } from "../../services/text-limits";
 import type {
@@ -44,6 +44,7 @@ interface WorkItemInspectorProps {
   /** Answers with what went wrong, or null when the item moved. */
   onMove: (item: WorkItem, target: WorkflowState) => Promise<string | null>;
   onDeleteRequest: (item: WorkItem) => void;
+  onDropRequest: (item: WorkItem) => void;
   onSelectItem: (item: WorkItem) => void;
   /** Left out where nothing can be added. */
   onAddChild?: ((parent: WorkItem) => void) | undefined;
@@ -69,6 +70,7 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
   onTextNotSaved,
   onMove,
   onDeleteRequest,
+  onDropRequest,
   onSelectItem,
   onAddChild,
 }) => {
@@ -212,6 +214,11 @@ export const WorkItemInspector: React.FC<WorkItemInspectorProps> = ({
               {canBecomeIdea && (
                 <MenuItem icon={Lightbulb} onSelect={() => void save({ isIdea: true })}>
                   Put with the ideas
+                </MenuItem>
+              )}
+              {canDrop(item, states) && (
+                <MenuItem icon={Ban} onSelect={() => onDropRequest(item)}>
+                  Won't do…
                 </MenuItem>
               )}
               <MenuItem icon={Trash2} tone="danger" onSelect={() => onDeleteRequest(item)}>

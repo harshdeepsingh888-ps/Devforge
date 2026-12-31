@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { api } from "../api/api";
 import { AddReviewDialog } from "../components/work-stream/AddReviewDialog";
 import { Board } from "../components/work-stream/Board";
+import { DropItemDialog } from "../components/work-stream/DropItemDialog";
 import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { IdeaList } from "../components/work-stream/IdeaList";
@@ -19,7 +20,7 @@ import {
 import { useNavigate } from "../context/NavigateContext";
 import { useReturns } from "../hooks/useReturns";
 import { useTitle } from "../hooks/useTitle";
-import { NO_FILTERS, filterItems, isIdea, type ItemFilters } from "../services/board";
+import { NO_FILTERS, canDrop, filterItems, isIdea, type ItemFilters } from "../services/board";
 import { readLook, writeLook, type ProjectLook } from "../services/project-look";
 import { buildPath } from "../services/routes";
 import { SEARCH_TEXT_MIN } from "../services/search";
@@ -116,6 +117,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [isItemWide, setIsItemWide] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<WorkItem | null>(null);
 
+  const [itemToDrop, setItemToDrop] = useState<WorkItem | null>(null);
   const [isAddingReview, setIsAddingReview] = useState(false);
   /** Somebody followed a link to an item that is not here. */
   const [isItemGone, setIsItemGone] = useState(false);
@@ -240,6 +242,19 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         setReloads((current) => current + 1);
       }
     }
+  };
+
+  const handleDropped = async (dropped: WorkItem): Promise<void> => {
+    // The first one brings its state along, without which it would be nowhere.
+    if (dropped.workflowId && !workflow?.states.some(({ id }) => id === dropped.workflowStateId)) {
+      try {
+        setWorkflow(await loadWorkflow(workspace.id, dropped.workflowId));
+      } catch {
+        setReloads((current) => current + 1);
+      }
+    }
+    replaceItem(dropped);
+    setItemToDrop(null);
   };
 
   const handleDeleted = (itemId: string): void => {
@@ -408,6 +423,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         canEdit={canEdit}
         onMove={(item, target) => void moveItem(item, target).then(setMoveError)}
         onDelete={setItemToDelete}
+        onDrop={setItemToDrop}
+        onShowList={() => setView("LIST")}
         onAddReview={canManage ? () => setIsAddingReview(true) : undefined}
       />
     ) : (
@@ -488,6 +505,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onTextNotSaved={handleTextNotSaved}
           onMove={moveItem}
           onDeleteRequest={setItemToDelete}
+          onDropRequest={setItemToDrop}
           onSelectItem={(target) => onSelectItem(target.id)}
           onAddChild={isArchived ? undefined : (parent) => setCreating({ parent })}
         />
@@ -513,6 +531,24 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           parent={creating.parent}
           onClose={() => setCreating(null)}
           onCreated={(item) => void handleCreated(item)}
+        />
+      )}
+      {itemToDrop && (
+        <DropItemDialog
+          workspaceId={workspace.id}
+          item={itemToDrop}
+          openInside={
+            workflow
+              ? items.filter(
+                  (item) =>
+                    item.parentId === itemToDrop.id &&
+                    !isIdea(item) &&
+                    canDrop(item, workflow.states),
+                ).length
+              : 0
+          }
+          onClose={() => setItemToDrop(null)}
+          onDropped={handleDropped}
         />
       )}
       {itemToDelete && (

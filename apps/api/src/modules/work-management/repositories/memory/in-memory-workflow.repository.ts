@@ -14,7 +14,12 @@ import type {
   Workflow,
   WorkflowState,
 } from "../../work-management.types.js";
-import { REVIEW_STATE, type WorkflowRepository } from "../workflow.repository.js";
+import {
+  DROPPED_STATE,
+  missingDropMoves,
+  REVIEW_STATE,
+  type WorkflowRepository,
+} from "../workflow.repository.js";
 
 export class InMemoryWorkflowRepository implements WorkflowRepository {
   private readonly workflows = new Map<string, Workflow>();
@@ -319,6 +324,24 @@ export class InMemoryWorkflowRepository implements WorkflowRepository {
     await this.createTransition({ workflowId, fromStateId: started.id, toStateId: review.id });
     await this.createTransition({ workflowId, fromStateId: review.id, toStateId: started.id });
     await this.createTransition({ workflowId, fromStateId: review.id, toStateId: done.id });
+  }
+
+  async ensureDroppedState(workflowId: string): Promise<WorkflowState> {
+    const states = await this.findStatesByWorkflow(workflowId);
+    const dropped =
+      states.find(({ category }) => category === "CANCELED") ??
+      (await this.createState({
+        workflowId,
+        name: DROPPED_STATE,
+        category: "CANCELED",
+        position: Math.max(...states.map(({ position }) => position)) + 1,
+        isTerminal: true,
+      }));
+    const transitions = await this.findTransitionsByWorkflow(workflowId);
+    for (const move of missingDropMoves(dropped, states, transitions)) {
+      await this.createTransition({ workflowId, ...move });
+    }
+    return dropped;
   }
 
   async createTransition(

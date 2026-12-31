@@ -22,8 +22,12 @@ export const StateTrack: React.FC<{
   onMove: (target: WorkflowState) => void;
 }> = ({ states, currentId, targets, onMove }) => {
   // Four beside each other need every pixel of the panel, and two rows of two on a phone.
-  const isTight = states.length === 4;
-  const currentIndex = states.findIndex(({ id }) => id === currentId);
+  const current = states.find(({ id }) => id === currentId);
+  const isDropped = current !== undefined && heatOf(current) === "dropped";
+  // Deciding against it is no step on the way, so it only shows where it happened.
+  const shown = states.filter((state) => heatOf(state) !== "dropped" || state.id === currentId);
+  const isTight = shown.length === 4;
+  const currentIndex = isDropped ? -1 : shown.findIndex(({ id }) => id === currentId);
 
   return (
     <ol
@@ -34,7 +38,7 @@ export const StateTrack: React.FC<{
           : "[grid-template-columns:repeat(auto-fit,minmax(104px,1fr))]"
       }`}
     >
-      {states.map((state, index) => {
+      {shown.map((state, index) => {
         const isCurrent = state.id === currentId;
         const canMove = targets.some(({ id }) => id === state.id);
         const edge = index <= currentIndex ? EDGE[heatOf(state)] : "border-t-line";

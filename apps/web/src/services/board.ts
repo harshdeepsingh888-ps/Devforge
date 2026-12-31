@@ -77,8 +77,15 @@ export function nextStates(
       .map((transition) => transition.toStateId),
   );
 
-  return workflow.states.filter((state) => targets.has(state.id));
+  // Not doing something is no step on the way. It has its own question, with a reason.
+  return workflow.states.filter((state) => targets.has(state.id) && heatOf(state) !== "dropped");
 }
+
+/** Work that is still to be done, and ideas: what somebody can decide against. */
+export const canDrop = (item: WorkItem, states: readonly WorkflowState[]): boolean =>
+  states.some(
+    (state) => state.id === item.workflowStateId && ["cold", "hot"].includes(heatOf(state)),
+  );
 
 /** An idea is written down, but nobody decided to do it: it is not on the board. */
 export const isIdea = ({ ideaSince }: Pick<WorkItem, "ideaSince">): boolean =>

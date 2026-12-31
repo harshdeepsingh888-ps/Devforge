@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   blockedBy,
+  canDrop,
   NO_FILTERS,
   UNASSIGNED,
   filterItems,
@@ -178,4 +179,22 @@ test("board: an item can only become what still holds everything in it", () => {
   assert.deepEqual(typesFor(all[0]!, all), ["EPIC"]);
   assert.deepEqual(typesFor(all[1]!, all), ["FEATURE", "EPIC"]);
   assert.deepEqual(typesFor(all[2]!, all), ["TASK", "BUG", "FEATURE", "EPIC"]);
+});
+
+test("deciding against an item is no step on the way, and only for what is open", () => {
+  const workflow = {
+    workflow: { id: "wf", workspaceId: "w", name: "Default", isDefault: true },
+    states,
+    transitions: [
+      { id: "1", workflowId: "wf", fromStateId: "backlog", toStateId: "doing" },
+      { id: "2", workflowId: "wf", fromStateId: "backlog", toStateId: "canceled" },
+      { id: "3", workflowId: "wf", fromStateId: "canceled", toStateId: "backlog" },
+    ],
+  } as unknown as Parameters<typeof nextStates>[1];
+  assert.deepEqual(nextStates({ workflowStateId: "backlog" }, workflow).map(({ id }) => id), ["doing"]);
+  assert.deepEqual(nextStates({ workflowStateId: "canceled" }, workflow).map(({ id }) => id), ["backlog"]);
+  assert.deepEqual(
+    states.map(({ id }) => canDrop(item("a", { workflowStateId: id }), states)),
+    [true, true, true, false, false],
+  );
 });

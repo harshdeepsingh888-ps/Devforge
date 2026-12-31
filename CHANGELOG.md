@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Won't do.** Work nobody will do any more no longer has to be deleted or called done. It
+  leaves the board, counts on neither side, keeps the reason and can be taken up again. Claude
+  can do it too. ([#121](https://github.com/harshdeepsingh888-ps/Devforge/pull/121))
 - **Questions that need an answer.** A comment can ask for one. It then waits on the Overview
   of whoever it is meant for until a person comments or it is marked as answered. Claude uses
   this when it cannot go on without you.

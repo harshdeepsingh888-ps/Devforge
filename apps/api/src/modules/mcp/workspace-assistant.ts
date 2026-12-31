@@ -11,6 +11,7 @@ import type { ProjectRepository } from "../projects/project.repository.js";
 import type { Project } from "../projects/project.types.js";
 import type { CommentRepository } from "../work-management/repositories/comment.repository.js";
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
+import { DROPPED_STATE } from "../work-management/repositories/workflow.repository.js";
 import type { WorkflowRepository } from "../work-management/repositories/workflow.repository.js";
 import {
   readHistoryDetails,
@@ -625,8 +626,33 @@ export class WorkspaceAssistant {
     }`;
   }
 
-  async moveItem(key: string, stateName: string): Promise<string> {
+  async moveItem(key: string, stateName: string, reason?: string): Promise<string> {
     const item = await this.findItem(key);
+    if (same(stateName.replace("’", "'"), DROPPED_STATE)) return this.dropItem(item, reason);
+    const moved = await this.moveTo(item, stateName);
+    if (reason) await this.addComment(key, reason);
+    return moved;
+  }
+
+  private async dropItem(item: WorkItem, reason: string | undefined): Promise<string> {
+    const { category, name } = await this.stateOf(item);
+    if (category === "CANCELED") return `Already there: ${await this.line(item)}`;
+    if (category === "COMPLETED") throw new Refusal(`${item.key} is in ${name} already.`);
+    const dropped = await this.deps.workItemService.dropItem({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      actorUserId: this.userId,
+      reason,
+      via: this.via,
+      byAssistant: true,
+      assistantName: this.assistantName,
+    });
+    // The workflow may have got the state just now.
+    this.states.delete(item.workflowId);
+    return `Moved ${await this.line(dropped)}`;
+  }
+
+  private async moveTo(item: WorkItem, stateName: string): Promise<string> {
     const states = await this.statesOf(item.workflowId);
     const target = states.find(({ name }) => same(name, stateName));
     if (!target && same(stateName, IDEA)) {
@@ -850,7 +876,14 @@ export class WorkspaceAssistant {
     );
     // Moving an idea to the state it waits in makes it real work.
     if (item.ideaSince) next.add(item.workflowStateId);
-    return states.filter(({ id }) => next.has(id)).map(({ name }) => name);
+    const { category } = await this.stateOf(item);
+    return [
+      ...states
+        .filter((state) => next.has(state.id) && state.category !== "CANCELED")
+        .map(({ name }) => name),
+      // There whether or not the workflow has it yet.
+      ...(category === "COMPLETED" || category === "CANCELED" ? [] : [DROPPED_STATE]),
+    ];
   }
 
   /** CR-42 BUG "Fix the coupon" | In Progress | HIGH | 3 points | Priya */

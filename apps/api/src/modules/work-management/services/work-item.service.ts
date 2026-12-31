@@ -78,6 +78,17 @@ export interface TransitionStateParams {
   via?: ChangedVia | undefined;
 }
 
+export interface DropItemParams {
+  workspaceId: string;
+  workItemId: string;
+  actorUserId: string;
+  /** Kept as a comment. */
+  reason?: string | undefined;
+  via?: ChangedVia | undefined;
+  byAssistant?: boolean;
+  assistantName?: string | null;
+}
+
 export interface AddCommentParams {
   workspaceId: string;
   workItemId: string;
@@ -531,6 +542,30 @@ export class WorkItemService {
     }
 
     return updated;
+  }
+
+  /** Nobody will do it any more. It stays readable, with the reason, and can be taken up again. */
+  async dropItem({ reason, via, byAssistant, assistantName, ...target }: DropItemParams): Promise<WorkItem> {
+    const { workspaceId, workItemId, actorUserId } = target;
+    const { role } = await this.assertActorWorkspaceMember(workspaceId, actorUserId);
+    if (role === "VIEWER") {
+      throw new WorkspacePermissionDeniedError("Action requires DEVELOPER or higher role.");
+    }
+    const item = await this.workItemRepo.findById(workspaceId, workItemId);
+    if (!item) throw new WorkItemNotFoundError();
+
+    const { id: targetStateId } = await this.workflowRepo.ensureDroppedState(item.workflowId);
+    if (item.workflowStateId === targetStateId) return item;
+    const dropped = await this.transitionState({ ...target, targetStateId, via });
+    if (reason?.trim()) {
+      await this.addComment({
+        ...target,
+        content: reason,
+        byAssistant: byAssistant ?? false,
+        assistantName: assistantName ?? null,
+      });
+    }
+    return dropped;
   }
 
   async addComment(params: AddCommentParams) {

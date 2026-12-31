@@ -344,6 +344,14 @@ export const api = {
     );
   },
 
+  /** Nobody will do it. The reason is kept as a comment. */
+  async dropWorkItem(workspaceId: string, itemId: string, reason: string): Promise<WorkItem> {
+    return apiFetch<WorkItem>(`/api/workspaces/${workspaceId}/work-items/${itemId}/drop`, {
+      method: "POST",
+      body: JSON.stringify(reason ? { reason } : {}),
+    });
+  },
+
   async getWorkItem(workspaceId: string, itemId: string): Promise<WorkItem> {
     return apiFetch<WorkItem>(`/api/workspaces/${workspaceId}/work-items/${itemId}`);
   },

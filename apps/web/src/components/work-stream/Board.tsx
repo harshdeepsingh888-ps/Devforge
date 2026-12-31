@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ArrowRight, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, Ban, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 
 import { usePeople } from "../../context/PeopleContext";
 import {
@@ -25,6 +25,7 @@ export interface ItemActions {
   onOpen: (item: WorkItem) => void;
   onMove: (item: WorkItem, target: WorkflowState) => void;
   onDelete: (item: WorkItem) => void;
+  onDrop: (item: WorkItem) => void;
 }
 
 interface BoardProps extends ItemActions {
@@ -36,6 +37,7 @@ interface BoardProps extends ItemActions {
   canEdit: boolean;
   /** Only for those who may add the column. */
   onAddReview?: (() => void) | undefined;
+  onShowList: () => void;
 }
 
 const LANE_EDGE: Record<Heat, string> = {
@@ -52,6 +54,7 @@ export const Board: React.FC<BoardProps> = ({
   selectedItemId,
   canEdit,
   onAddReview,
+  onShowList,
   ...actions
 }) => {
   const [dragged, setDragged] = useState<WorkItem | null>(null);
@@ -61,6 +64,12 @@ export const Board: React.FC<BoardProps> = ({
   const targets = dragged ? nextStates(dragged, workflow) : [];
   const titles = new Map(allItems.map(({ id, title }) => [id, title]));
   const sorted = sortByUrgency(items);
+  const lanes = states.filter((state) => heatOf(state) !== "dropped");
+  const droppedCount = items.filter(
+    (item) =>
+      states.some(({ id }) => id === item.workflowStateId) &&
+      !lanes.some(({ id }) => id === item.workflowStateId),
+  ).length;
 
   const endDrag = (): void => {
     setDragged(null);
@@ -68,9 +77,10 @@ export const Board: React.FC<BoardProps> = ({
   };
 
   return (
-    // On a phone one lane at a time, with the edge of the next one showing.
+    <>
+    {/* On a phone one lane at a time, with the edge of the next one showing. */}
     <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-4 px-4 pb-4 md:snap-none md:px-6">
-      {states.map((state) => {
+      {lanes.map((state) => {
         const laneItems = sorted.filter((item) => item.workflowStateId === state.id);
         const isTarget = targets.some(({ id }) => id === state.id);
         const isHome = dragged?.workflowStateId === state.id;
@@ -147,6 +157,19 @@ export const Board: React.FC<BoardProps> = ({
         );
       })}
     </div>
+    {droppedCount > 0 && (
+      <p className="shrink-0 px-4 pb-3 text-[13px] text-ink-muted md:px-6">
+        {droppedCount} won't be done.{" "}
+        <button
+          type="button"
+          onClick={onShowList}
+          className="min-h-8 underline underline-offset-2 hover:text-ink md:min-h-0"
+        >
+          See the list
+        </button>
+      </p>
+    )}
+    </>
   );
 };
 
@@ -181,6 +204,7 @@ const Card: React.FC<CardProps> = ({
   onOpen,
   onMove,
   onDelete,
+  onDrop,
 }) => {
   const { membersById } = usePeople();
   const assignee = membersById.get(item.assigneeUserId ?? "");
@@ -257,6 +281,11 @@ const Card: React.FC<CardProps> = ({
           <MenuItem icon={ArrowRight} onSelect={() => onOpen(item)}>
             Open
           </MenuItem>
+          {!isDone && (
+            <MenuItem icon={Ban} onSelect={() => onDrop(item)}>
+              Won't do…
+            </MenuItem>
+          )}
           <MenuItem icon={Trash2} tone="danger" onSelect={() => onDelete(item)}>
             Delete…
           </MenuItem>

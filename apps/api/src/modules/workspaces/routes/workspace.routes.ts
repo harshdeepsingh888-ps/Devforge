@@ -3,23 +3,19 @@ import {
   createWorkspaceSchema,
   listWorkspacesSchema,
   getWorkspaceSchema,
-  addWorkspaceMemberSchema,
   listWorkspaceMembersSchema,
   listWorkspaceTeamsSchema,
   createTeamSchema,
 } from "../workspace.schemas.js";
 import {
   InvalidNameError,
-  PersonNotFoundError,
   WorkspaceNotFoundError,
   WorkspaceSlugAlreadyExistsError,
-  WorkspaceMembershipAlreadyExistsError,
   WorkspacePermissionDeniedError,
   TeamSlugAlreadyExistsError,
 } from "../workspace.errors.js";
 import type { WorkspaceService } from "../services/workspace.service.js";
 import type { TeamService } from "../services/team.service.js";
-import type { WorkspaceRole } from "../workspace.types.js";
 import { requireAuth } from "../../auth/guards/require-auth.guard.js";
 
 export interface WorkspaceRoutesOptions {
@@ -105,43 +101,6 @@ export const workspaceRoutes: FastifyPluginAsync<WorkspaceRoutesOptions> = async
       if (error instanceof WorkspaceNotFoundError) {
         return reply.code(404).send({
           error: error.code,
-          message: error.message,
-        });
-      }
-      throw error;
-    }
-  });
-
-  app.post<{
-    Params: { workspaceId: string };
-    Body: { userId: string; role: WorkspaceRole };
-  }>("/:workspaceId/members", { schema: addWorkspaceMemberSchema }, async (request, reply) => {
-    const actorUserId = request.auth!.userId;
-    try {
-      const member = await service.addMember({
-        workspaceId: request.params.workspaceId,
-        actorUserId,
-        targetUserId: request.body.userId,
-        role: request.body.role,
-      });
-
-      return reply.code(201).send({ data: member });
-    } catch (error) {
-      if (error instanceof WorkspaceNotFoundError || error instanceof PersonNotFoundError) {
-        return reply.code(404).send({
-          error: error.code,
-          message: error.message,
-        });
-      }
-      if (error instanceof WorkspaceMembershipAlreadyExistsError) {
-        return reply.code(409).send({
-          error: error.code,
-          message: error.message,
-        });
-      }
-      if (error instanceof WorkspacePermissionDeniedError) {
-        return reply.code(403).send({
-          error: "FORBIDDEN",
           message: error.message,
         });
       }

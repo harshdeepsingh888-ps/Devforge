@@ -109,7 +109,7 @@ test("two people at once make one release", async (t) => {
 });
 
 test("a developer removes only their own release, and somebody who left keeps nothing back", async (t) => {
-  const { app, add, move, release, send, url, workspaceId } = await setup(t);
+  const { app, join, add, move, release, send, url, workspaceId } = await setup(t);
   await move("Done", await add("One"));
   const made = ((await release("v1")).body.data as ProjectReleases).releases[0]!;
 
@@ -125,7 +125,7 @@ test("a developer removes only their own release, and somebody who left keeps no
     })
   ).json();
   t.after(() => prisma.user.deleteMany({ where: { id: dev.id } }));
-  await send("POST", `/${workspaceId}/members`, { userId: dev.id, role: "DEVELOPER" });
+  await join(dev.id, "DEVELOPER");
   const asDev = (method: "GET" | "POST" | "DELETE", path: string, payload?: object) =>
     app.inject({
       method,

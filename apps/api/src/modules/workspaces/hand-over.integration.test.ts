@@ -5,6 +5,7 @@ import test, { type TestContext } from "node:test";
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { setupItem } from "../work-management/item.test-support.js";
 import type { WorkItem, WorkflowState } from "../work-management/work-management.types.js";
+import type { WorkspaceRole } from "./workspace.types.js";
 
 async function setup(t: TestContext) {
   const world = await setupItem(t);
@@ -13,7 +14,7 @@ async function setup(t: TestContext) {
   const people: string[] = [];
   t.after(() => prisma.user.deleteMany({ where: { id: { in: people } } }));
 
-  const person = async (displayName: string, role?: string) => {
+  const person = async (displayName: string, role?: WorkspaceRole) => {
     const { user: made, accessToken } = (
       await app.inject({
         method: "POST",
@@ -26,7 +27,7 @@ async function setup(t: TestContext) {
       })
     ).json();
     people.push(made.id);
-    if (role) assert.equal((await send("POST", `${w}/members`, { userId: made.id, role })).status, 201);
+    if (role) await world.join(made.id, role);
     const call = async (method: "GET" | "DELETE", url: string) => {
       const response = await app.inject({
         method,

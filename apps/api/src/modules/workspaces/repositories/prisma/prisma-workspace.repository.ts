@@ -8,7 +8,6 @@ import {
   HandOverNotPossibleError,
   WorkspaceOwnerRequiredError,
   WorkspaceSlugAlreadyExistsError,
-  PersonNotFoundError,
 } from "../../workspace.errors.js";
 import type { MemberRemoval, WorkspaceRepository } from "../../workspace.repository.js";
 import { historyDetails } from "../../../work-management/history-details.js";
@@ -211,19 +210,13 @@ export class PrismaWorkspaceRepository
   async addMember(
     input: AddWorkspaceMemberInput,
   ): Promise<WorkspaceMember> {
-    const membership = await this.database.workspaceMember
-      .create({
-        data: {
-          workspaceId: input.workspaceId,
-          userId: input.userId,
-          role: input.role,
-        },
-      })
-      .catch((error: unknown) => {
-        // A foreign key: the workspace was read just before, so it is the person.
-        if ((error as { code?: unknown } | null)?.code === "P2003") throw new PersonNotFoundError();
-        throw error;
-      });
+    const membership = await this.database.workspaceMember.create({
+      data: {
+        workspaceId: input.workspaceId,
+        userId: input.userId,
+        role: input.role,
+      },
+    });
 
     return toWorkspaceMemberDomain(
       membership,

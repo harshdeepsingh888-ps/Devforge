@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildApp } from "../app.js";
+import { InMemoryWorkspaceRepository } from "../modules/workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { JwtAccessTokenService } from "../modules/auth/security/jwt.service.js";
 
 const DEFAULT_JWT_SECRET =
@@ -15,8 +16,10 @@ test("V2 Work Management REST API End-to-End Lifecycle & Security Verification",
     expiresInSeconds: 900,
   });
 
+  const workspaceRepository = new InMemoryWorkspaceRepository();
   const app = buildApp({
     accessTokenService: jwtService,
+    workspaceRepository,
   });
 
   // Issue Access Tokens for test actors
@@ -62,19 +65,9 @@ test("V2 Work Management REST API End-to-End Lifecycle & Security Verification",
   const ws2 = createWs2Res.json().data;
 
   // 2. Add Developer & Viewer members to Workspace 1
-  await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${ws1.id}/members`,
-    headers: { authorization: `Bearer ${ownerToken}` },
-    payload: { userId: "user-dev-1", role: "DEVELOPER" },
-  });
+  await workspaceRepository.addMember({ workspaceId: ws1.id, userId: "user-dev-1", role: "DEVELOPER" });
 
-  await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${ws1.id}/members`,
-    headers: { authorization: `Bearer ${ownerToken}` },
-    payload: { userId: "user-viewer-1", role: "VIEWER" },
-  });
+  await workspaceRepository.addMember({ workspaceId: ws1.id, userId: "user-viewer-1", role: "VIEWER" });
 
   // 3. Create Project in Workspace 1
   const createProjectRes = await app.inject({

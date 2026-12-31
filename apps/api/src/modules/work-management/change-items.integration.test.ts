@@ -68,12 +68,11 @@ test("several items go to a state step by step, each with its own history", asyn
 });
 
 test("a viewer is given no work, and keeps what they had before they became one", async (t) => {
-  const { app, send, workspaceId, items, first, add, change, save, read } = await setup(t);
+  const { app, join, send, workspaceId, items, first, add, change, save, read } = await setup(t);
   const vera = await register(app, t, "Vera");
-  const members = `/${workspaceId}/members`;
-  await send("POST", members, { userId: vera.id, role: "DEVELOPER" });
+  await join(vera.id, "DEVELOPER");
   assert.equal((await save({ assigneeUserId: vera.id })).status, 200);
-  assert.equal((await send("PATCH", `${members}/${vera.id}`, { role: "VIEWER" })).status, 200);
+  assert.equal((await send("PATCH", `/${workspaceId}/members/${vera.id}`, { role: "VIEWER" })).status, 200);
 
   // The same person again is no news, so the rest of the change goes through.
   assert.equal((await save({ assigneeUserId: vera.id, priority: "HIGH" })).status, 200);
@@ -92,9 +91,9 @@ test("a viewer is given no work, and keeps what they had before they became one"
 });
 
 test("an item somebody took meanwhile is not taken from them, the others are given", async (t) => {
-  const { app, send, workspaceId, items, user, first, add, save, read } = await setup(t);
+  const { app, join, send, items, user, first, add, save, read } = await setup(t);
   const nisha = await register(app, t, "Nisha");
-  await send("POST", `/${workspaceId}/members`, { userId: nisha.id, role: "DEVELOPER" });
+  await join(nisha.id, "DEVELOPER");
   const second = await add("Second");
   const give = async (assigneeUserId: string | null, seenAssignees?: object) =>
     (await send("POST", `${items}/change`, { itemIds: [first.id, second.id], change: { assigneeUserId }, seenAssignees })).body.data;

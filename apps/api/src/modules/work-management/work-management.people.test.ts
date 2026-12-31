@@ -4,6 +4,7 @@ import test from "node:test";
 import { buildApp } from "../../app.js";
 import { InMemoryUserRepository } from "../auth/repositories/memory/in-memory-user.repository.js";
 import { JwtAccessTokenService } from "../auth/security/jwt.service.js";
+import { InMemoryWorkspaceRepository } from "../workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { resolvePeople, withAuthors, withPeople } from "./work-management.people.js";
 
 const JWT_SECRET = "devforge-default-development-jwt-signing-secret-key-32bytes";
@@ -77,7 +78,8 @@ test("@devforge/api: comments and history name their author and actor over HTTP"
     expiresInSeconds: 900,
   });
   const users = new InMemoryUserRepository();
-  const app = buildApp({ accessTokenService: jwt, userRepository: users });
+  const workspaceRepository = new InMemoryWorkspaceRepository();
+  const app = buildApp({ accessTokenService: jwt, userRepository: users, workspaceRepository });
 
   const owner = await users.create({
     email: "owner@example.test",
@@ -104,12 +106,7 @@ test("@devforge/api: comments and history name their author and actor over HTTP"
       payload: { name: "People", slug: "people-ws" },
     })
   ).json().data;
-  await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${workspace.id}/members`,
-    headers: ownerAuth,
-    payload: { userId: dev.id, role: "DEVELOPER" },
-  });
+  await workspaceRepository.addMember({ workspaceId: workspace.id, userId: dev.id, role: "DEVELOPER" });
   const project = (
     await app.inject({
       method: "POST",

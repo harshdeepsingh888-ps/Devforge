@@ -5,6 +5,15 @@ numbered releases: every change goes live from `main`, so entries are grouped by
 date. Smaller changes are in the
 [merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
 
+## 1 January 2027
+
+### Security
+
+- **Nobody is put into a workspace without their consent.** An owner or admin could add an account by its
+  id over the API, which no screen did. That route (`POST /api/workspaces/:workspaceId/members`) is
+  gone: people join by accepting an invitation.
+  ([#142](https://github.com/harshdeepsingh888-ps/Devforge/pull/142))
+
 ## 31 December 2026
 
 ### Added

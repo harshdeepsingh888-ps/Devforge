@@ -51,7 +51,7 @@ const OPEN_TO_ALL = new Set([
 ]);
 
 test("no route gives or changes anything for somebody who may not", async (t) => {
-  const { app, workspaceId, accessToken: ada } = await setupItem(t, {
+  const { app, join, workspaceId, accessToken: ada } = await setupItem(t, {
     teamRepository: new PrismaTeamRepository(prisma),
     invitationRepository: new PrismaInvitationRepository(prisma),
     specRepository: new PrismaTechnicalSpecificationRepository(prisma),
@@ -95,10 +95,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
     await prisma.user.deleteMany({ where: { id: { in: [stranger.user.id, viewer.user.id] } } });
   });
   const w = `/api/workspaces/${workspaceId}`;
-  await make(`${w}/members`, { userId: viewer.user.id, role: "VIEWER" });
-
-  const unknown = await call("POST", `${w}/members`, { userId: "nobody", role: "VIEWER" }, ada);
-  assert.deepEqual([unknown.status, JSON.parse(unknown.text).error], [404, "USER_NOT_FOUND"]);
+  await join(viewer.user.id, "VIEWER");
 
   // One of everything, so that a wrong answer has something to show.
   const fill = async (workspace: string, token: string, label: string) => {
@@ -258,7 +255,7 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       await expect("a stranger", workspaceId, stranger.accessToken, [403, 404]);
       if (method !== "GET") await expect("a viewer", workspaceId, viewer.accessToken, [403, 404]);
 
-      // People are added by their id, which is no secret between those who work together.
+      // Ids of people are no secret between those who work together.
       const namesSomething =
         /\{(?!workspaceId)/.test(path) || Object.keys((body as object) ?? {}).some((key) => known[key]);
       if (namesSomething && !path.includes("/members")) {

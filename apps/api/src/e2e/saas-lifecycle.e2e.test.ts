@@ -133,6 +133,7 @@ test("Full SaaS End-to-End Lifecycle: Register -> Auth -> Create Workspace -> Ma
     serverOptions: { logger: false },
     authenticationService,
     accessTokenService,
+    userRepository: users,
     workspaceRepository,
     workspaceService,
     projectRepository,
@@ -208,7 +209,7 @@ test("Full SaaS End-to-End Lifecycle: Register -> Auth -> Create Workspace -> Ma
   const user2Token = user2Auth.accessToken;
   const user2Id = user2Auth.user.id;
 
-  // 5. User 2 Attempts to Access Workspace Projects BEFORE being added -> 404 (Anti-enumeration)
+  // 5. User 2 Attempts to Access Workspace Projects BEFORE being invited -> 404 (Anti-enumeration)
   const user2ForbiddenRes = await app.inject({
     method: "GET",
     url: `/api/workspaces/${workspace.id}/projects`,
@@ -217,20 +218,25 @@ test("Full SaaS End-to-End Lifecycle: Register -> Auth -> Create Workspace -> Ma
 
   assert.equal(user2ForbiddenRes.statusCode, 404);
 
-  // 6. User 1 (Owner) Adds User 2 as MEMBER
-  const addMemberRes = await app.inject({
+  // 6. User 1 (Owner) invites User 2, who accepts
+  const inviteRes = await app.inject({
     method: "POST",
-    url: `/api/workspaces/${workspace.id}/members`,
+    url: `/api/workspaces/${workspace.id}/invitations`,
     headers: { authorization: `Bearer ${user1Token}` },
-    payload: {
-      userId: user2Id,
-      role: "DEVELOPER",
-    },
+    payload: { email: "colleague@devforge.io", role: "DEVELOPER" },
   });
+  assert.equal(inviteRes.statusCode, 201);
 
-  assert.equal(addMemberRes.statusCode, 201);
+  const acceptRes = await app.inject({
+    method: "POST",
+    url: "/api/invitations/accept",
+    headers: { authorization: `Bearer ${user2Token}` },
+    payload: { token: inviteRes.json().data.token },
+  });
+  assert.equal(acceptRes.statusCode, 200);
+  assert.equal(acceptRes.json().data.membership.userId, user2Id);
 
-  // 7. User 2 Accesses Workspace Projects AFTER being added -> 200 OK!
+  // 7. User 2 Accesses Workspace Projects AFTER accepting -> 200 OK!
   const user2AllowedRes = await app.inject({
     method: "GET",
     url: `/api/workspaces/${workspace.id}/projects`,

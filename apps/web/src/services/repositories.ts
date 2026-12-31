@@ -42,12 +42,15 @@ export function webhooksPage(repository: Pick<ConnectedRepository, "externalId">
   return parsed && `${parsed.url}/settings/hooks`;
 }
 
-export const missedCommitsMessage = (count: number): string =>
-  count === 0
-    ? "Nothing was missed."
-    : count === 1
-      ? "1 missed commit was added."
-      : `${count} missed commits were added.`;
+/** What asking GitHub brought. */
+export function missedMessage(commits: number, pullRequests = 0): string {
+  const parts = [
+    commits > 0 && (commits === 1 ? "1 commit" : `${commits} commits`),
+    pullRequests > 0 && (pullRequests === 1 ? "1 pull request" : `${pullRequests} pull requests`),
+  ].filter(Boolean);
+  if (parts.length === 0) return "Nothing was missed.";
+  return `${parts.join(" and ")} ${commits + pullRequests === 1 ? "was" : "were"} added or updated.`;
+}
 
 export const commitCountLabel = (count: number): string =>
   count === 0 ? "No commits yet" : count === 1 ? "1 commit" : `${count} commits`;

@@ -550,7 +550,7 @@ export const api = {
   async fetchMissedCommits(
     workspaceId: string,
     repositoryId: string,
-  ): Promise<{ newCommits: number }> {
+  ): Promise<{ newCommits: number; pullRequests?: number }> {
     return apiFetch(
       `/api/workspaces/${workspaceId}/repositories/${repositoryId}/missed-commits`,
       { method: "POST" },

@@ -114,9 +114,9 @@ export const updateRepositorySchema = {
 
 export const fetchMissedCommitsSchema = {
   tags: ["Git"],
-  summary: "Ask GitHub for commits whose push never arrived",
+  summary: "Ask GitHub for commits and pull requests whose report never arrived",
   description:
-    "Works for public repositories whose webhook GitHub has reached. Reads the default branch, from when the repository was connected.",
+    "Works for public repositories whose webhook GitHub has reached. Reads the commits of the default branch and the 50 pull requests that changed last, both from when the repository was connected.",
   params: removeRepositorySchema.params,
   response: {
     200: {
@@ -124,7 +124,11 @@ export const fetchMissedCommitsSchema = {
       properties: {
         data: {
           type: "object",
-          properties: { newCommits: { type: "integer" } },
+          properties: {
+            newCommits: { type: "integer" },
+            /** New or changed ones that name an item. */
+            pullRequests: { type: "integer" },
+          },
         },
       },
     },

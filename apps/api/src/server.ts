@@ -191,7 +191,7 @@ async function fetchMissedCommits(isSecondTry = false): Promise<void> {
       if (result instanceof Error) {
         app.log.warn({ repositoryId, err: result }, "Missed commits not fetched");
       } else {
-        app.log.info({ repositoryId, newCommits: result }, "Missed commits fetched");
+        app.log.info({ repositoryId, ...result }, "Missed commits fetched");
       }
     });
   } catch (error) {

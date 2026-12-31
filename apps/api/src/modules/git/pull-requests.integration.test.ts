@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { createHmac } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
 import { prisma } from "../../infrastructure/database/prisma.js";
 import { InMemoryPullRequestRepository } from "./repositories/memory/in-memory-pull-request.repository.js";
+import { PrismaPullRequestRepository } from "./repositories/prisma/prisma-pull-request.repository.js";
 import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
 import { setupItem } from "../work-management/item.test-support.js";
 import type { PullRequestRepository } from "./repositories/pull-request.repository.js";
@@ -205,3 +206,32 @@ test("a pull request stays inside its workspace, and goes with its item or repos
   assert.equal((await ours.send("DELETE", `/${workspaceId}/repositories/${repositoryId}`)).status, 204);
   assert.equal(await prisma.pullRequest.count({ where: { repositoryId } }), 0);
 });
+
+for (const store of ["database", "memory"] as const) {
+  test(`when a pull request changed last is known for its repository only (${store})`, async (t) => {
+    const { workspaceId, repositoryId } = await setup(t, inPrisma());
+    const repository: PullRequestRepository =
+      store === "database" ? new PrismaPullRequestRepository(prisma) : new InMemoryPullRequestRepository();
+    await repository.save(
+      {
+        id: randomUUID(),
+        workspaceId,
+        repositoryId,
+        number: 7,
+        title: "Work",
+        state: "OPEN",
+        authorName: "lee",
+        url: "https://github.com/acme/shop/pull/7",
+        openedAt: "2026-12-31T10:00:00.000Z",
+        closedAt: null,
+        changedAt: "2026-12-31T10:05:00.000Z",
+      },
+      [],
+    );
+
+    const known = await repository.findChangeTimes(repositoryId, [7, 8]);
+    assert.deepEqual([...known], [[7, "2026-12-31T10:05:00.000Z"]]);
+    assert.equal((await repository.findChangeTimes("another", [7])).size, 0);
+    assert.equal((await repository.findChangeTimes(repositoryId, [])).size, 0);
+  });
+}

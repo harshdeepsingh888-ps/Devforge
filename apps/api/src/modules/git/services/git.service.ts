@@ -39,11 +39,21 @@ import {
 
 /** Pages of 100 commits one catch-up reads at most. */
 const MAX_CATCH_UP_PAGES = 3;
-/** Repositories the server catches up with when it starts. */
-const MAX_REPOSITORIES_AT_START = 20;
+/**
+ * Repositories the server catches up with when it starts. Each takes two requests or
+ * more, of the 60 an hour GitHub allows.
+ */
+const MAX_REPOSITORIES_AT_START = 15;
 /** One workspace must not use up what GitHub allows this server for all. */
-const MAX_CHECKS_PER_HOUR = 12;
+const MAX_CHECKS_PER_HOUR = 8;
 const HOUR_MS = 60 * 60 * 1000;
+
+/** What asking GitHub brought that was not known here. */
+export interface CaughtUp {
+  newCommits: number;
+  /** New or changed ones that name an item. The others show nowhere. */
+  pullRequests: number;
+}
 
 export class GitService {
   private readonly checks = new Map<string, number[]>();
@@ -339,30 +349,50 @@ export class GitService {
    */
   async recordPullRequest(
     repository: Repository,
-    { branch, body, ...reported }: ReportedPullRequest,
+    reported: ReportedPullRequest,
   ): Promise<boolean> {
-    if (!this.pullRequestRepository) return false;
+    return (await this.savePullRequests(repository, [reported])).news === 1;
+  }
+
+  /** Answers how many of them were news, and how many of those show on an item. */
+  private async savePullRequests(
+    repository: Repository,
+    reported: ReportedPullRequest[],
+  ): Promise<{ news: number; onItems: number }> {
+    if (!this.pullRequestRepository) return { news: 0, onItems: 0 };
 
     const { workspaceId } = repository;
-    const keys = findPullRequestItemKeys({ title: reported.title, branch, body });
+    const named = reported.map((one) => ({ one, keys: findPullRequestItemKeys(one) }));
+    const keys = [...new Set(named.flatMap((pullRequest) => pullRequest.keys))];
     const items =
       keys.length > 0 ? ((await this.workItemRepository?.findByKeys(workspaceId, keys)) ?? []) : [];
+    const idByKey = new Map(items.map(({ key, id }) => [key, id]));
 
-    return this.pullRequestRepository.save(
-      { ...reported, id: randomUUID(), workspaceId, repositoryId: repository.id },
-      items.map(({ id }) => id),
-    );
+    let news = 0;
+    let onItems = 0;
+    for (const { one, keys: mentioned } of named) {
+      const { branch: _branch, body: _body, ...kept } = one;
+      const itemIds = mentioned.flatMap((key) => idByKey.get(key) ?? []);
+      const isNews = await this.pullRequestRepository.save(
+        { ...kept, id: randomUUID(), workspaceId, repositoryId: repository.id },
+        itemIds,
+      );
+      if (isNews) news += 1;
+      if (isNews && itemIds.length > 0) onItems += 1;
+    }
+    return { news, onItems };
   }
 
   /**
-   * Asks GitHub for commits whose push never arrived. GitHub waits ten seconds
-   * for an answer and does not try again, which is too short when this server was
-   * asleep. Covers the default branch, from when the repository was connected.
+   * Asks GitHub for commits and pull requests whose report never arrived. GitHub waits
+   * ten seconds for an answer and does not try again, which is too short when this
+   * server was asleep. Covers the commits of the default branch and the pull requests that changed
+   * last, both from when the repository was connected.
    */
   async fetchMissedCommits(
     workspaceId: string,
     repositoryId: string,
-  ): Promise<{ newCommits: number }> {
+  ): Promise<CaughtUp> {
     const repository = await this.repositoryRepository.findById(
       workspaceId,
       repositoryId,
@@ -373,12 +403,12 @@ export class GitService {
     if (!repository.lastDeliveryAt) throw new RepositoryNotReachedError();
     this.countCheck(workspaceId);
 
-    return { newCommits: await this.catchUp(repository) };
+    return this.catchUp(repository);
   }
 
   /** The same for every connected repository, for when the server starts. */
   async fetchMissedCommitsEverywhere(
-    report: (repositoryId: string, result: number | Error) => void,
+    report: (repositoryId: string, result: CaughtUp | Error) => void,
   ): Promise<void> {
     const repositories =
       await this.repositoryRepository.findReachedInAnyWorkspace(
@@ -395,7 +425,7 @@ export class GitService {
     }
   }
 
-  private async catchUp(repository: Repository): Promise<number> {
+  private async catchUp(repository: Repository): Promise<CaughtUp> {
     if (!this.commitSource) throw new GithubUnavailableError();
 
     let newCommits = 0;
@@ -413,7 +443,31 @@ export class GitService {
       // A whole page without anything new: older ones were caught up before.
       if (isLastPage || stored.newCommits === 0) break;
     }
-    return newCommits;
+
+    // Asked for last: this answer is the larger one, and must not keep the commits away.
+    const listed = await this.commitSource.listPullRequests(repository.externalId);
+    const { onItems } = await this.savePullRequests(
+      repository,
+      await this.onlyNews(repository, listed),
+    );
+    return { newCommits, pullRequests: onItems };
+  }
+
+  /** Most of a list was reported already, and saving each again would take long. */
+  private async onlyNews(
+    repository: Repository,
+    listed: ReportedPullRequest[],
+  ): Promise<ReportedPullRequest[]> {
+    const connectedAt = Date.parse(repository.createdAt);
+    const recent = listed.filter(({ changedAt }) => Date.parse(changedAt) >= connectedAt);
+    const known = await this.pullRequestRepository?.findChangeTimes(
+      repository.id,
+      recent.map(({ number }) => number),
+    );
+    return recent.filter(({ number, changedAt }) => {
+      const knownAt = known?.get(number);
+      return knownAt === undefined || Date.parse(knownAt) < Date.parse(changedAt);
+    });
   }
 
   private countCheck(workspaceId: string): void {

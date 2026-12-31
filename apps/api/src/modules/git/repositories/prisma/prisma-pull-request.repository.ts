@@ -49,6 +49,14 @@ export class PrismaPullRequestRepository implements PullRequestRepository {
     });
   }
 
+  async findChangeTimes(repositoryId: string, numbers: number[]): Promise<Map<number, string>> {
+    const found = await this.prisma.pullRequest.findMany({
+      where: { repositoryId, number: { in: numbers } },
+      select: { number: true, changedAt: true },
+    });
+    return new Map(found.map(({ number, changedAt }) => [number, changedAt.toISOString()]));
+  }
+
   async findByWorkItem(
     workspaceId: string,
     workItemId: string,

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   commitCountLabel,
-  missedCommitsMessage,
+  missedMessage,
   newWebhookPage,
   webhooksPage,
   parseGithubRepository,
@@ -61,9 +61,8 @@ test("@devforge/web: Repositories — the webhook page exists only for owner/nam
 
 test("@devforge/web: Repositories — commits are counted in words", () => {
   assert.deepEqual([0, 1, 7].map(commitCountLabel), ["No commits yet", "1 commit", "7 commits"]);
-  assert.deepEqual([0, 1, 7].map(missedCommitsMessage), [
-    "Nothing was missed.",
-    "1 missed commit was added.",
-    "7 missed commits were added.",
-  ]);
+  assert.equal(missedMessage(0), "Nothing was missed.");
+  assert.equal(missedMessage(1), "1 commit was added or updated.");
+  assert.equal(missedMessage(0, 1), "1 pull request was added or updated.");
+  assert.equal(missedMessage(7, 1), "7 commits and 1 pull request were added or updated.");
 });

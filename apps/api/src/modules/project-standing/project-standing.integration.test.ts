@@ -392,3 +392,35 @@ test("a note stays in its workspace, and a viewer can read but not leave one", a
   assert.equal((await write(mine.workspaceId, mine.projectId)).status, 403);
   assert.equal((await mine.standing()).note!.text, "Hello");
 });
+
+test("a project says what was finished lately, and when", async (t) => {
+  const { add, move, standing, item, send, workspaceId } = await setup(t);
+  const DAY = 24 * 60 * 60 * 1000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY);
+  /** Written down long ago and finished so many days ago. */
+  const finish = async (title: string, days: number) => {
+    const made = await add({ title });
+    await move(made, "In Progress", "Done");
+    await prisma.workItem.update({
+      where: { id: made.id },
+      data: { createdAt: ago(90), completedAt: ago(days) },
+    });
+    return made;
+  };
+  await finish("Older", 20);
+  await finish("Long ago", 40);
+  await finish("Newer", 2);
+  const reopened = await finish("Not after all", 1);
+  await move(reopened, "In Progress");
+
+  // Written down as done already: nobody knows when it was finished.
+  await move(await add({ title: "Done before" }), "In Progress", "Done");
+  // Not doing something is not finishing it.
+  await prisma.workItem.update({ where: { id: item.id }, data: { createdAt: ago(90) } });
+  assert.equal((await send("POST", `/${workspaceId}/work-items/${item.id}/drop`, {})).status, 200);
+
+  const { finished, counts } = await standing();
+  assert.deepEqual(finished.map(({ title }) => title), ["Newer", "Older"]);
+  assert.ok(Math.abs(Date.parse(finished[0]!.at) - ago(2).getTime()) < 60_000);
+  assert.deepEqual(counts, { done: 4, doing: 1, waiting: 0, total: 5 });
+});

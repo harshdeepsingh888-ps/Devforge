@@ -232,6 +232,10 @@ export type RecentEntry = {
 );
 
 /** Where a project was left. The assistant reads the same answer. */
+export interface FinishedItem extends StandingItem {
+  at: string;
+}
+
 export interface ProjectStanding {
   counts: { done: number; doing: number; waiting: number; total: number };
   lastActivityAt: string | null;
@@ -240,6 +244,8 @@ export interface ProjectStanding {
   /** The one worked on last first; those without a trace at the end. */
   doing: OpenWork[];
   next: StandingItem[];
+  /** Within about a month, newest first. */
+  finished: FinishedItem[];
   /** Newest first; `ideaCount` also counts those left out. */
   ideas: (StandingItem & { description: string | null; since: string })[];
   ideaCount: number;

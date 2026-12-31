@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { countNew, daysAgo, signature, splitByTrace } from "../services/standing.ts";
+import { countNew, daysAgo, finishedAsText, firstOfLast, signature, splitByTrace } from "../services/standing.ts";
 
 test("standing: time away is counted in calendar days", () => {
   const now = new Date(2026, 11, 30, 9, 0);
@@ -39,4 +39,18 @@ test("standing: work nobody left a trace on is kept apart, in order", () => {
   const item = (id: string, hasNoTrace: boolean) => ({ id, hasNoTrace });
   const { traced, silent } = splitByTrace([item("a", false), item("b", true), item("c", false)]);
   assert.deepEqual([traced.map(({ id }) => id), silent.map(({ id }) => id)], [["a", "c"], ["b"]]);
+});
+
+test("standing: what got finished is told in days and without keys", () => {
+  const now = new Date(2027, 0, 3, 9, 0);
+  assert.deepEqual(firstOfLast(7, now), new Date(2026, 11, 28));
+  assert.deepEqual(firstOfLast(1, now), new Date(2027, 0, 3));
+
+  const day = (date: Date, year: boolean) =>
+    date.toLocaleDateString(undefined, { day: "numeric", month: "short", ...(year && { year: "numeric" }) });
+  assert.equal(
+    finishedAsText("Shop", [{ title: "Print the bill" }, { title: "Round to rupees" }], firstOfLast(7, now), now),
+    `Shop, finished from ${day(new Date(2026, 11, 28), true)} to ${day(now, true)}:\n- Print the bill\n- Round to rupees`,
+  );
+  assert.ok(finishedAsText("Shop", [], firstOfLast(2, now), now).startsWith(`Shop, finished from ${day(new Date(2027, 0, 2), false)} to `));
 });

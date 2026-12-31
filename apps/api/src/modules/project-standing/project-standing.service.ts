@@ -127,6 +127,10 @@ export interface StandingDecision {
   isOfProject: boolean;
 }
 
+export interface FinishedItem extends StandingItem {
+  at: string;
+}
+
 /** Where a project stands, from what is stored and nothing else. */
 export interface ProjectStanding {
   /** Items with nothing below them. A group is as done as what is in it. */
@@ -141,6 +145,11 @@ export interface ProjectStanding {
   doing: OpenWork[];
   /** Most urgent first, and of those equally urgent the one due first. */
   next: StandingItem[];
+  /**
+   * Finished within about a month, newest first. Without what was already finished when
+   * somebody wrote it down: nobody knows when that was.
+   */
+  finished: FinishedItem[];
   /** Newest first. `ideaCount` also counts those left out. */
   ideas: StandingIdea[];
   ideaCount: number;
@@ -177,9 +186,13 @@ export const OVERVIEW_LIMIT = 50;
 const OVERVIEW_AT_ONCE = 5;
 const GLANCE_NOTE_LIMIT = 400;
 
-export const STANDING_LIMITS = { doing: 25, next: 10, ideas: 20, recent: 15, groups: 20, decisions: 20 };
+export const STANDING_LIMITS = { doing: 25, next: 10, finished: 100, ideas: 20, recent: 15, groups: 20, decisions: 20 };
 /** How far back somebody can look in one go. */
 export const CHANGES_LIMIT = 200;
+/** Thirty days, and one more because a day begins earlier in the east. */
+const FINISHED_MS = 31 * 24 * 60 * 60 * 1000;
+/** An item finished this soon after it was written down was finished before. */
+const WRITTEN_DOWN_MS = 60 * 1000;
 const MIN_READ = 100;
 /** Changes at most this long after each other were made in one go. */
 const ONE_GO_MS = 10 * 60 * 1000;
@@ -217,6 +230,18 @@ function sortOut(items: readonly WorkItem[], states: ReadonlyMap<string, Workflo
     total: done.length + doing.length + waiting.length,
   };
   return { groupIds, done, doing, waiting, counts };
+}
+
+/** What was finished lately, the newest first. */
+function finishedLately(done: readonly WorkItem[]): (WorkItem & { completedAt: string })[] {
+  const since = Date.now() - FINISHED_MS;
+  return done
+    .filter((item): item is WorkItem & { completedAt: string } => {
+      const at = Date.parse(item.completedAt ?? "");
+      return at >= since && at - Date.parse(item.createdAt) >= WRITTEN_DOWN_MS;
+    })
+    .sort((a, b) => byNewest(a.completedAt, b.completedAt))
+    .slice(0, STANDING_LIMITS.finished);
 }
 
 /** What was left behind on the open items, the one worked on last first. */
@@ -512,6 +537,7 @@ export class ProjectStandingService {
       note: note ? { ...toProjectNote(note, people), isOutdated: isNoteOutdated } : null,
       doing: openWork.slice(0, STANDING_LIMITS.doing),
       next: waiting.slice(0, STANDING_LIMITS.next).map(toItem),
+      finished: finishedLately(done).map((item) => ({ ...toItem(item), at: item.completedAt })),
       ideas: ideas.slice(0, STANDING_LIMITS.ideas).map((item) => ({
         ...toItem(item),
         description: item.description && shorten(item.description),

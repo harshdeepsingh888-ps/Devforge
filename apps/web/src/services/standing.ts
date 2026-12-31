@@ -1,7 +1,7 @@
 /* Words for the page that says where a project stands. No React. */
 
 import { throughAssistant } from "./activity-labels.ts";
-import type { StandingNote, Workspace } from "../types/api.types.ts";
+import type { FinishedItem, StandingNote, Workspace } from "../types/api.types.ts";
 
 /** The server's limit. */
 export const PROJECT_NOTE_MAX_LENGTH = 5_000;
@@ -50,4 +50,29 @@ export function splitByTrace<T extends { hasNoTrace: boolean }>(
     traced: doing.filter(({ hasNoTrace }) => !hasNoTrace),
     silent: doing.filter(({ hasNoTrace }) => hasNoTrace),
   };
+}
+
+/** The first of the last so many days, today counted in, as somebody here sees days. */
+export function firstOfLast(days: number, now: Date = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - days + 1);
+}
+
+/** What was finished, to paste into a message to somebody without an account here. */
+export function finishedAsText(
+  projectName: string,
+  finished: readonly Pick<FinishedItem, "title">[],
+  from: Date,
+  to: Date = new Date(),
+): string {
+  const day = (date: Date, withYear: boolean): string =>
+    date.toLocaleDateString(undefined, {
+      day: "numeric",
+      month: "short",
+      ...(withYear && { year: "numeric" }),
+    });
+  const first = day(from, from.getFullYear() !== to.getFullYear());
+  return [
+    `${projectName}, finished from ${first} to ${day(to, true)}:`,
+    ...finished.map(({ title }) => `- ${title}`),
+  ].join("\n");
 }

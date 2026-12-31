@@ -704,7 +704,7 @@ test("an assistant's question waits for the person until the answer is there", a
 });
 
 test("an assistant can say that nobody will do an item, and why", async (t) => {
-  const { call, project } = await atWork(t);
+  const { call, project, workspaceId } = await atWork(t);
   await call("create_items", { project, items: [{ type: "TASK", title: "Fax" }, { type: "TASK", title: "Mail" }] });
   const item = `${project}-1`;
   assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Won't Do\n/);
@@ -725,4 +725,10 @@ test("an assistant can say that nobody will do an item, and why", async (t) => {
   const refused = await call("move_item", { item: mail, state: "Won't Do" });
   assert.ok(refused.isError);
   assert.match(refused.text, /is in Done already/);
+
+  // What was finished in the last weeks is told with the day.
+  const finished = async () => (await call("get_project_status", { project })).text.split("Finished in the last 30 days, newest first:\n")[1]!;
+  assert.match(await finished(), /^\W*Nothing\./);
+  await prisma.workItem.updateMany({ where: { workspaceId, title: "Mail" }, data: { createdAt: new Date("2026-01-01") } });
+  assert.match(await finished(), new RegExp(`^\\W*${mail} "Mail" on \\d{4}-\\d\\d-\\d\\d`));
 });

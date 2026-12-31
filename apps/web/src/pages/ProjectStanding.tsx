@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "../api/api";
+import { FinishedList } from "../components/work-stream/FinishedList";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
 import { ProjectTabs } from "../components/work-stream/ProjectTabs";
@@ -106,6 +107,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
           ) : (
             <Answer
               standing={standing}
+              projectName={project.name}
               lastVisit={lastVisit}
               workspaceId={workspace.id}
               projectId={project.id}
@@ -125,9 +127,14 @@ interface Place {
 }
 
 const Answer: React.FC<
-  { standing: Standing; lastVisit: string | null; children: React.ReactNode } & Place
-> = ({ standing, lastVisit, children, ...place }) => {
-  const { note, counts, doing, next, ideas, ideaCount, recent, decisions } = standing;
+  {
+    standing: Standing;
+    projectName: string;
+    lastVisit: string | null;
+    children: React.ReactNode;
+  } & Place
+> = ({ standing, projectName, lastVisit, children, ...place }) => {
+  const { note, counts, doing, next, finished, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const newCount = lastVisit ? countNew(recent, lastVisit) : 0;
   const [stopped, ...others] = traced;
@@ -239,6 +246,10 @@ const Answer: React.FC<
         <p className="!mt-3 text-[13px] text-ink-muted">
           The first {next.length} of {counts.waiting} are listed.
         </p>
+      )}
+
+      {finished.length > 0 && (
+        <FinishedList finished={finished} projectName={projectName} {...place} />
       )}
 
       {ideas.length > 0 && (

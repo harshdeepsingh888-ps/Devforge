@@ -99,6 +99,8 @@ interface SidebarProps {
   onLogout: () => void | Promise<void>;
   /** Called when something here changes the main area, to close the phone drawer. */
   onNavigate: () => void;
+  /** Null for somebody who cannot add an item. */
+  onNewItem: (() => void) | null;
 }
 
 const PINNED_STORAGE_KEY_PREFIX = "devforge_pinned_";
@@ -149,6 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAccount,
   onLogout,
   onNavigate,
+  onNewItem,
 }) => {
   const { members, membersById } = usePeople();
   const { mode, setMode } = useTheme();
@@ -331,6 +334,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </Menu>
       </div>
 
+      {onNewItem && (
+        <div className="shrink-0 px-2 pb-0.5">
+          <button
+            type="button"
+            onClick={onNewItem}
+            aria-keyshortcuts="c"
+            className="flex h-10 w-full items-center gap-2.5 rounded-md px-2.5 text-ink-secondary transition-colors hover:bg-hover hover:text-ink md:h-8"
+          >
+            <Plus className="h-4 w-4 text-ink-muted" aria-hidden="true" />
+            New item
+            <kbd
+              aria-hidden="true"
+              className="ml-auto hidden font-sans text-xs font-normal text-ink-muted md:inline"
+            >
+              C
+            </kbd>
+          </button>
+        </div>
+      )}
       <nav aria-label="Workspace" className="shrink-0 space-y-0.5 px-2">
         {SECTIONS.map(({ section, icon: Icon }) => (
           <button

@@ -12,6 +12,7 @@ import { WaitingProvider } from "../context/WaitingContext";
 import { useTitle } from "../hooks/useTitle";
 import { IS_MAC, SEARCH_FIELD_ID } from "../services/search";
 import type { Project, Workspace, WorkspaceRole } from "../types/api.types";
+import { NewItemHost } from "./NewItemHost";
 import { SECTION_NAMES, Sidebar, type WorkspaceSection } from "./Sidebar";
 
 interface AppShellProps {
@@ -96,7 +97,10 @@ const Shell: React.FC<AppShellProps> = ({
     reload();
   };
 
-  return (
+  const renderShell = (
+    openNewItem: (() => void) | null,
+    notice: React.ReactNode,
+  ): React.ReactNode => (
     <div className="flex h-dvh w-screen flex-col overflow-hidden bg-page text-ink md:flex-row">
       {/* On a phone the sidebar is behind a button and only the screen's name stays. */}
       <header className="flex h-12 shrink-0 items-center gap-1 border-b border-line bg-surface px-1.5 md:hidden">
@@ -130,6 +134,13 @@ const Shell: React.FC<AppShellProps> = ({
         <Sidebar
           {...sidebar}
           onNavigate={() => setIsNavOpen(false)}
+          onNewItem={
+            openNewItem &&
+            (() => {
+              setIsNavOpen(false);
+              openNewItem();
+            })
+          }
           onOpenMembers={() => {
             setIsNavOpen(false);
             setIsMembersOpen(true);
@@ -141,7 +152,10 @@ const Shell: React.FC<AppShellProps> = ({
         />
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">{children}</div>
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {notice}
+        {children}
+      </div>
 
       {isAccountOpen && (
         <Dialog title="Account settings" shape="sheet" onClose={() => setIsAccountOpen(false)}>
@@ -159,5 +173,15 @@ const Shell: React.FC<AppShellProps> = ({
         </Dialog>
       )}
     </div>
+  );
+
+  return (
+    <NewItemHost
+      workspace={workspace}
+      projects={sidebar.projects}
+      activeProject={activeProject}
+    >
+      {({ open, notice }) => renderShell(open, notice)}
+    </NewItemHost>
   );
 };

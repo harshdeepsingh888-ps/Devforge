@@ -2,12 +2,24 @@ import React, { useEffect, useState } from "react";
 
 import { api } from "../../api/api";
 import { usePeople } from "../../context/PeopleContext";
+import { useLoad } from "../../hooks/useLoad";
 import { isIdea, parentTypesFor } from "../../services/board";
 import { loadDraft, storeDraft } from "../../services/draft-storage";
 import { priorityLabel, typeLabel } from "../../services/labels";
-import { newItemDraftKey, readItemDraft, writeItemDraft } from "../../services/new-item-draft";
+import {
+  newItemDraftKey,
+  projectToStartIn,
+  readItemDraft,
+  writeItemDraft,
+} from "../../services/new-item-draft";
 import { TITLE_MAX_LENGTH } from "../../services/text-limits";
-import type { WorkItem, WorkItemPriority, WorkItemType, Workspace } from "../../types/api.types";
+import type {
+  Project,
+  WorkItem,
+  WorkItemPriority,
+  WorkItemType,
+  Workspace,
+} from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
 import { GrowingText } from "../ui/GrowingText";
 import { TooLong } from "../ui/TooLong";
@@ -18,59 +30,67 @@ const PRIORITIES: WorkItemPriority[] = ["LOW", "MEDIUM", "HIGH", "URGENT"];
 
 interface NewItemDialogProps {
   workspace: Workspace;
-  projectId: string;
-  items: WorkItem[];
+  /** The projects it can go to, at least one. */
+  projects: Project[];
+  /** Where it most likely belongs, the best guess first. */
+  suggestedIds: (string | null | undefined)[];
   /** The item the new one goes under, when it was opened from there. */
   parent: WorkItem | null;
   onClose: () => void;
-  onCreated: (item: WorkItem) => void;
+  onCreated: (item: WorkItem, projectId: string) => void;
 }
 
 export const NewItemDialog: React.FC<NewItemDialogProps> = ({
   workspace,
-  projectId,
-  items,
+  projects,
+  suggestedIds,
   parent,
   onClose,
   onCreated,
 }) => {
   const { members } = usePeople();
-  const draftKey = newItemDraftKey(workspace, projectId);
+  const draftKey = newItemDraftKey(workspace, parent?.projectId);
   const [draft] = useState(() => readItemDraft(loadDraft(draftKey)));
+  const [projectId, setProjectId] = useState(() =>
+    projectToStartIn(projects, [parent?.projectId, draft?.projectId, ...suggestedIds]),
+  );
+  const [isForLater, setIsForLater] = useState(false);
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [assigneeUserId, setAssigneeUserId] = useState("");
   const [type, setType] = useState<WorkItemType>(
     parent?.type === "EPIC" ? "FEATURE" : "TASK",
   );
-  const [parentId, setParentId] = useState(parent?.id ?? "");
+  const [chosenParentId, setChosenParentId] = useState(parent?.id ?? "");
   const [priority, setPriority] = useState<WorkItemPriority>("MEDIUM");
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Escape and a click outside close this too, which must not lose a long text.
   useEffect(() => {
-    storeDraft(draftKey, writeItemDraft({ title, description }));
-  }, [draftKey, title, description]);
+    storeDraft(draftKey, writeItemDraft({ title, description, projectId }));
+  }, [draftKey, title, description, projectId]);
   const discard = (): void => {
     storeDraft(draftKey, null);
     onClose();
   };
 
-  const parentsFor = (candidate: WorkItemType): WorkItem[] =>
-    items.filter(
-      (item) => !isIdea(item) && parentTypesFor(candidate).includes(item.type ?? "TASK"),
-    );
-  const parents = parentsFor(type);
+  const {
+    data: items,
+    error: itemsError,
+    reload: reloadItems,
+  } = useLoad(projectId, () => api.getWorkItems(workspace.id, projectId));
+  const parents = (items ?? (parent ? [parent] : [])).filter(
+    (item) => !isIdea(item) && parentTypesFor(type).includes(item.type ?? "TASK"),
+  );
   const needsParent = type === "FEATURE";
-
-  const chooseType = (next: WorkItemType): void => {
-    setType(next);
-    const allowed = parentsFor(next);
-    if (!allowed.some(({ id }) => id === parentId)) {
-      setParentId(next === "FEATURE" ? (allowed[0]?.id ?? "") : "");
-    }
-  };
+  // Another type or project may not have the chosen one.
+  const parentId = parents.some(({ id }) => id === chosenParentId)
+    ? chosenParentId
+    : needsParent
+      ? (parents[0]?.id ?? "")
+      : "";
+  const projectName = projects.find(({ id }) => id === projectId)?.name;
 
   const isTooLong = title.trim().length > TITLE_MAX_LENGTH;
   const canCreate = title.trim() !== "" && !isTooLong && (!needsParent || parentId !== "");
@@ -87,9 +107,10 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
         ...(description.trim() && { description: description.trim() }),
         ...(assigneeUserId && { assigneeUserId }),
         ...(parentId && { parentId }),
+        ...(isForLater && { isIdea: true }),
       });
       storeDraft(draftKey, null);
-      onCreated(created);
+      onCreated(created, projectId);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The item could not be created.");
       setIsCreating(false);
@@ -107,8 +128,28 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
       >
         {draft && (
           <p className="text-[13px] text-ink-muted">
-            This is the unfinished item you left here. Cancel throws it away.
+            This is the unfinished item you left. Cancel throws it away.
           </p>
+        )}
+        {!parent && projects.length > 1 && (
+          <div>
+            <label htmlFor="new-item-project" className={FIELD_LABEL}>
+              Project
+            </label>
+            <select
+              id="new-item-project"
+              value={projectId}
+              disabled={isCreating}
+              onChange={(event) => setProjectId(event.target.value)}
+              className="field"
+            >
+              {projects.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <div>
           <label htmlFor="new-item-title" className={FIELD_LABEL}>
@@ -153,7 +194,7 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
           value={type}
           labelOf={typeLabel}
           disabled={isCreating}
-          onChange={chooseType}
+          onChange={setType}
         />
 
         {type !== "EPIC" && (
@@ -165,8 +206,8 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
               id="new-item-parent"
               value={parentId}
               required={needsParent}
-              disabled={isCreating || (needsParent && parents.length === 0)}
-              onChange={(event) => setParentId(event.target.value)}
+              disabled={isCreating || (parents.length === 0 && (needsParent || !items))}
+              onChange={(event) => setChosenParentId(event.target.value)}
               className="field"
             >
               {!needsParent && <option value="">Nothing, it stands alone</option>}
@@ -176,7 +217,15 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
                 </option>
               ))}
             </select>
-            {needsParent && parents.length === 0 && (
+            {itemsError !== null && (
+              <p role="alert" className="mt-1.5 text-[13px] text-danger">
+                The items of this project did not load.{" "}
+                <button type="button" onClick={reloadItems} className="font-medium underline">
+                  Try again
+                </button>
+              </p>
+            )}
+            {needsParent && items && parents.length === 0 && (
               <p className="mt-1.5 text-[13px] text-warn">
                 A feature belongs to an epic, and this project has none. Create the
                 epic first.
@@ -214,6 +263,17 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
           </select>
         </div>
 
+        <label className="flex min-h-8 items-center gap-2.5 text-sm text-ink-secondary">
+          <input
+            type="checkbox"
+            checked={isForLater}
+            disabled={isCreating}
+            onChange={(event) => setIsForLater(event.target.checked)}
+            className="h-4 w-4 shrink-0 accent-accent"
+          />
+          Only an idea, not decided yet
+        </label>
+
         {error && (
           <p role="alert" className={ALERT}>
             {error}
@@ -227,9 +287,15 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
           <button
             type="submit"
             disabled={isCreating || !canCreate}
-            className={BUTTON_PRIMARY}
+            className={`${BUTTON_PRIMARY} min-w-0 !shrink`}
           >
-            {isCreating ? "Creating…" : "Create item"}
+            <span className="truncate">
+              {isCreating
+                ? "Creating…"
+                : projects.length > 1
+                  ? `Create in ${projectName}`
+                  : "Create item"}
+            </span>
           </button>
         </div>
       </form>

@@ -137,7 +137,7 @@ const Versions: React.FC<{ versions: RecentRelease[] } & DeliveryProps> = ({
   versions,
   workspaceId,
 }) => (
-  <ListSection title="Versions" hint="Released by hand on a project's Status page.">
+  <ListSection title="Versions" hint="Released on a project's Status page, or through Claude.">
     {versions.map((version) => (
       <li key={version.id} className="py-3">
         <RouteLink

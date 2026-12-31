@@ -5,6 +5,7 @@ import { ListSection } from "../components/ui/ListSection";
 import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
+import { useCreatedItems } from "../context/NewItemContext";
 import { useLoad } from "../hooks/useLoad";
 import type { MyWorkItem } from "../types/api.types";
 
@@ -12,6 +13,10 @@ import type { MyWorkItem } from "../types/api.types";
 export const MyWork: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { data: work, error, reload } = useLoad(workspaceId, () => api.getMyWork(workspaceId), {
     isLive: true,
+  });
+  useCreatedItems(() => {
+    reload();
+    return false;
   });
 
   const list = (title: string, items: MyWorkItem[]): React.ReactNode =>

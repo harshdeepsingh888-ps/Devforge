@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **New item from anywhere.** The C key, or "New item" in the sidebar on a phone, opens the form
+  on every page. Choose the project it goes to, or say that it is only an idea, and stay where
+  you are. ([#126](https://github.com/harshdeepsingh888-ps/Devforge/pull/126))
 - **About this project.** The Status page has a place for what a project is, how it is started
   and where it runs. It is written right there, or by Claude with `describe_project`.
   ([#125](https://github.com/harshdeepsingh888-ps/Devforge/pull/125))

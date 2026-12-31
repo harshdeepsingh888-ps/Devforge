@@ -12,6 +12,7 @@ import { ListSection } from "../components/ui/ListSection";
 import { BlockedMark, DueMark, ItemKey, NextMark, PriorityMark, TypeMark } from "../components/ui/WorkItemMarks";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
+import { useCreatedItems } from "../context/NewItemContext";
 import { useReturns } from "../hooks/useReturns";
 import { useTitle } from "../hooks/useTitle";
 import { describeChangeOf, formatWhen } from "../services/activity-labels";
@@ -44,6 +45,10 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
   const returns = useReturns();
   const isShown = useRef(false);
   useTitle(`${project.name}: Status`);
+  useCreatedItems(({ projectId }) => {
+    if (projectId === project.id) setAttempt((current) => current + 1);
+    return false;
+  });
 
   useEffect(() => {
     let isCurrent = true;

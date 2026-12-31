@@ -81,14 +81,11 @@ export const ProjectHeader: React.FC<ProjectHeaderProps> = ({
       if (event.key === "/") {
         event.preventDefault();
         searchRef.current?.focus();
-      } else if (event.key === "c" && canCreate) {
-        event.preventDefault();
-        onCreate();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [canCreate, onCreate]);
+  }, []);
 
   return (
     <header className="project-header shrink-0 px-4 md:px-6">

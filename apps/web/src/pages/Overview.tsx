@@ -4,6 +4,7 @@ import { api } from "../api/api";
 import { WaitingList } from "../components/overview/WaitingList";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
+import { useCreatedItems } from "../context/NewItemContext";
 import { useLoad } from "../hooks/useLoad";
 import { withoutMarks } from "../services/formatted-text";
 import { daysAgo, signature } from "../services/standing";
@@ -13,6 +14,10 @@ import type { ProjectGlance } from "../types/api.types";
 export const Overview: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
   const { data: overview, error, reload } = useLoad(workspaceId, () => api.getOverview(workspaceId), {
     isLive: true,
+  });
+  useCreatedItems(() => {
+    reload();
+    return false;
   });
 
   return (

@@ -9,7 +9,6 @@ import { DeleteItemDialog } from "../components/work-stream/DeleteItemDialog";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { IdeaList } from "../components/work-stream/IdeaList";
 import { ItemList } from "../components/work-stream/ItemList";
-import { NewItemDialog } from "../components/work-stream/NewItemDialog";
 import { ProjectHeader } from "../components/work-stream/ProjectHeader";
 import { WorkItemInspector } from "../components/work-stream/WorkItemInspector";
 import {
@@ -18,6 +17,7 @@ import {
   BUTTON_SECONDARY,
 } from "../components/ui/controls";
 import { useNavigate } from "../context/NavigateContext";
+import { useCreatedItems, useNewItemForm } from "../context/NewItemContext";
 import { useReturns } from "../hooks/useReturns";
 import { useTitle } from "../hooks/useTitle";
 import { NO_FILTERS, canDrop, filterItems, isIdea, type ItemFilters } from "../services/board";
@@ -112,8 +112,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       // Browsers refuse too many changes in a row. The next one brings it up to date.
     }
   }, [look, project.id, selectedItemId]);
-  /** The new-item dialog: closed, open, or open for a child of an item. */
-  const [creating, setCreating] = useState<{ parent: WorkItem | null } | null>(null);
+  const openForm = useNewItemForm();
   const [isItemWide, setIsItemWide] = useState(false);
   const [itemToDelete, setItemToDelete] = useState<WorkItem | null>(null);
 
@@ -259,9 +258,8 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const handleCreated = async (created: WorkItem): Promise<void> => {
     changesRef.current += 1;
     setItems((current) => [created, ...current]);
-    setCreating(null);
-    // It is work, which the ideas do not show.
-    if (!isIdea(created) && view === "IDEAS") setView("BOARD");
+    // Ideas and work are not shown together.
+    if (isIdea(created) !== (view === "IDEAS")) setView(isIdea(created) ? "IDEAS" : "BOARD");
 
     if (!workflow && created.workflowId) {
       try {
@@ -271,6 +269,12 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       }
     }
   };
+
+  useCreatedItems((created) => {
+    if (created.projectId !== project.id) return false;
+    void handleCreated(created);
+    return true;
+  });
 
   const handleDropped = (dropped: WorkItem): void => {
     replaceItem(dropped);
@@ -323,7 +327,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const inView = items.filter(isInView);
   const shown = found.filter(isInView);
   const elsewhere = found.length - shown.length;
-  const openNewItem = useCallback(() => setCreating({ parent: null }), []);
+  const openNewItem = (): void => openForm();
 
   const itemProps = {
     items: shown,
@@ -527,7 +531,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onDeleteRequest={setItemToDelete}
           onDropRequest={setItemToDrop}
           onSelectItem={(target) => onSelectItem(target.id)}
-          onAddChild={isArchived ? undefined : (parent) => setCreating({ parent })}
+          onAddChild={isArchived ? undefined : openForm}
         />
       )}
 
@@ -543,16 +547,6 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
         />
       )}
 
-      {creating && (
-        <NewItemDialog
-          workspace={workspace}
-          projectId={project.id}
-          items={items}
-          parent={creating.parent}
-          onClose={() => setCreating(null)}
-          onCreated={(item) => void handleCreated(item)}
-        />
-      )}
       {itemToDrop && (
         <DropItemDialog
           workspaceId={workspace.id}

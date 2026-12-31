@@ -566,6 +566,8 @@ export interface NewWorkItemInput {
   priority?: WorkItemPriority;
   assigneeUserId?: string;
   parentId?: string;
+  /** Something to think about, which is not work yet. */
+  isIdea?: boolean;
 }
 
 export interface UpdateWorkItemInput {

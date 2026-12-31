@@ -29,6 +29,7 @@ import type {
   DeliveryMetrics,
   InvitationPreview,
   Project,
+  ProjectAbout,
   ProjectStanding,
   ProjectStatus,
   Release,
@@ -286,6 +287,19 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ name }),
     });
+  },
+
+  /** Refused with the text of now when somebody changed it after `seenVersion`. */
+  async describeProject(
+    workspaceId: string,
+    projectId: string,
+    description: string,
+    seenVersion: string,
+  ): Promise<ProjectAbout> {
+    return apiFetch<ProjectAbout>(
+      `/api/workspaces/${workspaceId}/projects/${projectId}/description`,
+      { method: "PUT", body: JSON.stringify({ description, seenVersion }) },
+    );
   },
 
   async updateProjectStatus(

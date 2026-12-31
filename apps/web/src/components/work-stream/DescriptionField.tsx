@@ -20,13 +20,22 @@ export const DescriptionField: React.FC<{
   canEdit: boolean;
   onChange: (text: string) => void;
   onSave: () => void;
-}> = ({ text, canEdit, onChange, onSave }) => {
+  label?: string;
+  placeholder?: string;
+}> = ({
+  text,
+  canEdit,
+  onChange,
+  onSave,
+  label = "Description",
+  placeholder = "Add a description. A line with - [ ] is a checkbox.",
+}) => {
   const isShaped = hasMarks(text) || splitText(text).some(({ kind }) => kind !== "text");
 
   return (
     <GrowingText
-      aria-label="Description"
-      placeholder="Add a description. A line with - [ ] is a checkbox."
+      aria-label={label}
+      placeholder={placeholder}
       value={text}
       disabled={!canEdit}
       onChange={(event) => onChange(event.target.value)}

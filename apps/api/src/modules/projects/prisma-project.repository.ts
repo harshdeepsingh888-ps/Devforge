@@ -114,6 +114,19 @@ export class PrismaProjectRepository implements ProjectRepository {
     return renamed ? toProjectDomain(renamed) : null;
   }
 
+  async setDescription(
+    workspaceId: string,
+    projectId: string,
+    description: string | null,
+    seen: string | null,
+  ): Promise<Project | null> {
+    const [updated] = await this.database.project.updateManyAndReturn({
+      where: { id: projectId, workspaceId, description: seen },
+      data: { description },
+    });
+    return updated ? toProjectDomain(updated) : null;
+  }
+
   async allocateItemNumber(
     workspaceId: string,
     projectId: string,

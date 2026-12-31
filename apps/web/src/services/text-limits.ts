@@ -2,6 +2,7 @@
    lose the end of what someone pasted without a word. No React. */
 
 export const TITLE_MAX_LENGTH = 255;
+export const PROJECT_ABOUT_MAX_LENGTH = 5_000;
 export const DECISION_PROSE_MAX_LENGTH = 8_000;
 
 const words = (count: number): string => count.toLocaleString("en-US");

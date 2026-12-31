@@ -68,7 +68,7 @@ export async function setupItem(
     })
   ).json();
 
-  const send = async (method: "GET" | "POST" | "PATCH" | "DELETE", url: string, payload?: object) => {
+  const send = async (method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", url: string, payload?: object) => {
     const response = await app.inject({
       method,
       url: `/api/workspaces${url}`,

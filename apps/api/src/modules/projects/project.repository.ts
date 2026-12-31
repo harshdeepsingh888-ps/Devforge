@@ -25,6 +25,13 @@ export interface ProjectRepository {
     projectId: string,
     name: string,
   ): Promise<Project | null>;
+  /** Null when there is no such project, or when its description is not `seen` any more. */
+  setDescription(
+    workspaceId: string,
+    projectId: string,
+    description: string | null,
+    seen: string | null,
+  ): Promise<Project | null>;
   /**
    * Reserves the next work item number of a project, or null when the project
    * does not exist. A number is never handed out twice, even to requests that
@@ -125,6 +132,21 @@ export class InMemoryProjectRepository
     const renamed: Project = { ...project, name, updatedAt: new Date().toISOString() };
     this.projects.set(projectId, renamed);
     return renamed;
+  }
+
+  async setDescription(
+    workspaceId: string,
+    projectId: string,
+    description: string | null,
+    seen: string | null,
+  ): Promise<Project | null> {
+    // Read and written without a pause between, as the database does it.
+    const project = this.projects.get(projectId);
+    if (project?.workspaceId !== workspaceId || project.description !== seen) return null;
+
+    const updated: Project = { ...project, description, updatedAt: new Date().toISOString() };
+    this.projects.set(projectId, updated);
+    return updated;
   }
 
   async allocateItemNumber(

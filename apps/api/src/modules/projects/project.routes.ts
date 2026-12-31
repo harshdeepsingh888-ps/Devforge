@@ -1,9 +1,11 @@
 import type { FastifyPluginAsync } from "fastify";
 
+import { describeProject } from "./describe-project.js";
 import type { ProjectRepository } from "./project.repository.js";
 import {
   createProjectSchema,
   deleteProjectSchema,
+  describeProjectSchema,
   getProjectSchema,
   listProjectsSchema,
   renameProjectSchema,
@@ -176,6 +178,39 @@ export const projectRoutes: FastifyPluginAsync<
       }
 
       return { data: project };
+    },
+  );
+
+  app.put<{
+    Params: WorkspaceProjectParams;
+    Body: { description: string; seenVersion: string };
+  }>(
+    "/:projectId/description",
+    {
+      schema: describeProjectSchema,
+      preHandler: [requireWorkspaceRole("DEVELOPER")],
+    },
+    async (request, reply) => {
+      const result = await describeProject(options.repository, {
+        ...request.params,
+        text: request.body.description,
+        seenVersion: request.body.seenVersion,
+      });
+
+      if (!result) {
+        return reply.code(404).send({
+          error: "PROJECT_NOT_FOUND",
+          message: "Project not found.",
+        });
+      }
+      if (!result.isSaved) {
+        return reply.code(409).send({
+          error: "TEXT_CHANGED",
+          message: "Someone changed the description in the meantime. Nothing was saved.",
+          data: result.about,
+        });
+      }
+      return { data: result.about };
     },
   );
 

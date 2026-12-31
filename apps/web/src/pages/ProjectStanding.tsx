@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 
 import { api } from "../api/api";
+import { AboutProject } from "../components/work-stream/AboutProject";
 import { FinishedList } from "../components/work-stream/FinishedList";
 import { FillFromRepository } from "../components/work-stream/FillFromRepository";
 import { ProjectNoteForm } from "../components/work-stream/ProjectNoteForm";
@@ -69,6 +70,15 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
     <ProjectNoteForm workspace={workspace} project={project} onLeft={setStanding} />
   );
 
+  const about = standing?.about && (
+    <AboutProject
+      workspace={workspace}
+      projectId={project.id}
+      about={standing.about}
+      onStored={(stored) => setStanding((current) => current && { ...current, about: stored })}
+    />
+  );
+
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex min-h-14 shrink-0 items-center gap-6 border-b border-line px-4 pt-2 md:px-6 md:pt-3">
@@ -103,6 +113,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
                 next.
               </p>
               <div className="mt-6">{noteForm}</div>
+              {about && <div className="mt-8">{about}</div>}
               {noteForm && (
                 <FillFromRepository workspaceId={workspace.id} projectName={project.name} />
               )}
@@ -112,6 +123,7 @@ export const ProjectStanding: React.FC<ProjectStandingProps> = ({ workspace, pro
               standing={standing}
               projectName={project.name}
               canEdit={canEdit}
+              about={about}
               lastVisit={lastVisit}
               workspaceId={workspace.id}
               projectId={project.id}
@@ -135,10 +147,11 @@ const Answer: React.FC<
     standing: Standing;
     projectName: string;
     canEdit: boolean;
+    about: React.ReactNode;
     lastVisit: string | null;
     children: React.ReactNode;
   } & Place
-> = ({ standing, projectName, canEdit, lastVisit, children, ...place }) => {
+> = ({ standing, projectName, canEdit, about, lastVisit, children, ...place }) => {
   const { note, counts, doing, next, looseCommits, finished, ideas, ideaCount, recent, decisions } = standing;
   const { traced, silent } = splitByTrace(doing);
   const newCount = lastVisit ? countNew(recent, lastVisit) : 0;
@@ -208,6 +221,8 @@ const Answer: React.FC<
           )}
         </section>
       )}
+
+      {about}
 
       {others.length > 0 && (
         <ListSection title="Also in progress">

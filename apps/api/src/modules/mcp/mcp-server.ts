@@ -1,6 +1,7 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { PROJECT_DESCRIPTION_LIMIT } from "../projects/describe-project.js";
 import { PROJECT_NOTE_LIMIT } from "../project-standing/project-standing.service.js";
 import { SEARCH_TEXT_MAX, SEARCH_TEXT_MIN } from "../search/search.repository.js";
 import { DUE_DATE_PATTERN, STORY_POINTS_MAX } from "../work-management/work-management.schemas.js";
@@ -40,6 +41,10 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 const words = (max: number) => z.string().max(max).regex(/\S/, "Must not be empty");
 const title = words(255);
 const description = z.string().max(8_000);
+const projectDescription = z
+  .string()
+  .max(PROJECT_DESCRIPTION_LIMIT)
+  .describe("Everyone in the workspace reads it: no passwords or keys");
 const prose = words(8_000);
 const priority = z.enum(WORK_ITEM_PRIORITIES);
 const type = z.enum(WORK_ITEM_TYPES);
@@ -186,11 +191,32 @@ export function createMcpServer(
       description: "Only when the person wants a new project. Look at get_workspace first.",
       inputSchema: z.strictObject({
         name: words(100),
-        description: z.string().max(500).optional(),
+        description: projectDescription.optional(),
       }),
       annotations: ADDS,
     },
     (input) => change(() => assistant.createProject(input.name, input.description)),
+  );
+
+  server.registerTool(
+    "describe_project",
+    {
+      title: "Write what a project is about",
+      description:
+        "For whoever comes back to it: what it is, how to start it, where it runs, which links matter. Only what the person said or you saw in the code. It replaces the whole text, so read get_project_status first and keep what others wrote.",
+      inputSchema: z.strictObject({
+        project,
+        description: projectDescription.regex(/\S/, "Must not be empty"),
+        description_version: z
+          .string()
+          .max(64)
+          .optional()
+          .describe("From get_project_status. Needed when there is a description already"),
+      }),
+      annotations: CHANGES,
+    },
+    ({ project, description, description_version }) =>
+      change(() => assistant.writeAbout(project, description, description_version)),
   );
 
   server.registerTool(

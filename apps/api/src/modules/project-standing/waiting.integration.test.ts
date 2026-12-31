@@ -51,7 +51,7 @@ test("what waits for somebody comes from every project in use", async (t) => {
     })
   ).json();
   t.after(() => prisma.user.deleteMany({ where: { id: bo.id } }));
-  await prisma.workspaceMember.create({ data: { workspaceId, userId: bo.id, role: "VIEWER" } });
+  await prisma.workspaceMember.create({ data: { workspaceId, userId: bo.id, role: "DEVELOPER" } });
 
   await add(projectId, "Late", { dueDate: "2020-01-05" });
   await add(blog.id, "This week, mine", { dueDate: inDays(3), assigneeUserId: user.id });
@@ -59,6 +59,8 @@ test("what waits for somebody comes from every project in use", async (t) => {
   await add(blog.id, "Next month", { dueDate: inDays(30) });
   await add(blog.id, "Finished late", { dueDate: "2020-01-05" }, "In Progress", "Done");
   await add(blog.id, "Bo's work", { assigneeUserId: bo.id, dueDate: "2020-01-05" }, "In Progress", "In Review");
+  // Only now: a viewer is given no work, but keeps what they have.
+  await prisma.workspaceMember.updateMany({ where: { workspaceId, userId: bo.id }, data: { role: "VIEWER" } });
   await add(blog.id, "An idea", { isIdea: true });
   await add(old.id, "In an archived project", { dueDate: "2020-01-05" });
   await decide("For all");

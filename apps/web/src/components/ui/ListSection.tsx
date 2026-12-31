@@ -3,7 +3,7 @@ import React from "react";
 /** A heading with a ruled list under it. Its children are `li`s. */
 export const ListSection: React.FC<{
   title: string;
-  hint?: string;
+  hint?: string | false;
   children: React.ReactNode;
 }> = ({ title, hint, children }) => (
   <section>

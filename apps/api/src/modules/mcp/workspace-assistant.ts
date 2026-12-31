@@ -18,6 +18,7 @@ import {
   type ChangedVia,
   type FieldChange,
 } from "../work-management/history-details.js";
+import { ItemsChanger, type ItemsChange } from "../work-management/services/items-changer.js";
 import type { WorkItemService } from "../work-management/services/work-item.service.js";
 import type {
   WorkflowState,
@@ -88,6 +89,15 @@ export interface ItemChanges {
   assignee?: string | null | undefined;
   parent?: string | null | undefined;
   do_next?: boolean | undefined;
+}
+
+/** One of the first four, the same for all of them. */
+export interface SharedChange {
+  state?: string | undefined;
+  priority?: WorkItemPriority | undefined;
+  assignee?: string | null | undefined;
+  due_date?: string | null | undefined;
+  reason?: string | undefined;
 }
 
 export interface NewDecision {
@@ -718,6 +728,75 @@ export class WorkspaceAssistant {
     }`;
   }
 
+  /** One change for several items of a project. What refuses one item stops no other. */
+  async changeItems(
+    keys: string[],
+    wanted: SharedChange,
+  ): Promise<{ text: string; isError: boolean }> {
+    const given = [wanted.state, wanted.priority, wanted.assignee, wanted.due_date];
+    if (given.filter((value) => value !== undefined).length !== 1) {
+      throw new Refusal("Give exactly one of state, priority, assignee and due_date. Another change takes another call.");
+    }
+    const wantedKeys = [...new Set(keys.map((key) => key.trim().toUpperCase()))];
+    const items = await this.deps.workItems.findByKeys(this.workspaceId, wantedKeys);
+    const [first] = items;
+    if (!first) throw new Refusal(`There is no item ${wantedKeys.join(", ")}. find_items searches by words.`);
+    if (items.some(({ projectId }) => projectId !== first.projectId)) {
+      throw new Refusal("These items are in several projects. Use one call for each project. Nothing was changed.");
+    }
+
+    const { changed, unchangedCount, refused } = await this.changer.change({
+      workspaceId: this.workspaceId,
+      projectId: first.projectId,
+      itemIds: items.map(({ id }) => id),
+      change: await this.readChange(wanted, first),
+      actorUserId: this.userId,
+      role: this.role,
+      via: this.via,
+      byAssistant: true,
+      assistantName: this.assistantName,
+    });
+    // The workflow may have got the state Won't Do just now.
+    this.states.clear();
+
+    const found = new Set(items.map(({ key }) => key));
+    const missing = wantedKeys.filter((key) => !found.has(key));
+    const inOrder = [...changed].sort((a, b) => wantedKeys.indexOf(a.key) - wantedKeys.indexOf(b.key));
+    const lines = [
+      ...(await Promise.all(inOrder.map(async (item) => `Changed ${await this.line(item)}`))),
+      ...(unchangedCount > 0 ? [`Like that already: ${unchangedCount}`] : []),
+      ...refused.map(({ reason }) => `Not changed: ${reason}`),
+      ...missing.map((key) => `Not changed: there is no item ${key}.`),
+    ];
+    return { text: list(lines, "Nothing to do."), isError: changed.length + unchangedCount === 0 };
+  }
+
+  private async readChange(wanted: SharedChange, item: WorkItem): Promise<ItemsChange> {
+    const isDrop = wanted.state !== undefined && same(wanted.state.replace("’", "'"), DROPPED_STATE);
+    if (wanted.reason && !isDrop) {
+      throw new Refusal("A reason goes with Won't Do only. For anything else use add_comment. Nothing was changed.");
+    }
+    if (isDrop) return { drop: wanted.reason ? { reason: wanted.reason } : {} };
+    if (wanted.priority !== undefined) return { priority: wanted.priority };
+    if (wanted.due_date !== undefined) return { dueDate: wanted.due_date };
+    if (wanted.state === undefined) {
+      const { assignee } = wanted;
+      return { assigneeUserId: assignee ? await this.findPerson(assignee) : null };
+    }
+    const states = await this.statesOf(item.workflowId);
+    const target = states.find(({ name }) => same(name, wanted.state!));
+    if (target) return { targetStateId: target.id };
+    throw new Refusal(
+      same(wanted.state, IDEA)
+        ? "Put items back with the ideas one by one, with move_item."
+        : `There is no state "${wanted.state}". The states are ${states.map(({ name }) => name).join(", ")}.`,
+    );
+  }
+
+  private get changer(): ItemsChanger {
+    return new ItemsChanger(this.deps.workItemService, this.deps.workItems, this.deps.workflows);
+  }
+
   async moveItem(key: string, stateName: string, reason?: string): Promise<string> {
     const item = await this.findItem(key);
     if (same(stateName.replace("’", "'"), DROPPED_STATE)) return this.dropItem(item, reason);
@@ -762,24 +841,26 @@ export class WorkspaceAssistant {
         `There is no state "${stateName}". The states are ${states.map(({ name }) => name).join(", ")}.`,
       );
     }
-    const isThere = target.id === item.workflowStateId;
-    if (isThere && !item.ideaSince) return `Already there: ${await this.line(item)}`;
+    if (target.id === item.workflowStateId && !item.ideaSince) return `Already there: ${await this.line(item)}`;
 
-    const next = await this.reachableStates(item);
-    if (!isThere && !next.includes(target.name)) {
-      const { name } = await this.stateOf(item);
-      throw new Refusal(
-        `${item.key} cannot go from ${name} to ${target.name} directly. From ${name} it can go to ${next.join(", ") || "nothing"}.`,
-      );
-    }
-    const moved = await this.deps.workItemService.transitionState({
+    // Step by step where the workflow has no direct move, such as from Backlog to Done.
+    const { changed, refused } = await this.changer.change({
       workspaceId: this.workspaceId,
-      workItemId: item.id,
+      projectId: item.projectId,
+      itemIds: [item.id],
+      change: { targetStateId: target.id },
       actorUserId: this.userId,
-      targetStateId: target.id,
+      role: this.role,
       via: this.via,
     });
-    return `Moved ${await this.line(moved)}`;
+    if (refused[0]) {
+      const next = await this.reachableStates(item);
+      throw new Refusal(`${refused[0].reason} The next states are ${next.join(", ") || "none"}.`);
+    }
+    // Somebody else may have moved it there in the meantime.
+    return changed[0]
+      ? `Moved ${await this.line(changed[0])}`
+      : `Already there: ${await this.line(await this.findItem(item.key))}`;
   }
 
   async changeBlocker(key: string, blockerKey: string, isBlocked: boolean): Promise<string> {

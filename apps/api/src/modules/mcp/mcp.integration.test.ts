@@ -12,6 +12,7 @@ import { PrismaArchitectureDecisionRepository } from "../architecture/repositori
 import { PrismaArchitectureLinkRepository } from "../architecture/repositories/prisma/prisma-architecture-link.repository.js";
 import { createAuthenticationModule } from "../auth/auth.module.js";
 import { isDemoEmail } from "../demo/demo.service.js";
+import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaSearchRepository } from "../search/search.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaItemThreadRepository } from "../traceability/prisma-item-thread.repository.js";
@@ -59,6 +60,7 @@ async function setup(t: TestContext) {
     architectureLinkRepository: new PrismaArchitectureLinkRepository(prisma),
     searchRepository: new PrismaSearchRepository(prisma),
     itemThreadRepository: new PrismaItemThreadRepository(prisma),
+    projectActivityRepository: new PrismaProjectActivityRepository(prisma),
   });
   const address = await app.listen({ port: 0, host: "127.0.0.1" });
 
@@ -730,4 +732,33 @@ test("an assistant can say that nobody will do an item, and why", async (t) => {
   const finished = async () => (await call("get_project_status", { project })).text.split("Finished in the last 30 days, newest first:\n")[1]!;
   await prisma.workItem.updateMany({ where: { workspaceId, title: "Mail" }, data: { createdAt: new Date("2026-01-01") } });
   assert.match(await finished(), new RegExp(`^\\W*${mail} "Mail" on \\d{4}-\\d\\d-\\d\\d`));
+});
+
+test("an assistant reads the commits that name no item", async (t) => {
+  const { call, project, workspaceId } = await atWork(t);
+  const status = async () => (await call("get_project_status", { project })).text;
+  assert.doesNotMatch(await status(), /name no item/);
+
+  const repository = await prisma.repository.create({
+    data: { workspaceId, name: "shop", externalId: randomBytes(6).toString("hex"), url: "https://github.com/x/shop" },
+  });
+  await prisma.commit.create({
+    data: {
+      workspaceId,
+      repositoryId: repository.id,
+      externalId: "abcdef1234567890",
+      message: "tune the threshold\n\nMore words",
+      authorName: "Lee",
+      authorEmail: "lee-private@example.test",
+      committedAt: new Date(),
+      url: "https://github.com/x/shop/commit/1",
+    },
+  });
+  assert.match(await status(), /No repository belongs to this project yet/);
+
+  const { id: projectId } = await prisma.project.findFirstOrThrow({ where: { workspaceId, key: project } });
+  await prisma.repository.update({ where: { id: repository.id }, data: { projectId } });
+  const text = await status();
+  assert.match(text, /Commits that name no item, newest first.*\n.*abcdef1 by Lee on .*: tune the threshold\n/);
+  assert.doesNotMatch(text, /No repository belongs|lee-private/);
 });

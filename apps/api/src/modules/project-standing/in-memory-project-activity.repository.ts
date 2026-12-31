@@ -5,6 +5,7 @@ import type { WorkItemHistoryRepository } from "../work-management/repositories/
 import type { WorkItemRepository } from "../work-management/repositories/work-item.repository.js";
 import type {
   ActivityCommit,
+  LooseCommits,
   ProjectActivity,
   ProjectActivityRepository,
   ProjectTimeline,
@@ -67,6 +68,11 @@ export class InMemoryProjectActivityRepository implements ProjectActivityReposit
     }
     linked.sort((a, b) => newestFirst(a.committedAt, b.committedAt));
     return { notes, commits: linked, changes };
+  }
+
+  /** These stores do not tell which project a repository belongs to. */
+  async readLooseCommits(): Promise<LooseCommits> {
+    return { commits: [], count: 0, mayMiss: false };
   }
 
   async readTimeline(

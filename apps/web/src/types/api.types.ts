@@ -245,6 +245,16 @@ export interface ProjectStanding {
   doing: OpenWork[];
   next: StandingItem[];
   /** Within about a month, newest first. */
+  /**
+   * Commits in the project's repositories that name no item, from after the note when
+   * there is one. Newest first; `count` also counts those left out.
+   */
+  looseCommits: {
+    commits: StandingCommit[];
+    count: number;
+    /** No repository belongs to the project, and one in the workspace to none. */
+    mayMiss: boolean;
+  };
   finished: FinishedItem[];
   /** Made as done within that month, so nobody knows when they were finished. */
   writtenDownDone: number;
@@ -385,6 +395,8 @@ export interface ConnectedRepository {
   name: string;
   externalId: string;
   url: string;
+  /** Its commits show up on that project's status; null until somebody chooses one. */
+  projectId: string | null;
   createdAt: string;
   /** When GitHub last reached its webhook; null until it does. */
   lastDeliveryAt: string | null;

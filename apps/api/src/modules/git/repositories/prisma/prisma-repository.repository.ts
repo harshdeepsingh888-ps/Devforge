@@ -19,6 +19,7 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
           provider: repository.provider,
           externalId: repository.externalId,
           url: repository.url,
+          projectId: repository.projectId,
           lastDeliveryAt: repository.lastDeliveryAt,
         },
       });
@@ -85,6 +86,14 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
     return count > 0;
   }
 
+  async setProject(workspaceId: string, id: string, projectId: string | null): Promise<boolean> {
+    const { count } = await this.prisma.repository.updateMany({
+      where: { id, workspaceId },
+      data: { projectId },
+    });
+    return count > 0;
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     // updateMany, because it may have been removed in the meantime.
     await this.prisma.repository.updateMany({
@@ -111,6 +120,7 @@ export class PrismaRepositoryRepository implements RepositoryRepository {
       provider: raw.provider,
       externalId: raw.externalId,
       url: raw.url,
+      projectId: raw.projectId,
       lastDeliveryAt: raw.lastDeliveryAt?.toISOString() ?? null,
       movesItemsSince: raw.movesItemsSince?.toISOString() ?? null,
       movesItemsAsUserId: raw.movesItemsAsUserId,

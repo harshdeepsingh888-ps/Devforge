@@ -17,6 +17,13 @@ export class RepositoryNotFoundError extends GitError {
   }
 }
 
+/** Chosen as the project of a repository, but not in this workspace. */
+export class RepositoryProjectNotFoundError extends GitError {
+  constructor(message = "This workspace has no such project.") {
+    super(message);
+  }
+}
+
 export class DuplicateRepositoryError extends GitError {
   constructor(message = "This repository is already connected.") {
     super(message);

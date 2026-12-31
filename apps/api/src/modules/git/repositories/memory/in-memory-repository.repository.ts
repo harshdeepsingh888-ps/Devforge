@@ -65,6 +65,13 @@ export class InMemoryRepositoryRepository implements RepositoryRepository {
     return true;
   }
 
+  async setProject(workspaceId: string, id: string, projectId: string | null): Promise<boolean> {
+    const repo = await this.findById(workspaceId, id);
+    if (!repo) return false;
+    this.repositories.set(id, { ...repo, projectId });
+    return true;
+  }
+
   async recordDelivery(id: string, at: Date): Promise<void> {
     const repo = this.repositories.get(id);
     if (repo) {

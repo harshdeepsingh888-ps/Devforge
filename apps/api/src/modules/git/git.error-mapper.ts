@@ -9,6 +9,7 @@ import {
   GitTenantMismatchError,
   RepositoryInUseError,
   RepositoryNotFoundError,
+  RepositoryProjectNotFoundError,
   RepositoryNotPublicError,
   RepositoryNotReachedError,
 } from "./git.errors.js";
@@ -17,6 +18,7 @@ export function handleGitError(error: unknown, reply: FastifyReply) {
   if (
     error instanceof CommitNotFoundError ||
     error instanceof RepositoryNotFoundError ||
+    error instanceof RepositoryProjectNotFoundError ||
     error instanceof GitTenantMismatchError
   ) {
     return reply.code(404).send({

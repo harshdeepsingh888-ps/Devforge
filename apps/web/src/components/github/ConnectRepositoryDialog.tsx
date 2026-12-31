@@ -2,16 +2,20 @@ import React, { useId, useState } from "react";
 
 import { api } from "../../api/api";
 import { parseGithubRepository } from "../../services/repositories";
+import type { Project } from "../../types/api.types";
 import { Dialog } from "../ui/Dialog";
 import { ALERT, BUTTON_PRIMARY, BUTTON_SECONDARY, FIELD_LABEL } from "../ui/controls";
 
 export const ConnectRepositoryDialog: React.FC<{
   workspaceId: string;
+  /** Those it can belong to. */
+  projects: readonly Project[];
   onClose: () => void;
   onConnected: (repositoryId: string) => void;
-}> = ({ workspaceId, onClose, onConnected }) => {
+}> = ({ workspaceId, projects, onClose, onConnected }) => {
   const id = useId();
   const [input, setInput] = useState("");
+  const [projectId, setProjectId] = useState(projects.length === 1 ? projects[0]!.id : "");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +32,7 @@ export const ConnectRepositoryDialog: React.FC<{
     setIsSaving(true);
     setError(null);
     try {
-      onConnected((await api.connectRepository(workspaceId, repository)).id);
+      onConnected((await api.connectRepository(workspaceId, repository, projectId || null)).id);
     } catch (err) {
       setError(err instanceof Error ? err.message : "The repository could not be connected.");
       setIsSaving(false);
@@ -64,6 +68,27 @@ export const ConnectRepositoryDialog: React.FC<{
           You need to be able to change this repository's settings on GitHub. That is the
           next step.
         </p>
+        {projects.length > 0 && (
+          <>
+            <label htmlFor={`${id}-project`} className={`${FIELD_LABEL} mt-5`}>
+              Project
+            </label>
+            <select
+              id={`${id}-project`}
+              value={projectId}
+              onChange={(event) => setProjectId(event.target.value)}
+              disabled={isSaving}
+              className="field"
+            >
+              <option value="">None, or several</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         {error && (
           <p role="alert" className={`${ALERT} mt-4`}>
             {error}

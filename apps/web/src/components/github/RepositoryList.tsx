@@ -7,7 +7,8 @@ import { formatWhen } from "../../services/activity-labels";
 import { canManageInvitations } from "../../services/invitations";
 import { commitCountLabel, missedCommitsMessage } from "../../services/repositories";
 import { commitHref } from "../../services/thread-labels";
-import type { ConnectedRepository, Workspace } from "../../types/api.types";
+import type { ConnectedRepository, Project, Workspace } from "../../types/api.types";
+import { Choice } from "../work-stream/Choice";
 import { BUTTON_PRIMARY, BUTTON_QUIET, BUTTON_SECONDARY } from "../ui/controls";
 import { ConnectRepositoryDialog } from "./ConnectRepositoryDialog";
 import { RemoveRepositoryDialog } from "./RemoveRepositoryDialog";
@@ -19,15 +20,21 @@ type OpenDialog =
 
 /** The repositories whose pushes reach this workspace. */
 export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }) => {
-  const { data, error, reload } = useLoad(workspace.id, () =>
-    api.getRepositories(workspace.id),
-  );
+  const { data, error, reload } = useLoad(workspace.id, async () => {
+    const [connected, projects] = await Promise.all([
+      api.getRepositories(workspace.id),
+      api.getProjects(workspace.id),
+    ]);
+    return { ...connected, projects };
+  });
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const isAdmin = canManageInvitations(workspace.membership?.role);
   const mayConnect = isAdmin && data?.canConnect === true;
   const role = workspace.membership?.role;
   const mayCheck = data?.canConnect === true && role !== undefined && role !== "VIEWER";
   const repositories = data?.repositories ?? [];
+  const projects = data?.projects ?? [];
+  const isOpen = ({ status }: Project): boolean => status !== "ARCHIVED";
   const chosen =
     dialog && "repositoryId" in dialog
       ? repositories.find(({ id }) => id === dialog.repositoryId)
@@ -95,6 +102,17 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
                   <RepositoryRow
                     key={repository.id}
                     repository={repository}
+                    projects={projects.filter(
+                      (project) => isOpen(project) || project.id === repository.projectId,
+                    )}
+                    onChooseProject={
+                      mayConnect
+                        ? async (projectId) => {
+                            await api.setRepositoryProject(workspace.id, repository.id, projectId);
+                            reload();
+                          }
+                        : undefined
+                    }
                     onCheck={
                       mayCheck && repository.lastDeliveryAt
                         ? async () => {
@@ -139,6 +157,7 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
       {dialog?.kind === "connect" && (
         <ConnectRepositoryDialog
           workspaceId={workspace.id}
+          projects={projects.filter(isOpen)}
           onClose={() => setDialog(null)}
           onConnected={(repositoryId) => {
             reload();
@@ -171,12 +190,14 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
 
 const RepositoryRow: React.FC<{
   repository: ConnectedRepository;
+  projects: readonly Project[];
+  onChooseProject?: ((projectId: string | null) => Promise<void>) | undefined;
   /** Asks GitHub for missed commits, and says what came of it. */
   onCheck?: (() => Promise<string>) | undefined;
   onSetMoves?: ((movesItems: boolean) => Promise<void>) | undefined;
   onSetUp?: (() => void) | undefined;
   onRemove?: (() => void) | undefined;
-}> = ({ repository, onCheck, onSetMoves, onSetUp, onRemove }) => {
+}> = ({ repository, projects, onChooseProject, onCheck, onSetMoves, onSetUp, onRemove }) => {
   const href = commitHref(repository.url);
   const [isChecking, setIsChecking] = useState(false);
   const [outcome, setOutcome] = useState<{ text: string; failed: boolean } | null>(null);
@@ -197,14 +218,11 @@ const RepositoryRow: React.FC<{
   };
 
   const [isSwitching, setIsSwitching] = useState(false);
-  const handleSwitch = async (
-    change: (movesItems: boolean) => Promise<void>,
-    movesItems: boolean,
-  ): Promise<void> => {
+  const handleChange = async (change: () => Promise<void>): Promise<void> => {
     setIsSwitching(true);
     setOutcome(null);
     try {
-      await change(movesItems);
+      await change();
     } catch (err) {
       setOutcome({
         text: err instanceof Error ? err.message : "This could not be changed.",
@@ -280,6 +298,40 @@ const RepositoryRow: React.FC<{
           </button>
         )}
       </div>
+      {onChooseProject && projects.length > 0 ? (
+        <div className="basis-full py-1">
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="shrink-0">
+              Project
+            </span>
+            <Choice
+              label={`Project of ${repository.name}`}
+              value={repository.projectId ?? ""}
+              disabled={isSwitching}
+              className="max-w-[280px]"
+              onChange={(projectId) =>
+                void handleChange(() => onChooseProject(projectId || null))
+              }
+            >
+              <option value="">None, or several</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {project.name}
+                </option>
+              ))}
+            </Choice>
+          </div>
+          <p className="max-w-[60ch] text-[13px] text-ink-muted">
+            The Status page of that project then also lists commits that name no item.
+          </p>
+        </div>
+      ) : (
+        repository.projectId && (
+          <p className="basis-full text-[13px] text-ink-muted">
+            Belongs to {projects.find(({ id }) => id === repository.projectId)?.name ?? "a project"}
+          </p>
+        )
+      )}
       {onSetMoves ? (
         <label className="flex basis-full items-start gap-2.5 py-1.5">
           <input
@@ -287,7 +339,10 @@ const RepositoryRow: React.FC<{
             checked={repository.movesItems}
             disabled={isSwitching}
             aria-describedby={`moves-${repository.id}`}
-            onChange={(event) => void handleSwitch(onSetMoves, event.target.checked)}
+            onChange={(event) => {
+              const isOn = event.target.checked;
+              void handleChange(() => onSetMoves(isOn));
+            }}
             className="mt-0.5 h-4 w-4 shrink-0 accent-accent"
           />
           <span>

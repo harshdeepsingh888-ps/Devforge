@@ -24,6 +24,8 @@ export interface RepositoryRepository {
     id: string,
     on: { since: Date; asUserId: string } | null,
   ): Promise<boolean>;
+  /** False when there is no such repository. The project has to be of the same workspace. */
+  setProject(workspaceId: string, id: string, projectId: string | null): Promise<boolean>;
   recordDelivery(id: string, at: Date): Promise<void>;
   /**
    * Removes a repository that has no commits. False when there was none to

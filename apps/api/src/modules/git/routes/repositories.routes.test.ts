@@ -3,6 +3,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
 import { buildApp } from "../../../app.js";
+import { InMemoryWorkspaceRepository } from "../../workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { InMemoryUserRepository } from "../../auth/repositories/memory/in-memory-user.repository.js";
 import { JwtAccessTokenService } from "../../auth/security/jwt.service.js";
 
@@ -17,7 +18,9 @@ const SHOP = { name: "Acme/Shop", externalId: "Acme/Shop", url: "https://github.
 
 async function setup(t: TestContext) {
   const userRepository = new InMemoryUserRepository();
+  const workspaceRepository = new InMemoryWorkspaceRepository();
   const app = buildApp({
+    workspaceRepository,
     serverOptions: { logger: false },
     accessTokenService: tokenService,
     userRepository,
@@ -39,9 +42,8 @@ async function setup(t: TestContext) {
 
   const owner = await as("owner");
   const workspaceId: string = (await owner("POST", "", { name: "Acme" })).json().data.id;
-  for (const role of ["ADMIN", "DEVELOPER", "VIEWER"]) {
-    const added = await owner("POST", `/${workspaceId}/members`, { userId: role, role });
-    assert.equal(added.statusCode, 201);
+  for (const role of ["ADMIN", "DEVELOPER", "VIEWER"] as const) {
+    await workspaceRepository.addMember({ workspaceId, userId: role, role });
   }
 
   return { app, as, owner, userRepository, repositories: `/${workspaceId}/repositories` };

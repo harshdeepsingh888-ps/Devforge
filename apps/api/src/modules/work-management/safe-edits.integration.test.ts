@@ -58,7 +58,7 @@ async function withPeople(t: TestContext) {
       })
     ).json();
     t.after(() => prisma.user.deleteMany({ where: { id: user.id } }));
-    await world.send("POST", `/${world.workspaceId}/members`, { userId: user.id, role: "DEVELOPER" });
+    await world.join(user.id, "DEVELOPER");
     return user.id;
   };
   return { ...world, nisha: await join("Nisha"), ravi: await join("Ravi") };

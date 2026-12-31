@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { buildApp } from "../../../app.js";
+import { InMemoryWorkspaceRepository } from "../../workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { JwtAccessTokenService } from "../../auth/security/jwt.service.js";
 
 const tokenService = new JwtAccessTokenService({
@@ -18,12 +19,14 @@ async function getAuthHeader(userId: string) {
 
 /**
  * Builds an app with in-memory repositories, creates a workspace owned by
- * "user-owner-1", and adds a DEVELOPER and a VIEWER through the public API.
+ * "user-owner-1", and adds a DEVELOPER and a VIEWER.
  */
 async function createWorkspaceWithRoles() {
+  const workspaceRepository = new InMemoryWorkspaceRepository();
   const app = buildApp({
     serverOptions: { logger: false },
     accessTokenService: tokenService,
+    workspaceRepository,
   });
 
   const ownerHeader = await getAuthHeader("user-owner-1");
@@ -40,14 +43,8 @@ async function createWorkspaceWithRoles() {
   for (const [userId, role] of [
     ["user-dev-1", "DEVELOPER"],
     ["user-viewer-1", "VIEWER"],
-  ]) {
-    const memberRes = await app.inject({
-      method: "POST",
-      url: `/api/workspaces/${workspaceId}/members`,
-      headers: ownerHeader,
-      payload: { userId, role },
-    });
-    assert.equal(memberRes.statusCode, 201);
+  ] as const) {
+    await workspaceRepository.addMember({ workspaceId, userId, role });
   }
 
   return {

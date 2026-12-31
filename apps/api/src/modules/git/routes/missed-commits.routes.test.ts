@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
 import { buildApp } from "../../../app.js";
+import { InMemoryWorkspaceRepository } from "../../workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { InMemoryUserRepository } from "../../auth/repositories/memory/in-memory-user.repository.js";
 import { JwtAccessTokenService } from "../../auth/security/jwt.service.js";
 import { GithubUnavailableError, RepositoryNotPublicError } from "../git.errors.js";
@@ -65,7 +66,9 @@ class FakeGithub implements CommitSource {
 
 async function setup(t: TestContext) {
   const github = new FakeGithub();
+  const workspaceRepository = new InMemoryWorkspaceRepository();
   const app = buildApp({
+    workspaceRepository,
     serverOptions: { logger: false },
     accessTokenService: tokenService,
     userRepository: new InMemoryUserRepository(),
@@ -86,8 +89,8 @@ async function setup(t: TestContext) {
   };
   const owner = await as("owner");
   const workspaceId: string = (await owner("POST", "", { name: "Acme" })).json().data.id;
-  for (const role of ["DEVELOPER", "VIEWER"]) {
-    await owner("POST", `/${workspaceId}/members`, { userId: role, role });
+  for (const role of ["DEVELOPER", "VIEWER"] as const) {
+    await workspaceRepository.addMember({ workspaceId, userId: role, role });
   }
   const repositories = `/${workspaceId}/repositories`;
   const { id, createdAt } = (

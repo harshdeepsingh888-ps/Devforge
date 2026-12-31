@@ -113,6 +113,10 @@ test("an assistant is counted for its person, apart from their browser and from 
     headers: { authorization: `Bearer ${await accessTokenService.issue({ userId: "ada", sessionId: "s" })}` },
   });
   assert.equal(Number(browser.headers["x-ratelimit-remaining"]), MAX_PER_PERSON - 1);
+
+  delete userOfKey["key-ada"];
+  assert.deepEqual(await limitOf("key-ada"), [MAX_PER_PERSON, MAX_PER_PERSON - 3], "found out here");
+  assert.deepEqual(await limitOf("key-ada"), [MAX_PER_ADDRESS, MAX_PER_ADDRESS - 5]);
 });
 
 test("a known token is forgotten after a while, and there is room for so many only", () => {

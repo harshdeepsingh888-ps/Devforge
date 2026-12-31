@@ -16,6 +16,7 @@ import { PrismaProjectReleaseRepository } from "../project-standing/project-rele
 import { PrismaProjectActivityRepository } from "../project-standing/prisma-project-activity.repository.js";
 import { PrismaProjectRepository } from "../projects/prisma-project.repository.js";
 import { PrismaWorkspaceRepository } from "../workspaces/repositories/prisma/prisma-workspace.repository.js";
+import type { WorkspaceRole } from "../workspaces/workspace.types.js";
 import { PrismaCommentRepository } from "./repositories/prisma/prisma-comment.repository.js";
 import { PrismaWorkItemHistoryRepository } from "./repositories/prisma/prisma-work-item-history.repository.js";
 import { PrismaWorkItemRepository } from "./repositories/prisma/prisma-work-item.repository.js";
@@ -107,6 +108,9 @@ export async function setupItem(
     projectId: project.id as string,
     item: created.body.data,
     send,
+    /** Makes somebody a member, as accepting an invitation does. */
+    join: (userId: string, role: WorkspaceRole) =>
+      new PrismaWorkspaceRepository().addMember({ workspaceId: workspace.id, userId, role }),
     save: (changes: object) => send("PATCH", url, changes),
     read: () => prisma.workItem.findUniqueOrThrow({ where: { id: created.body.data.id } }),
     history: async () =>

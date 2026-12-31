@@ -3,6 +3,7 @@ import { createHmac } from "node:crypto";
 import test, { type TestContext } from "node:test";
 
 import { buildApp } from "../../../app.js";
+import { InMemoryWorkspaceRepository } from "../../workspaces/repositories/memory/in-memory-workspace.repository.js";
 import { JwtAccessTokenService } from "../../auth/security/jwt.service.js";
 import { InMemoryWorkItemRepository } from "../../work-management/repositories/memory/in-memory-work-item.repository.js";
 import { InMemoryCommitRepository } from "../repositories/memory/in-memory-commit.repository.js";
@@ -48,7 +49,9 @@ async function setup(t: TestContext, webhookMasterSecret?: string) {
   const commitRepository = new InMemoryCommitRepository();
   const gitLinkRepository = new InMemoryGitLinkRepository();
   const userRepository = new InMemoryUserRepository();
+  const workspaceRepository = new InMemoryWorkspaceRepository();
   const app = buildApp({
+    workspaceRepository,
     serverOptions: { logger: false },
     accessTokenService: tokenService,
     workItemRepository,
@@ -116,7 +119,7 @@ async function setup(t: TestContext, webhookMasterSecret?: string) {
     });
   }
 
-  return { app, connect, deliver, commitRepository, gitLinkRepository, userRepository };
+  return { app, connect, deliver, commitRepository, gitLinkRepository, userRepository, workspaceRepository };
 }
 
 const MASTER = "a-master-secret-only-used-by-this-test-file";
@@ -251,19 +254,14 @@ test("a push far above the usual body limit is accepted, one above the webhook's
 });
 
 test("only ADMIN and above can read the secret, and only in their own workspace", async (t) => {
-  const { app, connect } = await setup(t, MASTER);
-  const { headers, workspaceId, repositoryId, repository } = await connect("ada");
+  const { app, connect, workspaceRepository } = await setup(t, MASTER);
+  const { workspaceId, repositoryId, repository } = await connect("ada");
   const bob = await connect("bob");
   const url = `/api/workspaces/${workspaceId}/repositories/${repositoryId}/webhook`;
 
   assert.equal(repository.body.includes("secret"), false);
 
-  await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${workspaceId}/members`,
-    headers,
-    payload: { userId: "dev", role: "DEVELOPER" },
-  });
+  await workspaceRepository.addMember({ workspaceId, userId: "dev", role: "DEVELOPER" });
   assert.equal((await app.inject({ method: "GET", url, headers: await headerFor("dev") })).statusCode, 403);
   assert.equal((await app.inject({ method: "GET", url })).statusCode, 401);
   assert.equal((await app.inject({ method: "GET", url, headers: bob.headers })).statusCode, 404);

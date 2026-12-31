@@ -190,7 +190,7 @@ test("GET /api/workspaces/:workspaceId returns 404 for non-members", async (t) =
   assert.equal(response.json().error, "WORKSPACE_NOT_FOUND");
 });
 
-test("POST /api/workspaces/:workspaceId/members adds a member when caller is OWNER", async (t) => {
+test("not even the OWNER puts somebody into a workspace without their consent", async (t) => {
   const repository = new InMemoryWorkspaceRepository();
   const service = new WorkspaceService(repository);
 
@@ -215,10 +215,8 @@ test("POST /api/workspaces/:workspaceId/members adds a member when caller is OWN
     payload: { userId: "new-member-1", role: "DEVELOPER" },
   });
 
-  assert.equal(response.statusCode, 201);
-  const body = response.json();
-  assert.equal(body.data.userId, "new-member-1");
-  assert.equal(body.data.role, "DEVELOPER");
+  assert.equal(response.statusCode, 404);
+  assert.equal(await repository.findMembership(ws.id, "new-member-1"), null);
 });
 
 test("GET /api/workspaces/:workspaceId/members returns members with public user details", async (t) => {
@@ -347,42 +345,6 @@ async function createWorkspaceWithOwner() {
 
   return { app, service, workspace };
 }
-
-test("POST /api/workspaces/:workspaceId/members returns 403 when an ADMIN tries to grant OWNER", async (t) => {
-  const { app, service, workspace } = await createWorkspaceWithOwner();
-
-  t.after(async () => {
-    await app.close();
-  });
-
-  await service.addMember({
-    workspaceId: workspace.id,
-    actorUserId: "user-owner-1",
-    targetUserId: "user-admin-1",
-    role: "ADMIN",
-  });
-
-  const adminHeader = await getAuthHeader("user-admin-1");
-
-  const escalationRes = await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${workspace.id}/members`,
-    headers: adminHeader,
-    payload: { userId: "user-new-1", role: "OWNER" },
-  });
-  assert.equal(escalationRes.statusCode, 403);
-  assert.equal(escalationRes.json().error, "FORBIDDEN");
-
-  // The ADMIN can still add members with a non-OWNER role.
-  const allowedRes = await app.inject({
-    method: "POST",
-    url: `/api/workspaces/${workspace.id}/members`,
-    headers: adminHeader,
-    payload: { userId: "user-new-1", role: "DEVELOPER" },
-  });
-  assert.equal(allowedRes.statusCode, 201);
-  assert.equal(allowedRes.json().data.role, "DEVELOPER");
-});
 
 test("POST /api/workspaces/:workspaceId/teams returns 403 for DEVELOPER and VIEWER", async (t) => {
   const { app, service, workspace } = await createWorkspaceWithOwner();

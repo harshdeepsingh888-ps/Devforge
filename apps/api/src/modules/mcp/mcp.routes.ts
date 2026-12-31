@@ -1,6 +1,7 @@
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import type { FastifyPluginAsync, FastifyRequest } from "fastify";
 
+import type { KnownAssistants } from "../../http/request-limits.js";
 import type { AccessKeyService } from "../access-keys/access-key.service.js";
 import type { ConnectionService } from "../connections/connection.service.js";
 import { createMcpServer } from "./mcp-server.js";
@@ -11,6 +12,8 @@ export const MCP_BODY_LIMIT_BYTES = 256 * 1024;
 
 export interface McpRoutesOptions extends AssistantDependencies {
   accessKeyService: Pick<AccessKeyService, "findHolder">;
+  /** Told whom a token acts for, so that its requests are counted for that person. */
+  knownAssistants: Pick<KnownAssistants, "remember">;
   /** Without it nobody can sign in here, only bring a key. */
   connectionService?: Pick<ConnectionService, "findHolder" | "origin"> | undefined;
 }
@@ -28,7 +31,7 @@ function bearerToken(request: FastifyRequest): string {
  */
 export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
   app,
-  { accessKeyService, connectionService, ...dependencies },
+  { accessKeyService, connectionService, knownAssistants, ...dependencies },
 ) => {
   /** Tells an assistant where it can sign in. */
   const challenge = (hadToken: boolean): string =>
@@ -68,6 +71,8 @@ export const mcpRoutes: FastifyPluginAsync<McpRoutesOptions> = async (
           requestId: request.id,
         });
       }
+
+      knownAssistants.remember(token, holder.userId);
 
       const onFault = (error: unknown) =>
         request.log.error({ err: error, requestId: request.id }, "MCP request error");

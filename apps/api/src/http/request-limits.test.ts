@@ -2,9 +2,15 @@ import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
 import { buildApp } from "../app.js";
+import type { AccessKeyService } from "../modules/access-keys/access-key.service.js";
 import { JwtAccessTokenService } from "../modules/auth/security/jwt.service.js";
 import { buildDemoStack } from "../modules/demo/demo.test-support.js";
-import { MAX_PER_ADDRESS, MAX_PER_PERSON, MAX_SIGNED_IN_PER_ADDRESS } from "./request-limits.js";
+import {
+  KnownAssistants,
+  MAX_PER_ADDRESS,
+  MAX_PER_PERSON,
+  MAX_SIGNED_IN_PER_ADDRESS,
+} from "./request-limits.js";
 
 const OFFICE = "203.0.113.7";
 
@@ -66,6 +72,61 @@ test("a genuine token that has run out is counted by address", async (t) => {
   const old = `Bearer ${await tokens(SECRET, 1).issue({ userId: "ada", sessionId: "s" })}`;
   await new Promise((resolve) => setTimeout(resolve, 2_100));
   assert.equal(await passed(MAX_PER_ADDRESS + 5, old), MAX_PER_ADDRESS);
+});
+
+test("an assistant is counted for its person, apart from their browser and from others", async (t) => {
+  const userOfKey: Record<string, string> = { "key-ada": "ada", "key-bo": "bo" };
+  const accessTokenService = tokens();
+  const app = buildApp({
+    serverOptions: { logger: false },
+    accessTokenService,
+    // Only looking up a key is needed here; what it then may do is tested elsewhere.
+    accessKeyService: {
+      findHolder: async (key: string) =>
+        userOfKey[key] ? { keyId: key, userId: userOfKey[key], workspaceId: "w" } : null,
+    } as unknown as AccessKeyService,
+  });
+  t.after(() => app.close());
+  await app.ready();
+  const limitOf = async (token: string) => {
+    const { headers } = await app.inject({
+      method: "GET",
+      url: "/mcp",
+      remoteAddress: OFFICE,
+      headers: { authorization: `Bearer ${token}` },
+    });
+    return [Number(headers["x-ratelimit-limit"]), Number(headers["x-ratelimit-remaining"])];
+  };
+
+  assert.deepEqual(await limitOf("key-ada"), [MAX_PER_ADDRESS, MAX_PER_ADDRESS - 1], "not known yet");
+  assert.deepEqual(await limitOf("key-ada"), [MAX_PER_PERSON, MAX_PER_PERSON - 1]);
+  assert.deepEqual(await limitOf("key-ada"), [MAX_PER_PERSON, MAX_PER_PERSON - 2]);
+  assert.deepEqual(await limitOf("made-up"), [MAX_PER_ADDRESS, MAX_PER_ADDRESS - 2]);
+  assert.deepEqual(await limitOf("made-up"), [MAX_PER_ADDRESS, MAX_PER_ADDRESS - 3], "never known");
+  await limitOf("key-bo");
+  assert.deepEqual(await limitOf("key-bo"), [MAX_PER_PERSON, MAX_PER_PERSON - 1]);
+
+  const browser = await app.inject({
+    method: "GET",
+    url: "/health",
+    remoteAddress: OFFICE,
+    headers: { authorization: `Bearer ${await accessTokenService.issue({ userId: "ada", sessionId: "s" })}` },
+  });
+  assert.equal(Number(browser.headers["x-ratelimit-remaining"]), MAX_PER_PERSON - 1);
+});
+
+test("a known token is forgotten after a while, and there is room for so many only", () => {
+  let now = 0;
+  const known = new KnownAssistants(() => now);
+  known.remember("a", "ada");
+  now = 9 * 60_000;
+  assert.equal(known.userOf("a"), "ada");
+  now = 10 * 60_000;
+  assert.equal(known.userOf("a"), null);
+
+  known.remember("first", "ada");
+  for (let index = 0; index < 1000; index += 1) known.remember(`token-${index}`, "bo");
+  assert.deepEqual([known.userOf("first"), known.userOf("token-0")], [null, "bo"]);
 });
 
 test("many accounts from one address are limited together", async (t) => {

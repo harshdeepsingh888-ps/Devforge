@@ -1,11 +1,13 @@
+import { createHash } from "node:crypto";
+
 import rateLimit from "@fastify/rate-limit";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import type { AccessTokenService } from "../modules/auth/security/jwt.service.js";
 
-/** Whoever is not signed in, and an assistant with a key, for each address. */
+/** Whoever is not signed in, for each address. */
 export const MAX_PER_ADDRESS = 100;
-/** Each signed-in person. A team in one office shares an address, but not this. */
+/** Each signed-in person, and as many for their assistants. A team in one office shares an address, but not this. */
 export const MAX_PER_PERSON = 300;
 /**
  * Everybody signed in from one address. Demos and accounts cost nothing, so without this
@@ -14,6 +16,35 @@ export const MAX_PER_PERSON = 300;
 export const MAX_SIGNED_IN_PER_ADDRESS = 600;
 
 const WINDOW = "1 minute";
+
+const REMEMBERED_FOR_MS = 10 * 60_000;
+const REMEMBERED_AT_MOST = 1000;
+
+/**
+ * Whose assistant a token belongs to, once the database said so. Counting comes before
+ * that, so the first request of a token is counted by address and later ones by person.
+ * It decides about nothing else: a deleted key is still refused by the route.
+ */
+export class KnownAssistants {
+  private readonly known = new Map<string, { userId: string; until: number }>();
+
+  constructor(private readonly now: () => number = Date.now) {}
+
+  remember(token: string, userId: string): void {
+    const key = digest(token);
+    // Put last again, so that the one unused for longest makes room.
+    this.known.delete(key);
+    this.known.set(key, { userId, until: this.now() + REMEMBERED_FOR_MS });
+    if (this.known.size > REMEMBERED_AT_MOST) this.known.delete(this.known.keys().next().value!);
+  }
+
+  userOf(token: string): string | null {
+    const found = this.known.get(digest(token));
+    return found && found.until > this.now() ? found.userId : null;
+  }
+}
+
+const digest = (token: string): string => createHash("sha256").update(token).digest("base64url");
 
 class TooManyRequestsError extends Error {
   readonly statusCode = 429;
@@ -27,17 +58,16 @@ class TooManyRequestsError extends Error {
 export async function registerRequestLimits(
   app: FastifyInstance,
   accessTokens: AccessTokenService,
+  assistants: Pick<KnownAssistants, "userOf">,
 ): Promise<void> {
+  /** What to count a request under. */
   const people = new WeakMap<FastifyRequest, string>();
 
   await app.register(rateLimit, {
     global: true,
     timeWindow: WINDOW,
     max: (request: FastifyRequest) => (people.has(request) ? MAX_PER_PERSON : MAX_PER_ADDRESS),
-    keyGenerator: (request: FastifyRequest) => {
-      const userId = people.get(request);
-      return userId ? `person:${userId}` : request.ip;
-    },
+    keyGenerator: (request: FastifyRequest) => people.get(request) ?? request.ip,
   });
   const countSignedIn = app.createRateLimit({
     max: MAX_SIGNED_IN_PER_ADDRESS,
@@ -48,15 +78,18 @@ export async function registerRequestLimits(
   // Runs before the count itself, which the plugin adds to each route.
   app.addHook("onRequest", async (request, reply) => {
     if (isCountedByAddress(request)) return;
-    const userId = await signedInUser(request, accessTokens);
-    if (!userId) return;
+    const token = bearerToken(request);
+    if (!token) return;
+    const person = await signedInUser(token, accessTokens);
+    const assistantOf = person ? null : assistants.userOf(token);
+    if (!person && !assistantOf) return;
 
     const all = await countSignedIn(request);
     if (!all.isAllowed && all.isExceeded) {
       reply.header("retry-after", all.ttlInSeconds);
       throw new TooManyRequestsError("Too many requests from one address.");
     }
-    people.set(request, userId);
+    people.set(request, person ? `person:${person}` : `assistant:${assistantOf}`);
   });
 }
 
@@ -65,12 +98,12 @@ function isCountedByAddress({ routeOptions }: FastifyRequest): boolean {
   return Boolean(routeOptions.config?.rateLimit) || Boolean(routeOptions.url?.startsWith("/api/auth/"));
 }
 
-async function signedInUser(
-  request: FastifyRequest,
-  accessTokens: AccessTokenService,
-): Promise<string | null> {
-  const [scheme, token] = (request.headers.authorization ?? "").split(" ");
-  if (scheme?.toLowerCase() !== "bearer" || !token) return null;
+function bearerToken({ headers }: FastifyRequest): string | null {
+  const [scheme, token] = (headers.authorization ?? "").split(" ");
+  return scheme?.toLowerCase() === "bearer" && token ? token : null;
+}
+
+async function signedInUser(token: string, accessTokens: AccessTokenService): Promise<string | null> {
   try {
     return (await accessTokens.verify(token)).userId;
   } catch {

@@ -30,7 +30,12 @@ import {
 } from "./modules/demo/demo.routes.js";
 import { hasNullCharacter } from "./http/null-character.js";
 import { pathOnly } from "./http/path-only.js";
-import { MAX_PER_ADDRESS, MAX_PER_PERSON, registerRequestLimits } from "./http/request-limits.js";
+import {
+  KnownAssistants,
+  MAX_PER_ADDRESS,
+  MAX_PER_PERSON,
+  registerRequestLimits,
+} from "./http/request-limits.js";
 import { readinessRoutes } from "./routes/readiness.routes.js";
 import { webAssetsPlugin, type WebAssetsOptions } from "./routes/web-assets.js";
 import type { AccessTokenService } from "./modules/auth/security/jwt.service.js";
@@ -482,7 +487,7 @@ export function buildApp(
       info: {
         title: "DevForge API",
         description:
-          `Backend API for the DevForge developer operating system. Requests a minute: ${MAX_PER_PERSON} for each signed-in person and ${MAX_PER_ADDRESS} for an address that is not signed in. More are answered with 429.`,
+          `Backend API for the DevForge developer operating system. Requests a minute: ${MAX_PER_PERSON} for each signed-in person, as many for their assistants, and ${MAX_PER_ADDRESS} for an address that is not signed in. More are answered with 429.`,
         version: "0.1.0",
       },
       components: {
@@ -675,7 +680,8 @@ export function buildApp(
     async function applicationRoutes(
       application,
     ) {
-      await registerRequestLimits(application, accessTokenService);
+      const knownAssistants = new KnownAssistants();
+      await registerRequestLimits(application, accessTokenService, knownAssistants);
 
       application.get(
         "/health",
@@ -727,6 +733,7 @@ export function buildApp(
           accessKeyService: options.accessKeyService,
         });
         await application.register(mcpRoutes, {
+          knownAssistants,
           accessKeyService: options.accessKeyService,
           connectionService: options.connectionService,
           workspaceService,

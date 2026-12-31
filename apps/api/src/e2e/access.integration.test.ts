@@ -99,88 +99,100 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
   assert.deepEqual([unknown.status, JSON.parse(unknown.text).error], [404, "USER_NOT_FOUND"]);
 
   // One of everything, so that a wrong answer has something to show.
-  const project = await make(`${w}/projects`, { name: "Secret project" });
-  const items = `${w}/projects/${project.id}/work-items`;
-  const blocker = await make(items, { type: "TASK", title: "Secret blocker" });
-  const item = await make(items, { type: "TASK", title: "Secret item" });
-  await make(`${w}/work-items/${item.id}/blockers`, { blockerId: blocker.id });
-  const comment = await make(`${w}/work-items/${item.id}/comments`, { content: "Secret comment" });
-  const text = { title: "Secret decision", context: "a", decision: "b", consequences: "c" };
-  const decision = await make(`${w}/adrs`, text);
-  const spec = await make(`${w}/specs`, {
-    projectId: project.id,
-    title: "Secret spec",
-    summary: "a",
-    content: "b",
-  });
-  const team = await make(`${w}/teams`, { name: "Secret team" });
-  const repository = await make(`${w}/repositories`, {
-    name: "secret/one",
-    externalId: "secret/one",
-    url: "https://github.com/secret/one",
-  });
-  const commit = await make(`${w}/repositories/${repository.id}/commits`, {
-    externalId: randomBytes(20).toString("hex"),
-    message: "Secret commit",
-    authorName: "Ada",
-    authorEmail: "ada@example.test",
-    committedAt: "2026-12-31T00:00:00.000Z",
-    url: "https://github.com/secret/one/commit/1",
-  });
-  const pipeline = await make(`${w}/pipelines`, {
-    projectId: project.id,
-    name: "Secret pipeline",
-    externalId: "secret",
-  });
-  const run = await make(`${w}/pipelines/${pipeline.id}/runs`, {
-    commitId: commit.id,
-    externalRunId: "1",
-    status: "SUCCESS",
-  });
-  const { invitation, ...sent } = await make(`${w}/invitations`, {
-    email: "secret@example.test",
-    role: "DEVELOPER",
-  });
-  const flow = JSON.parse((await call("GET", `${w}/workflows`, undefined, ada)).text).data[0];
-  const { userId } = JSON.parse((await call("GET", `${w}/members`, undefined, ada)).text).data[0];
+  const fill = async (workspace: string, token: string, label: string) => {
+    const at = `/api/workspaces/${workspace}`;
+    const add = (url: string, body: unknown) => make(at + url, body, token);
+    const project = await add("/projects", { name: `${label} project` });
+    const items = `/projects/${project.id}/work-items`;
+    const blocker = await add(items, { type: "TASK", title: `${label} blocker` });
+    const item = await add(items, { type: "TASK", title: `${label} item` });
+    await add(`/work-items/${item.id}/blockers`, { blockerId: blocker.id });
+    const comment = await add(`/work-items/${item.id}/comments`, { content: `${label} comment` });
+    const decision = await add("/adrs", {
+      title: `${label} decision`,
+      context: "a",
+      decision: "b",
+      consequences: "c",
+    });
+    const spec = await add("/specs", {
+      projectId: project.id,
+      title: `${label} spec`,
+      summary: "a",
+      content: "b",
+    });
+    const team = await add("/teams", { name: `${label} team` });
+    const address = `https://github.com/${label.toLowerCase()}/one`;
+    const repository = await add("/repositories", {
+      name: `${label}/one`,
+      externalId: `${label}/one`,
+      url: address,
+    });
+    const commit = await add(`/repositories/${repository.id}/commits`, {
+      externalId: randomBytes(20).toString("hex"),
+      message: `${label} commit`,
+      authorName: "Somebody",
+      authorEmail: "somebody@example.test",
+      committedAt: "2026-12-31T00:00:00.000Z",
+      url: `${address}/commit/1`,
+    });
+    const pipeline = await add("/pipelines", {
+      projectId: project.id,
+      name: `${label} pipeline`,
+      externalId: label,
+    });
+    const run = await add(`/pipelines/${pipeline.id}/runs`, {
+      commitId: commit.id,
+      externalRunId: "1",
+      status: "SUCCESS",
+    });
+    const { invitation, ...sent } = await add("/invitations", {
+      email: `${label}@example.test`,
+      role: "DEVELOPER",
+    });
+    const read = async (path: string) =>
+      JSON.parse((await call("GET", at + path, undefined, token)).text).data[0];
+    const { userId } = await read("/members");
 
-  const known: Record<string, string> = {
-    projectId: project.id,
-    workItemId: item.id,
-    parentId: blocker.id,
-    blockerId: blocker.id,
-    commentId: comment.id,
-    adrId: decision.id,
-    specId: spec.id,
-    teamId: team.id,
-    repoId: repository.id,
-    repositoryId: repository.id,
-    commitId: commit.id,
-    pipelineId: pipeline.id,
-    runId: run.id,
-    pipelineRunId: run.id,
-    invitationId: invitation.id,
-    workflowId: flow.id,
-    targetStateId: item.workflowStateId,
-    userId,
-    assigneeUserId: userId,
-    keys: item.key,
-    token: sent.token ?? sent.rawToken,
+    return {
+      projectId: project.id,
+      workItemId: item.id,
+      parentId: blocker.id,
+      blockerId: blocker.id,
+      commentId: comment.id,
+      adrId: decision.id,
+      specId: spec.id,
+      teamId: team.id,
+      repoId: repository.id,
+      repositoryId: repository.id,
+      commitId: commit.id,
+      pipelineId: pipeline.id,
+      runId: run.id,
+      pipelineRunId: run.id,
+      invitationId: invitation.id,
+      workflowId: (await read("/workflows")).id,
+      targetStateId: item.workflowStateId,
+      userId,
+      assigneeUserId: userId,
+      keys: item.key,
+      token: sent.token ?? sent.rawToken,
+    } as Record<string, string>;
   };
+  const known = await fill(workspaceId, ada, "Secret");
+  const theirs = await fill(elsewhere, stranger.accessToken, "Own");
 
-  const valueFor = (schema: Schema, name = ""): unknown => {
-    if (known[name]) return known[name];
+  const valueFor = (schema: Schema, name = "", ids = known): unknown => {
+    if (ids[name]) return ids[name];
     if (schema.enum) return schema.enum.find((value) => value !== null);
-    if (schema.anyOf) return valueFor(schema.anyOf[0]!, name);
+    if (schema.anyOf) return valueFor(schema.anyOf[0]!, name, ids);
     const type = Array.isArray(schema.type) ? schema.type[0] : schema.type;
     if (type === "object") {
       return Object.fromEntries(
         Object.entries(schema.properties ?? {})
-          .filter(([key]) => schema.required?.includes(key) || known[key])
-          .map(([key, value]) => [key, valueFor(value, key)]),
+          .filter(([key]) => schema.required?.includes(key) || ids[key])
+          .map(([key, value]) => [key, valueFor(value, key, ids)]),
       );
     }
-    if (type === "array") return [valueFor(schema.items ?? {}, name)];
+    if (type === "array") return [valueFor(schema.items ?? {}, name, ids)];
     if (type === "integer" || type === "number") return schema.minimum ?? 1;
     if (type === "boolean") return true;
     if (schema.format === "email" || name === "email") return "somebody@example.test";
@@ -188,15 +200,19 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
     return "something";
   };
 
-  const everything = async () =>
+  const everything = async (workspace: string, token: string, ids: Record<string, string>) =>
     Promise.all(
-      ["", "/members", "/teams", "/projects", "/adrs", "/repositories", "/invitations"]
-        .concat(`/work-items/${item.id}`, `/work-items/${item.id}/comments`)
-        .concat(`/work-items/${item.id}/history`, `/adrs/${decision.id}`, `/specs/${spec.id}`)
-        .concat(`/commits/${commit.id}`, `/runs/${run.id}`)
-        .map((path) => call("GET", w + path, undefined, ada).then((answer) => answer.text)),
+      ["", "/members", "/teams", "/projects", "/adrs", "/repositories", "/invitations", "/workflows"]
+        .concat(`/work-items/${ids.workItemId}`, `/work-items/${ids.workItemId}/comments`)
+        .concat(`/work-items/${ids.workItemId}/history`, `/work-items/${ids.workItemId}/thread`)
+        .concat(`/adrs/${ids.adrId}`, `/specs/${ids.specId}`)
+        .concat(`/commits/${ids.commitId}`, `/runs/${ids.runId}`)
+        .map(async (path) => {
+          const { text } = await call("GET", `/api/workspaces/${workspace}${path}`, undefined, token);
+          return text;
+        }),
     );
-  const before = await everything();
+  const before = await everything(workspaceId, ada, known);
 
   const wrong: string[] = [];
   let checked = 0;
@@ -210,9 +226,9 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
       const query = (operation.parameters ?? [])
         .filter(({ in: place, name, required }) => place === "query" && (required || known[name]))
         .map(({ name, schema }) => `${name}=${encodeURIComponent(String(valueFor(schema, name)))}`);
-      const urlIn = (workspace: string) =>
+      const urlIn = (workspace: string, ids = known) =>
         path.replace(/\{(\w+)\}/g, (_, name) =>
-          name === "workspaceId" ? workspace : (known[name] ?? "unknown"),
+          name === "workspaceId" ? workspace : (ids[name] ?? "unknown"),
         ) + (query.length > 0 ? `?${query.join("&")}` : "");
       const schema = operation.requestBody?.content["application/json"]?.schema;
       const body = schema ? valueFor(schema) : method === "GET" || method === "DELETE" ? undefined : {};
@@ -242,10 +258,46 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
           400, 403, 404, 409,
         ]);
       }
+
+      // Everything their own but for one id, in the address or in the body: with several
+      // wrong ones, the first that is looked at would hide that another is not.
+      const named = [...path.matchAll(/\{(\w+)\}/g)]
+        .map(([, name]) => name!)
+        .concat(Object.keys((body as object) ?? {}))
+        .filter((name) => known[name]);
+      if (path.includes("/members") && !path.includes("/teams")) continue;
+      for (const name of named) {
+        const ids = { ...theirs, [name]: known[name]! };
+        // Without the other optional ids, which could be refused for a reason of their own.
+        const ownBody = schema
+          ? Object.fromEntries(
+              Object.entries(valueFor(schema, "", ids) as object).filter(
+                ([key]) => key === name || schema.required?.includes(key),
+              ),
+            )
+          : body;
+        checked += 1;
+        const { status, text } = await call(
+          method,
+          urlIn(elsewhere, ids),
+          ownBody,
+          stranger.accessToken,
+        );
+        // Taking away a link that is not there succeeds; nothing may have changed, see below.
+        const isRefused =
+          [400, 403, 404].includes(status) ||
+          (status === 409 && text.includes("does not exist")) ||
+          (method === "DELETE" && status === 204);
+        const isEmptyList = method === "GET" && status === 200 && text.startsWith('{"data":[]');
+        if ((!isRefused && !isEmptyList) || /secret/i.test(text)) {
+          wrong.push(`one foreign ${name}: ${route} answered ${status} ${text.slice(0, 200)}`);
+        }
+      }
     }
   }
 
   assert.deepEqual(wrong, []);
   assert.ok(checked > 200, `Only ${checked} calls were made.`);
-  assert.deepEqual(await everything(), before);
+  assert.deepEqual(await everything(workspaceId, ada, known), before);
+  assert.doesNotMatch((await everything(elsewhere, stranger.accessToken, theirs)).join(), /secret/i);
 });

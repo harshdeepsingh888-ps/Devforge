@@ -6,6 +6,7 @@ import {
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
+  AssigneeCannotEditError,
   ProjectArchivedError,
   TargetProjectNotFoundError,
   WorkItemTiedToProjectError,
@@ -84,6 +85,7 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
     error instanceof WorkItemCannotBeIdeaError ||
     error instanceof WorkItemCannotBeNextError ||
     error instanceof WorkItemStartStateInvalidError ||
+    error instanceof AssigneeCannotEditError ||
     error instanceof WorkItemTenantMismatchError ||
     error instanceof InvalidStateTransitionError ||
     error instanceof WorkflowMultipleInitialStatesError ||

@@ -154,7 +154,7 @@ export function createMcpServer(
         type: type.optional(),
         state: words(255).optional().describe('Such as "In Progress", or "Idea"'),
         priority: priority.optional(),
-        assignee: person.optional(),
+        assignee: person.optional().describe('A member\'s name or email address, "me", or "nobody"'),
         limit: z.number().int().min(1).max(100).default(30),
       }),
       annotations: READS,

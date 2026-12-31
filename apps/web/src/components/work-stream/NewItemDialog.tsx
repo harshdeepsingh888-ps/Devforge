@@ -6,6 +6,7 @@ import { useLoad } from "../../hooks/useLoad";
 import { isIdea, parentTypesFor } from "../../services/board";
 import { loadDraft, storeDraft } from "../../services/draft-storage";
 import { priorityLabel, typeLabel } from "../../services/labels";
+import { canTakeWork } from "../../services/members";
 import {
   newItemDraftKey,
   projectToStartIn,
@@ -255,7 +256,7 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
             className="field"
           >
             <option value="">Nobody</option>
-            {members.map(({ userId, user }) => (
+            {members.filter(canTakeWork).map(({ userId, user }) => (
               <option key={userId} value={userId}>
                 {user.displayName || user.email}
               </option>

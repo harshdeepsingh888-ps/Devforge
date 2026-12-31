@@ -767,6 +767,23 @@ test("an assistant records what an item waits for, and is told while it still ho
   assert.match(await status(), new RegExp(`no longer blocked by ${endpoint}`));
 });
 
+test("an assistant finds what nobody has, and gives nothing to a viewer", async (t) => {
+  const { call, project, person, join, workspaceId } = await atWork(t);
+  const viewer = await person("Vera");
+  await join(workspaceId, viewer.id, "VIEWER");
+  await call("create_items", {
+    project,
+    items: [{ type: "TASK", title: "Mine", assignee: "me" }, { type: "TASK", title: "Free" }],
+  });
+  const free = (await call("find_items", { assignee: "Nobody" })).text;
+  assert.match(free, /"Free"/);
+  assert.doesNotMatch(free, /"Mine"/);
+
+  const given = await call("update_item", { item: `${project}-2`, assignee: "Vera" });
+  assert.deepEqual([given.isError, /viewer can only look/.test(given.text)], [true, true], given.text);
+  assert.match((await call("find_items", { assignee: "nobody" })).text, /"Free"/);
+});
+
 test("an assistant moves an item to another project and reads it by the key it had", async (t) => {
   const { call, project } = await atWork(t);
   await call("create_project", { name: "Garden" });

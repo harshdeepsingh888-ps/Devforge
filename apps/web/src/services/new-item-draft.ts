@@ -9,9 +9,17 @@ export interface ItemDraft {
   projectId: string | null;
 }
 
-/** One for the workspace, because the form opens on every screen of it. */
-export const newItemDraftKey = (workspace: Workspace): string =>
-  `devforge_new_item_${workspace.membership?.userId}_${workspace.id}`;
+/**
+ * One for the workspace, because the form opens on every screen of it. A form for a child
+ * of an item cannot change its project, so it has its own.
+ */
+export const newItemDraftKey = (workspace: Workspace, parentProjectId?: string): string =>
+  [
+    "devforge_new_item",
+    workspace.membership?.userId,
+    workspace.id,
+    ...(parentProjectId ? [parentProjectId] : []),
+  ].join("_");
 
 /** Null when there is nothing worth keeping. */
 export const writeItemDraft = (draft: ItemDraft): string | null =>

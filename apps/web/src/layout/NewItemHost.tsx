@@ -70,12 +70,13 @@ export const NewItemHost: React.FC<NewItemHostProps> = ({
     return () => window.removeEventListener("keydown", openOnKey);
   }, [canAdd, open]);
 
-  const handleCreated = (item: WorkItem, projectId: string): void => {
+  const handleCreated = (stored: WorkItem, projectId: string): void => {
+    const item = { ...stored, projectId };
     setForm(null);
     rememberProject(workspace, projectId);
     reloadWaiting();
     const answers = [...listeners.current].map((listener) => listener(item));
-    setCreated(answers.includes(true) ? null : { item: { ...item, projectId }, screen });
+    setCreated(answers.includes(true) ? null : { item, screen });
   };
 
   // It belongs to the screen it was said on.

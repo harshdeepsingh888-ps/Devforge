@@ -49,7 +49,7 @@ export const NewItemDialog: React.FC<NewItemDialogProps> = ({
   onCreated,
 }) => {
   const { members } = usePeople();
-  const draftKey = newItemDraftKey(workspace);
+  const draftKey = newItemDraftKey(workspace, parent?.projectId);
   const [draft] = useState(() => readItemDraft(loadDraft(draftKey)));
   const [projectId, setProjectId] = useState(() =>
     projectToStartIn(projects, [parent?.projectId, draft?.projectId, ...suggestedIds]),

@@ -78,7 +78,7 @@ export const projectStandingRoutes: FastifyPluginAsync<ProjectStandingRoutesOpti
         tags: ["Projects"],
         summary: "See where a project stands",
         description:
-          "What is in progress with its last note and commit, what comes next, what happened last, and the decisions. Only commits that name one of the project's items are known to belong to it.",
+          "What is in progress with its last note and commit, what comes next, what was finished within about a month, what happened last, and the decisions. Only commits that name one of the project's items are known to belong to it.",
         params,
         response: { 200: standingResponse },
       },

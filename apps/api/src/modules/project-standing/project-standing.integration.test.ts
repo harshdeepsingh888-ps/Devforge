@@ -392,3 +392,46 @@ test("a note stays in its workspace, and a viewer can read but not leave one", a
   assert.equal((await write(mine.workspaceId, mine.projectId)).status, 403);
   assert.equal((await mine.standing()).note!.text, "Hello");
 });
+
+test("a project says what was finished lately, and when", async (t) => {
+  const { add, move, standing, item, send, workspaceId } = await setup(t);
+  const DAY = 24 * 60 * 60 * 1000;
+  const ago = (days: number) => new Date(Date.now() - days * DAY);
+  /** Written down long ago and finished so many days ago. */
+  const finish = async (title: string, days: number) => {
+    const made = await add({ title });
+    await move(made, "In Progress", "Done");
+    await prisma.workItem.update({
+      where: { id: made.id },
+      data: { createdAt: ago(90), completedAt: ago(days) },
+    });
+    return made;
+  };
+  await finish("Older", 20);
+  await finish("Long ago", 40);
+  await finish("Newer", 2);
+  const reopened = await finish("Not after all", 1);
+  await move(reopened, "In Progress");
+
+  // Written down as done already: nobody knows when it was finished.
+  const before = await add({ title: "Done before" });
+  await move(before, "In Progress", "Done");
+  const { createdAt } = await prisma.workItem.findUniqueOrThrow({ where: { id: before.id } });
+  await prisma.workItem.update({ where: { id: before.id }, data: { completedAt: createdAt } });
+  // Made and moved to done a few seconds later, as an assistant does with a small fix.
+  const quick = await add({ title: "Quick fix" });
+  await move(quick, "In Progress", "Done");
+  await prisma.workItem.update({
+    where: { id: quick.id },
+    data: { createdAt: new Date(Date.now() - 5_000) },
+  });
+  // Not doing something is not finishing it.
+  await prisma.workItem.update({ where: { id: item.id }, data: { createdAt: ago(90) } });
+  assert.equal((await send("POST", `/${workspaceId}/work-items/${item.id}/drop`, {})).status, 200);
+
+  const { finished, writtenDownDone, counts } = await standing();
+  assert.equal(writtenDownDone, 1);
+  assert.deepEqual(finished.map(({ title }) => title), ["Quick fix", "Newer", "Older"]);
+  assert.ok(Math.abs(Date.parse(finished[1]!.at) - ago(2).getTime()) < 60_000);
+  assert.deepEqual(counts, { done: 5, doing: 1, waiting: 0, total: 6 });
+});

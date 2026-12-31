@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **What got finished.** The Status page lists what was finished in the last 7 or 30 days, and
+  copies it as text for somebody without an account. Claude reads the same list.
+  ([#122](https://github.com/harshdeepsingh888-ps/Devforge/pull/122))
 - **Won't do.** Work nobody will do any more no longer has to be deleted or called done. It
   leaves the board, counts on neither side, keeps the reason and can be taken up again. Claude
   can do it too. ([#121](https://github.com/harshdeepsingh888-ps/Devforge/pull/121))

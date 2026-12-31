@@ -103,6 +103,7 @@ const MAX_CHANGES = 100;
 /** Reads like a state, so an assistant needs no extra tool for ideas. */
 const IDEA = "Idea";
 
+const FINISHED_LISTED = 30;
 const same = (one: string, other: string): boolean =>
   one.trim().toLowerCase() === other.trim().toLowerCase();
 const signature = ({
@@ -285,7 +286,7 @@ export class WorkspaceAssistant {
       changesSince ? { limit: MAX_CHANGES, since: new Date(changesSince) } : undefined,
     );
     if (!standing) throw new Refusal(`${project.key} was deleted a moment ago.`);
-    const { counts, doing, next, ideas, ideaCount, recent, groups, decisions } = standing;
+    const { counts, doing, next, finished, ideas, ideaCount, recent, groups, decisions } = standing;
     const signed = (note: StandingNote) => `${signature(note)} on ${day(note.at)}`;
 
     const line = (item: StandingItem) =>
@@ -336,6 +337,17 @@ export class WorkspaceAssistant {
       "",
       "Not started, most urgent first:",
       list(next.map(line), "Nothing.") + more(counts.waiting, next),
+      "",
+      "Finished in the last 30 days, newest first:",
+      list(
+        finished
+          .slice(0, FINISHED_LISTED)
+          .map((item) => `${item.key} "${item.title}" on ${day(item.at)}${item.assignee ? `, ${item.assignee}` : ""}`),
+        "Nothing.",
+      ) + more(finished.length, finished.slice(0, FINISHED_LISTED)),
+      ...(standing.writtenDownDone > 0
+        ? [`(${standing.writtenDownDone} more were written down as done already, so nobody knows when they were finished.)`]
+        : []),
       "",
       "Ideas, newest first. Nobody decided to do these, and they are not counted above:",
       list(

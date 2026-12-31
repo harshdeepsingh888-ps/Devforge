@@ -95,6 +95,9 @@ test("no route gives or changes anything for somebody who may not", async (t) =>
   const w = `/api/workspaces/${workspaceId}`;
   await make(`${w}/members`, { userId: viewer.user.id, role: "VIEWER" });
 
+  const unknown = await call("POST", `${w}/members`, { userId: "nobody", role: "VIEWER" }, ada);
+  assert.deepEqual([unknown.status, JSON.parse(unknown.text).error], [404, "USER_NOT_FOUND"]);
+
   // One of everything, so that a wrong answer has something to show.
   const project = await make(`${w}/projects`, { name: "Secret project" });
   const items = `${w}/projects/${project.id}/work-items`;

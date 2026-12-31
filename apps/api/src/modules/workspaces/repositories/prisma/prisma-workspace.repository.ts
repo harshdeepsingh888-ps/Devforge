@@ -7,6 +7,7 @@ import { prisma } from "../../../../infrastructure/database/prisma.js";
 import {
   WorkspaceOwnerRequiredError,
   WorkspaceSlugAlreadyExistsError,
+  PersonNotFoundError,
 } from "../../workspace.errors.js";
 import type { WorkspaceRepository } from "../../workspace.repository.js";
 
@@ -201,13 +202,18 @@ export class PrismaWorkspaceRepository
   async addMember(
     input: AddWorkspaceMemberInput,
   ): Promise<WorkspaceMember> {
-    const membership =
-      await this.database.workspaceMember.create({
+    const membership = await this.database.workspaceMember
+      .create({
         data: {
           workspaceId: input.workspaceId,
           userId: input.userId,
           role: input.role,
         },
+      })
+      .catch((error: unknown) => {
+        // A foreign key: the workspace was read just before, so it is the person.
+        if ((error as { code?: unknown } | null)?.code === "P2003") throw new PersonNotFoundError();
+        throw error;
       });
 
     return toWorkspaceMemberDomain(

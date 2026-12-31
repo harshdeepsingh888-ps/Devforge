@@ -13,6 +13,13 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **Waiting for you.** The Overview begins with what stands still until you act: work in
+  review, dates that are near or past, and proposed decisions, from every project. The number
+  is in the sidebar, and Claude is told the same.
+  ([#119](https://github.com/harshdeepsingh888-ps/Devforge/pull/119))
+- An item shows its latest state as soon as it is opened, projects keep their order, and of
+  equally urgent work the one due first leads.
+  ([#119](https://github.com/harshdeepsingh888-ps/Devforge/pull/119))
 - **Screens catch up when you come back to them.** What a colleague or Claude changed
   meanwhile is there without a reload: on the board, in an open item, on Status, Overview and
   My work. What you are writing stays.

@@ -1,4 +1,5 @@
 import { openBlockers } from "../blockers.js";
+import { byDueDate } from "../due-date.js";
 import type { ProjectRepository } from "../../projects/project.repository.js";
 import type { WorkItemRepository } from "../repositories/work-item.repository.js";
 import type { WorkflowRepository } from "../repositories/workflow.repository.js";
@@ -59,6 +60,7 @@ export async function describeMyWork(
   const inOrder = [...items].sort(
     (a, b) =>
       MOST_URGENT_FIRST[a.priority] - MOST_URGENT_FIRST[b.priority] ||
+      byDueDate(a, b) ||
       Date.parse(a.createdAt) - Date.parse(b.createdAt),
   );
   for (const item of inOrder) {

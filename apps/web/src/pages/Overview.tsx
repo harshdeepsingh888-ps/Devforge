@@ -1,6 +1,7 @@
 import React from "react";
 
 import { api } from "../api/api";
+import { WaitingList } from "../components/overview/WaitingList";
 import { BUTTON_SECONDARY } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { useLoad } from "../hooks/useLoad";
@@ -22,6 +23,7 @@ export const Overview: React.FC<{ workspaceId: string }> = ({ workspaceId }) => 
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-6 md:py-8">
         <div className="max-w-[760px]">
+          <WaitingList workspaceId={workspaceId} />
           {error ? (
             <div role="alert">
               <p className="mb-4 text-ink-secondary">The projects could not be loaded.</p>

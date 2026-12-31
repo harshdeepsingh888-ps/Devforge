@@ -214,9 +214,14 @@ export class WorkspaceAssistant {
   // ---------------------------------------------------------------- reading
 
   async describeWorkspace(): Promise<string> {
-    const [projects, overview, members, workflow] = await Promise.all([
+    const [projects, overview, waiting, members, workflow] = await Promise.all([
       this.deps.projects.findAllByWorkspaceId(this.workspaceId),
       this.deps.projectStandingService.describeAll(this.workspaceId),
+      this.deps.projectStandingService.describeWaiting({
+        workspaceId: this.workspaceId,
+        userId: this.userId,
+        role: this.role,
+      }),
       this.listMembers(),
       this.deps.workflows.findDefaultWorkflow(this.workspaceId),
     ]);
@@ -248,6 +253,16 @@ export class WorkspaceAssistant {
             `${key}: ${name} (${status})${description ? ` - ${description}` : ""}${inShort(id)}`,
         ),
         "None yet. create_project makes one.",
+      ),
+      "",
+      "Waits for the person you act for:",
+      list(
+        [
+          ...waiting.reviews.map(({ key, title }) => `to review: ${key} ${title}`),
+          ...waiting.dated.map(({ key, title, dueDate }) => `due ${dueDate}: ${key} ${title}`),
+          ...waiting.decisions.map(({ title }) => `to accept or reject: ${title}`),
+        ],
+        "Nothing.",
       ),
       "",
       "People:",

@@ -38,6 +38,7 @@ import type {
   WorkItem,
   WorkItemHistory,
   MyWork,
+  Waiting,
   WorkspaceOverview,
   NewWorkItemInput,
   ItemRef,
@@ -343,6 +344,10 @@ export const api = {
     );
   },
 
+  async getWorkItem(workspaceId: string, itemId: string): Promise<WorkItem> {
+    return apiFetch<WorkItem>(`/api/workspaces/${workspaceId}/work-items/${itemId}`);
+  },
+
   async createWorkItem(
     workspaceId: string,
     projectId: string,
@@ -644,6 +649,11 @@ export const api = {
   /** The signed-in person's own unfinished items, from all projects. */
   async getMyWork(workspaceId: string): Promise<MyWork> {
     return apiFetch<MyWork>(`/api/workspaces/${workspaceId}/my-work`);
+  },
+
+  /** What waits for the signed-in person, in every project. */
+  async getWaiting(workspaceId: string): Promise<Waiting> {
+    return apiFetch<Waiting>(`/api/workspaces/${workspaceId}/waiting`);
   },
 
   /** Where every project of the workspace stands. */

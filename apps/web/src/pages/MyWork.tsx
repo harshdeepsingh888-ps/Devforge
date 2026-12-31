@@ -64,9 +64,14 @@ export const MyWork: React.FC<{ workspaceId: string }> = ({ workspaceId }) => {
             </p>
           ) : work.doing.length + work.waiting.length === 0 ? (
             <div className="max-w-[60ch]">
-              <h2 className="font-display text-2xl">Nothing is waiting for you</h2>
+              <h2 className="font-display text-2xl">Nothing is assigned to you</h2>
               <p className="mt-3 text-ink-secondary">
                 Unfinished items appear here, from every project, when you are their assignee.
+                What waits for a review or a decision is on the{" "}
+                <RouteLink to={{ kind: "overview", workspaceId }} className="underline underline-offset-2">
+                  Overview
+                </RouteLink>
+                .
               </p>
             </div>
           ) : (

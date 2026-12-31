@@ -20,6 +20,7 @@ import {
   getWorkItemSchema,
   updateWorkItemSchema,
   transitionWorkItemSchema,
+  dropWorkItemSchema,
   getChildrenSchema,
   addBlockerSchema,
   removeBlockerSchema,
@@ -482,6 +483,29 @@ export const workManagementRoutes: FastifyPluginAsync<
         });
 
         return reply.code(200).send({ data: transitioned });
+      } catch (error) {
+        return handleWorkManagementError(error, reply);
+      }
+    },
+  );
+
+  // NOBODY WILL DO IT (DEVELOPER+)
+  app.post<{
+    Params: { workspaceId: string; workItemId: string };
+    Body: { reason?: string };
+  }>(
+    "/work-items/:workItemId/drop",
+    { preHandler: [requireWorkspaceRole("DEVELOPER")], schema: dropWorkItemSchema },
+    async (request, reply) => {
+      try {
+        const { workspaceId, workItemId } = request.params;
+        const dropped = await workItemService.dropItem({
+          workspaceId,
+          workItemId,
+          actorUserId: request.auth!.userId,
+          reason: request.body.reason,
+        });
+        return reply.code(200).send({ data: dropped });
       } catch (error) {
         return handleWorkManagementError(error, reply);
       }

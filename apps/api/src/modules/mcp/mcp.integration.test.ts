@@ -542,7 +542,7 @@ test("an assistant writes ideas down apart from work, and makes them work when t
   assert.match(await status(), new RegExp(`Ideas[^\\n]*\\n- ${idea} "Dark mode": Like the editor`));
   assert.match((await call("find_items", { state: "idea" })).text, new RegExp(`^- ${idea} .* Idea`));
   assert.doesNotMatch((await call("find_items", { state: "Backlog" })).text, /Dark mode/);
-  assert.match((await call("get_item", { item: idea })).text, /Can move to: Backlog, In Progress/);
+  assert.match((await call("get_item", { item: idea })).text, /Can move to: Backlog, In Progress, Won't Do/);
 
   // Backlog is where an idea waits, so this is a decision and not "already there".
   assert.match((await call("move_item", { item: idea, state: "Backlog" })).text, /^Moved .* Backlog/);
@@ -568,7 +568,7 @@ test("an assistant sees the review column where there is one, and moves work thr
   assert.match((await call("get_workspace")).text, /Backlog, In Progress, In Review, Done/);
   assert.match((await call("move_item", { item, state: "in review" })).text, /^Moved .* In Review/);
   assert.match((await call("get_project_status", { project })).text, new RegExp(`- ${item} .*In Review since`));
-  assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Done/);
+  assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Done, Won't Do/);
   assert.match((await call("move_item", { item, state: "Done" })).text, /^Moved .* Done/);
 });
 
@@ -701,4 +701,28 @@ test("an assistant's question waits for the person until the answer is there", a
   await call("add_comment", { item, text: "Ada says: card.", is_answer: true });
   assert.ok(!(await waits()));
   assert.doesNotMatch((await call("get_item", { item })).text, /waits for an answer/);
+});
+
+test("an assistant can say that nobody will do an item, and why", async (t) => {
+  const { call, project } = await atWork(t);
+  await call("create_items", { project, items: [{ type: "TASK", title: "Fax" }, { type: "TASK", title: "Mail" }] });
+  const item = `${project}-1`;
+  assert.match((await call("get_item", { item })).text, /Can move to: In Progress, Won't Do\n/);
+
+  const moved = await call("move_item", { item, state: "won’t do", reason: "Nobody has a fax." });
+  assert.equal(moved.isError, false, moved.text);
+  assert.match(moved.text, /Won't Do/);
+  const read = (await call("get_item", { item })).text;
+  assert.match(read, /Can move to: Backlog\n/);
+  assert.match(read, /through .*: Nobody has a fax\./);
+  assert.match((await call("get_workspace")).text, /0 of 1 done/);
+
+  assert.match((await call("move_item", { item, state: "Won't Do" })).text, /Already there/);
+  assert.equal((await call("move_item", { item, state: "Backlog", reason: "One shop has." })).isError, false);
+  const mail = `${project}-2`;
+  await call("move_item", { item: mail, state: "In Progress" });
+  await call("move_item", { item: mail, state: "Done" });
+  const refused = await call("move_item", { item: mail, state: "Won't Do" });
+  assert.ok(refused.isError);
+  assert.match(refused.text, /is in Done already/);
 });

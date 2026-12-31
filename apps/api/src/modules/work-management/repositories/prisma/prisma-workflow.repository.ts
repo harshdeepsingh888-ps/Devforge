@@ -14,7 +14,12 @@ import type {
   Workflow,
   WorkflowState,
 } from "../../work-management.types.js";
-import { REVIEW_STATE, type WorkflowRepository } from "../workflow.repository.js";
+import {
+  DROPPED_STATE,
+  missingDropMoves,
+  REVIEW_STATE,
+  type WorkflowRepository,
+} from "../workflow.repository.js";
 
 type WorkflowDatabaseClient = Pick<
   PrismaClient,
@@ -321,6 +326,44 @@ export class PrismaWorkflowRepository implements WorkflowRepository {
           { workflowId, fromStateId: review.id, toStateId: done.id },
         ],
       });
+    });
+  }
+
+  async ensureDroppedState(workflowId: string): Promise<WorkflowState> {
+    const known = await this.findStatesByWorkflow(workflowId);
+    const there = known.find(({ category }) => category === "CANCELED");
+    if (there) {
+      const transitions = await this.findTransitionsByWorkflow(workflowId);
+      if (missingDropMoves(there, known, transitions).length === 0) return there;
+    }
+
+    return this.database.$transaction(async (transaction) => {
+      // Holds the workflow until the end, so that two people at once add one state.
+      await transaction.workflow.update({
+        where: { id: workflowId },
+        data: { updatedAt: new Date() },
+      });
+      const states = (
+        await transaction.workflowState.findMany({ where: { workflowId } })
+      ).map(toStateDomain);
+      const dropped =
+        states.find(({ category }) => category === "CANCELED") ??
+        toStateDomain(
+          await transaction.workflowState.create({
+            data: {
+              workflowId,
+              name: DROPPED_STATE,
+              category: "CANCELED",
+              position: Math.max(...states.map(({ position }) => position)) + 1,
+              isTerminal: true,
+            },
+          }),
+        );
+      const transitions = await transaction.stateTransition.findMany({ where: { workflowId } });
+      await transaction.stateTransition.createMany({
+        data: missingDropMoves(dropped, states, transitions).map((move) => ({ workflowId, ...move })),
+      });
+      return dropped;
     });
   }
 

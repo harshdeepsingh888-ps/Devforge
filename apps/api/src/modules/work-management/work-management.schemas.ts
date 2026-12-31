@@ -451,6 +451,20 @@ export const addReviewStateSchema = {
 /** Something besides spaces, and short enough for the request size limit. */
 const commentContent = { type: "string", pattern: "\\S", maxLength: 5_000 } as const;
 
+export const dropWorkItemSchema = {
+  tags: ["Work Management"],
+  summary: "Say that nobody will do a work item",
+  description:
+    "Moves an open work item or an idea to the state Won't Do, which the workflow gets when it is first needed. It then counts neither as done nor as open. The reason is kept as a comment.",
+  params: transitionWorkItemSchema.params,
+  body: {
+    type: "object",
+    additionalProperties: false,
+    properties: { reason: commentContent },
+  },
+  response: transitionWorkItemSchema.response,
+};
+
 export const createCommentSchema = {
   tags: ["Work Item Comments"],
   summary: "Add a comment",

@@ -81,7 +81,8 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     return () => {
       isCurrent = false;
     };
-  }, [workspaceId, item.id, returns]);
+    // Deciding against an item leaves the reason as a comment.
+  }, [workspaceId, item.id, returns, item.workflowStateId]);
 
   // Again after every change, which is what adds a line here.
   useEffect(() => {

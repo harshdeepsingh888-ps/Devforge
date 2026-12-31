@@ -261,11 +261,15 @@ export function createMcpServer(
     {
       title: "Move a work item to another state",
       description:
-        'For example to "In Progress" or "Done". "Idea" puts work nobody has begun back with the ideas; any other state makes an idea real work.',
-      inputSchema: z.strictObject({ item: itemKey, state: words(255) }),
+        'For example to "In Progress" or "Done". "Idea" puts work nobody has begun back with the ideas; any other state makes an idea real work. "Won\'t Do" is for work the person decided against: it stays readable and counts neither as done nor as open.',
+      inputSchema: z.strictObject({
+        item: itemKey,
+        state: words(255),
+        reason: words(5_000).optional().describe("Why, kept as a comment. Give it with Won't Do"),
+      }),
       annotations: { ...CHANGES, destructiveHint: false },
     },
-    ({ item, state }) => change(() => assistant.moveItem(item, state)),
+    ({ item, state, reason }) => change(() => assistant.moveItem(item, state, reason)),
   );
 
   server.registerTool(

@@ -541,8 +541,10 @@ export class WorkspaceAssistant {
       this.reachableStates(item),
     ]);
 
+    const asked = key.trim().toUpperCase();
     return [
       await this.line(item),
+      ...(asked === item.key ? [] : [`It was ${asked} before it moved to another project. Use ${item.key} now.`]),
       `Reported by ${await this.nameOf(item.reporterUserId)} on ${day(item.createdAt)}, last changed ${day(item.updatedAt)}.`,
       `Can move to: ${next.join(", ") || "nothing"}`,
       ...(parent ? [`Part of: ${parent.key} ${parent.title}`] : []),
@@ -885,6 +887,19 @@ export class WorkspaceAssistant {
     return changed[0]
       ? `Moved ${await this.line(changed[0])}`
       : `Already there: ${await this.line(await this.findItem(item.key))}`;
+  }
+
+  async moveToProject(key: string, projectName: string): Promise<string> {
+    const [item, project] = await Promise.all([this.findItem(key), this.findProject(projectName)]);
+    if (item.projectId === project.id) return `Nothing to change: ${await this.line(item)}`;
+    const moved = await this.deps.workItemService.moveToProject({
+      workspaceId: this.workspaceId,
+      workItemId: item.id,
+      projectId: project.id,
+      actorUserId: this.userId,
+      via: this.via,
+    });
+    return `Moved ${item.key} to ${project.name}. It is now ${await this.line(moved)}`;
   }
 
   async changeBlocker(key: string, blockerKey: string, isBlocked: boolean): Promise<string> {

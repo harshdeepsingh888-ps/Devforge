@@ -6,6 +6,7 @@ import {
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
+  ProjectArchivedError,
   WorkItemCannotBeIdeaError,
   WorkItemStartStateInvalidError,
   WorkItemTextChangedError,
@@ -59,6 +60,10 @@ export function handleWorkManagementError(error: unknown, reply: FastifyReply) {
       message: error.message,
       data: error.current,
     });
+  }
+
+  if (error instanceof ProjectArchivedError) {
+    return reply.code(409).send({ error: error.code, message: error.message });
   }
 
   if (

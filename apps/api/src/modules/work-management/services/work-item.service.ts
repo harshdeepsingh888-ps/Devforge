@@ -27,6 +27,7 @@ import {
   WorkItemHierarchyCycleError,
   WorkItemHasChildrenError,
   WorkItemBlockerInvalidError,
+  ProjectArchivedError,
   WorkItemCannotBeIdeaError,
   WorkItemStartStateInvalidError,
   WorkItemTenantMismatchError,
@@ -181,6 +182,7 @@ export class WorkItemService {
     if (!project) {
       throw new WorkItemTenantMismatchError("Project not found in this workspace.");
     }
+    if (project.status === "ARCHIVED") throw new ProjectArchivedError();
 
     // Determine workflow
     let workflowId = params.workflowId;

@@ -19,6 +19,12 @@ export interface ProjectRepository {
     projectId: string,
     status: ProjectStatus,
   ): Promise<Project | null>;
+  /** Its key stays, because it is written in commits and links. */
+  rename(
+    workspaceId: string,
+    projectId: string,
+    name: string,
+  ): Promise<Project | null>;
   /**
    * Reserves the next work item number of a project, or null when the project
    * does not exist. A number is never handed out twice, even to requests that
@@ -106,6 +112,19 @@ export class InMemoryProjectRepository
     this.projects.set(projectId, updatedProject);
 
     return updatedProject;
+  }
+
+  async rename(
+    workspaceId: string,
+    projectId: string,
+    name: string,
+  ): Promise<Project | null> {
+    const project = await this.findById(workspaceId, projectId);
+    if (!project) return null;
+
+    const renamed: Project = { ...project, name, updatedAt: new Date().toISOString() };
+    this.projects.set(projectId, renamed);
+    return renamed;
   }
 
   async allocateItemNumber(

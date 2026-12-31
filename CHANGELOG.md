@@ -13,6 +13,9 @@ date. Smaller changes are in the
   left and what was worked on last, the project touched last first. Claude is told the same
   when it looks at the workspace.
   ([#116](https://github.com/harshdeepsingh888-ps/Devforge/pull/116))
+- **A project can be renamed** from its menu in the sidebar. Its key stays, so CR-42 is still
+  CR-42 in commits and links.
+  ([#117](https://github.com/harshdeepsingh888-ps/Devforge/pull/117))
 
 ### Changed
 
@@ -27,8 +30,17 @@ date. Smaller changes are in the
 - On a phone the name on the landing page stands on one line, as on a computer.
   ([#115](https://github.com/harshdeepsingh888-ps/Devforge/pull/115))
 
+### Fixed
+
+- An archived project takes no new items until it is restored. A link to an item that was
+  deleted says so. On a phone, Escape closes the navigation.
+  ([#117](https://github.com/harshdeepsingh888-ps/Devforge/pull/117))
+
 ### Security
 
+- Only an owner or admin can connect a repository. The screen said so already, the server
+  let a developer do it.
+  ([#117](https://github.com/harshdeepsingh888-ps/Devforge/pull/117))
 - **Guessing passwords is stopped early.** After 10 wrong passwords for an account from one
   address, signing in there has to wait up to 15 minutes. Guessing from many addresses is
   limited too. ([#110](https://github.com/harshdeepsingh888-ps/Devforge/pull/110))

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Plus, X } from "lucide-react";
 
 import { api } from "../api/api";
@@ -115,10 +115,15 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   const [itemToDelete, setItemToDelete] = useState<WorkItem | null>(null);
 
   const [isAddingReview, setIsAddingReview] = useState(false);
+  /** Somebody followed a link to an item that is not here. */
+  const [isItemGone, setIsItemGone] = useState(false);
+  const deletedHereRef = useRef<string | null>(null);
 
   const role = workspace.membership?.role;
   const canEdit = role !== "VIEWER";
   const canManage = role === "OWNER" || role === "ADMIN";
+  const isArchived = project.status === "ARCHIVED";
+  const canAdd = canEdit && !isArchived;
   const isLoading = itemsLoadedFor !== project.id && !loadError;
 
   // The open item is not reset here: it comes from the address, and a new
@@ -128,6 +133,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
     setItemsLoadedFor(null);
     setLoadError(null);
     setMoveError(null);
+    setIsItemGone(false);
 
     const load = async (): Promise<void> => {
       const [loadedItems, workflows] = await Promise.all([
@@ -206,6 +212,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   };
 
   const handleDeleted = (itemId: string): void => {
+    deletedHereRef.current = itemId;
     setItems((current) => current.filter(({ id }) => id !== itemId));
     setItemToDelete(null);
 
@@ -230,9 +237,14 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
   // dropped from the address instead of leaving an empty panel behind.
   useEffect(() => {
     if (itemIsMissing) {
+      if (deletedHereRef.current !== selectedItemId) setIsItemGone(true);
       onItemNotFound();
     }
-  }, [itemIsMissing, onItemNotFound]);
+  }, [itemIsMissing, onItemNotFound, selectedItemId]);
+  const hasOpenItem = selection.state === "open";
+  useEffect(() => {
+    if (hasOpenItem) setIsItemGone(false);
+  }, [hasOpenItem]);
 
   const found = useMemo(() => filterItems(items, filters), [items, filters]);
   const isInView = (item: WorkItem): boolean => isIdea(item) === (view === "IDEAS");
@@ -281,7 +293,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           workspaceId={workspace.id}
           projectId={project.id}
           ideas={shown}
-          canEdit={canEdit}
+          canEdit={canAdd}
           isFilteredOut={inView.length > 0}
           states={workflow?.states ?? []}
           onAdded={(idea) => void handleCreated(idea)}
@@ -293,17 +305,19 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
       return (
         <Notice title="Nothing in the forge yet">
           <p>
-            {canEdit
-              ? `The first item starts in ${workflow?.states[0]?.name ?? "the first state"} and moves across the board from there.`
-              : "Items appear here once someone adds them."}
+            {isArchived
+              ? "This project was archived before anything was added."
+              : canEdit
+                ? `The first item starts in ${workflow?.states[0]?.name ?? "the first state"} and moves across the board from there.`
+                : "Items appear here once someone adds them."}
           </p>
-          {canEdit && (
+          {canAdd && (
             <button type="button" onClick={openNewItem} className={`${BUTTON_PRIMARY} mt-4`}>
               <Plus className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
               New item
             </button>
           )}
-          {canEdit && items.length === 0 && (
+          {canAdd && items.length === 0 && (
             <FillFromRepository workspaceId={workspace.id} projectName={project.name} />
           )}
         </Notice>
@@ -383,9 +397,29 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onView={setView}
           filters={filters}
           onFilters={setFilters}
-          canCreate={canEdit}
+          canCreate={canAdd}
           onCreate={openNewItem}
         />
+
+        {isArchived && (
+          <p className="mx-4 mb-3 text-[13px] text-ink-muted md:mx-6">
+            This project is archived, so nothing can be added.{" "}
+            {canManage
+              ? "Restore it from its menu in the sidebar."
+              : "An owner or admin can restore it."}
+          </p>
+        )}
+        {isItemGone && (
+          <div
+            role="status"
+            className="mx-4 mb-3 flex items-center justify-between gap-3 rounded-md border border-line-strong px-3 py-2.5 text-sm md:mx-6"
+          >
+            The item you opened is not in this project. It may have been deleted.
+            <button type="button" onClick={() => setIsItemGone(false)} aria-label="Dismiss">
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        )}
 
         {moveError && (
           <div
@@ -418,7 +452,7 @@ export const WorkStream: React.FC<WorkStreamProps> = ({
           onMove={moveItem}
           onDeleteRequest={setItemToDelete}
           onSelectItem={(target) => onSelectItem(target.id)}
-          onAddChild={(parent) => setCreating({ parent })}
+          onAddChild={isArchived ? undefined : (parent) => setCreating({ parent })}
         />
       )}
 

@@ -36,6 +36,16 @@ export class WorkItemHierarchyCycleError extends Error {
   }
 }
 
+/** An archived project is over. What is in it can still be read and tidied up. */
+export class ProjectArchivedError extends Error {
+  readonly code = "PROJECT_ARCHIVED";
+
+  constructor() {
+    super("This project is archived. An owner or admin has to restore it before anything is added.");
+    this.name = "ProjectArchivedError";
+  }
+}
+
 /** Only what nobody has begun can go back to being an idea. */
 export class WorkItemCannotBeIdeaError extends Error {
   readonly code = "WORK_ITEM_CANNOT_BE_IDEA";

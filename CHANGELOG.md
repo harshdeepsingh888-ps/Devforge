@@ -7,6 +7,13 @@ date. Smaller changes are in the
 
 ## 1 January 2027
 
+### Changed
+
+- **Questions for you no longer stay hidden in a note.** When Claude leaves a note in which something
+  waits for your answer or decision, DevForge asks it to put that as a question on the item, so that it
+  stands on your Overview.
+  ([#144](https://github.com/harshdeepsingh888-ps/Devforge/pull/144))
+
 ### Security
 
 - **Nobody is put into a workspace without their consent.** An owner or admin could add an account by its

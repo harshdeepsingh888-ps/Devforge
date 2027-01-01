@@ -639,7 +639,8 @@ test("an assistant writes down a release and reads what waits for the next", asy
 test("the note one assistant leaves is the first thing the next one reads", async (t) => {
   const { call, project } = await atWork(t);
   await call("create_items", { project, items: [{ type: "TASK", title: "Go on" }] });
-  await call("leave_note", { project, text: "Login works.\nNext: logout." });
+  const left = await call("leave_note", { project, text: "Login works.\nNext: logout." });
+  assert.match(left.text, /Then ask that as well, in a comment with needs_answer/);
 
   const { text } = await call("get_project_status", { project });
   assert.match(text, /Where it was left, written by Ada Lovelace through an assistant on \S+:\nLogin works\.\nNext: logout\./);

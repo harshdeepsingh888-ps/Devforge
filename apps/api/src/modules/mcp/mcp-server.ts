@@ -29,7 +29,7 @@ const INSTRUCTIONS = `DevForge keeps track of a team's software work: projects, 
 - Where get_workspace lists a state In Review, work that is written but not yet tried out or approved goes there, not to Done.
 - "blocked by CR-3" means that an item waits for CR-3. Say so, and offer to work on what it waits for instead of starting it. Record what blocks an item with set_blocker, only when the person said so or you ran into it.
 - When you stop before an item is finished, comment on it: what works, what does not, and the next step.
-- When the work cannot go on without the person and they are not there to ask, put the question in a comment with "needs_answer": true. It waits for them on their Overview. When they answer you here instead, write the answer down in a comment with "is_answer": true.
+- When something waits for an answer or a decision of the person, even while other work goes on, and they are not there to ask, put the question in a comment on its item with "needs_answer": true. It waits for them on their Overview; a note does not. When they answer you here instead, write the answer down in a comment with "is_answer": true.
 - When a working session ends, use leave_note once for the project as a whole. The next reader, a person or another assistant, starts from it. No passwords or keys in it.
 - An item in progress with no note and no commit may never have been begun. Say so and ask; do not guess.
 - Something the person may do one day, but has not decided on, is an idea: add it with "idea": true. Ideas are not counted as work. When the person decides to do one, move it to a state.
@@ -363,7 +363,7 @@ export function createMcpServer(
         needs_answer: z
           .boolean()
           .optional()
-          .describe("True for a question the person has to answer before the work can go on"),
+          .describe("True for a question that waits for the person's answer or decision"),
         is_answer: z
           .boolean()
           .optional()
@@ -380,7 +380,7 @@ export function createMcpServer(
     {
       title: "Write down where the project was left",
       description:
-        "For the end of a working session: what works now, what does not yet, and the next step, naming the items. The next reader sees it first in get_project_status. It stands beside comments on single items and cannot be changed later.",
+        "For the end of a working session: what works now, what does not yet, and the next step, naming the items. The next reader sees it first in get_project_status. It stands beside comments on single items and cannot be changed later. A question in it does not reach the person: ask it with add_comment.",
       inputSchema: z.strictObject({ project, text: words(PROJECT_NOTE_LIMIT) }),
       annotations: ADDS,
     },

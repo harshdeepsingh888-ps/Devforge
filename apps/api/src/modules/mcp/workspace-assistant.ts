@@ -1028,7 +1028,7 @@ export class WorkspaceAssistant {
       assistantName: this.assistantName,
     });
     if (!isLeft) throw new Refusal(`${project.key} was deleted a moment ago.`);
-    return `Left the note on ${project.key}. It is the first thing the next reader sees.`;
+    return `Left the note on ${project.key}. It is the first thing the next reader sees. Does anything in it wait for the person to answer or decide? Then ask that as well, in a comment with needs_answer on its item, unless it waits there already: a note is not on their Overview.`;
   }
 
   async proposeDecision({ items = [], project, ...text }: NewDecision): Promise<string> {

@@ -7,6 +7,15 @@ date. Smaller changes are in the
 
 ## 2 January 2027
 
+### Added
+
+- **Other assistants than Claude.** The Claude page now asks which assistant you use, and has the steps
+  for Codex and Gemini CLI as well. Any other one gets the address, or a key if it cannot sign in. They
+  all read and write the same status, so one can go on where another stopped, and everybody sees whose
+  assistant did what. The steps for Codex and Gemini CLI follow their source code and were not tried
+  with the programs themselves yet.
+  ([#146](https://github.com/harshdeepsingh888-ps/Devforge/pull/146))
+
 ### Fixed
 
 What a test of every feature, on a computer and a phone, turned up.

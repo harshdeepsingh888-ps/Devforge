@@ -32,25 +32,11 @@ export const passwordChangedMessage = (
     "Your password is changed.",
     endedSessions > 0 &&
       "Everywhere else you were signed in is signed out within 15 minutes.",
-    disconnected > 0 && "Claude is disconnected; connect it again.",
+    disconnected > 0 && "Your assistants are disconnected; connect them again.",
   ]
     .filter(Boolean)
     .join(" ");
 
-/** What to say to Claude in the folder of a project's code. */
+/** What to say to an assistant in the folder of a project's code. */
 export const fillRequest = (projectName: string): string =>
   `Look at this repository and fill the DevForge project "${projectName}" from it.`;
-
-/**
- * Adds DevForge to Claude Code and opens the browser to sign in. The semicolon works
- * in PowerShell and in the terminals of a Mac or Linux.
- */
-export const claudeSignInCommand = (origin: string): string =>
-  `claude mcp add --scope user --transport http devforge ${origin}/mcp; claude mcp login devforge`;
-
-/**
- * What to run once in a terminal. For every folder on the computer ("user"),
- * because one workspace holds the projects of several repositories.
- */
-export const claudeCodeCommand = (origin: string, key: string): string =>
-  `claude mcp add --scope user --transport http devforge ${origin}/mcp --header "Authorization: Bearer ${key}"`;

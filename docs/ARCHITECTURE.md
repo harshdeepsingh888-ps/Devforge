@@ -121,7 +121,8 @@ decides.
   person sees who asks, picks a workspace and presses Allow. A connection acts for one
   person in one workspace, only at `/mcp`, and ends in the same ways as a key.
   - The answer can go to Claude's own address or to a program on the person's computer,
-    and nowhere else.
+    and nowhere else. Codex, Gemini CLI, VS Code and OpenCode take it on the computer. One whose
+    answer goes through its maker's website, such as Antigravity, needs an access key.
   - The tokens are signed and never stored. The connection's row says which count, so
     removing the row ends them at once.
   - An access token lasts an hour. Each renewal retires the refresh token before it, but

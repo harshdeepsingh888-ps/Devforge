@@ -67,7 +67,8 @@ export function cleanName(name: unknown): string {
 
 /**
  * The name others read beside the person's: "Claude Code" for "Claude Code (devforge)",
- * where Claude Code adds what its owner called this server. Null when it gave no name.
+ * where Claude Code adds what its owner called this server, and "Gemini CLI" for "Gemini
+ * CLI MCP Client". Null when it gave no name.
  */
 export const shortName = (name: string): string | null =>
-  name === UNNAMED ? null : name.replace(/ \([^()]*\)$/, "");
+  name === UNNAMED ? null : name.replace(/ \([^()]*\)$/, "").replace(/ MCP Client$/i, "");

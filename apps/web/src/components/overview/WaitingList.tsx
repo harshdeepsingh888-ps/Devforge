@@ -2,6 +2,7 @@ import React from "react";
 
 import { RouteLink } from "../../context/NavigateContext";
 import { useWaiting } from "../../context/WaitingContext";
+import { commentAnchor } from "../../services/comments";
 import { withoutMarks } from "../../services/formatted-text";
 import { daysAgo, signature } from "../../services/standing";
 import type { WaitingItem } from "../../types/api.types";
@@ -45,6 +46,7 @@ export const WaitingList: React.FC<{ workspaceId: string }> = ({ workspaceId }) 
           <Row key={id} what="Answer">
             <RouteLink
               to={{ kind: "work-item", workspaceId, projectId: item.project.id, itemId: item.id }}
+              suffix={commentAnchor(id)}
               className={LINK}
             >
               {item.title}

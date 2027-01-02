@@ -11,6 +11,8 @@ export interface NavigateOptions {
    * address does not erase what the app recorded about how it was reached.
    */
   state?: unknown;
+  /** What follows the path in the address: "?view=list", or "#comment-1". */
+  suffix?: string;
 }
 
 /**
@@ -18,9 +20,9 @@ export interface NavigateOptions {
  * forward buttons. Navigating writes the address with the History API; it
  * never reloads the page.
  *
- * The query string is not part of a route. A navigation drops it, which is
- * what the invite flow wants: its token is stripped from the address bar
- * and must not come back.
+ * The query string is not part of a route. A navigation drops it unless it
+ * brings its own, which is what the invite flow wants: its token is stripped
+ * from the address bar and must not come back.
  */
 export function useRoute(): {
   route: AppRoute;
@@ -56,7 +58,7 @@ export function useRoute(): {
         window.history[options.replace ? "replaceState" : "pushState"](
           state,
           "",
-          target,
+          target + (options.suffix ?? ""),
         );
       }
 

@@ -1,7 +1,8 @@
 import React from "react";
 
 import { RouteLink } from "../../context/NavigateContext";
-import type { ProjectView } from "../../services/project-look";
+import { NO_FILTERS } from "../../services/board";
+import { writeLook, type ProjectView } from "../../services/project-look";
 
 const VIEWS: { view: ProjectView; label: string }[] = [
   { view: "BOARD", label: "Board" },
@@ -25,8 +26,8 @@ export const ProjectTabs: React.FC<{
   onView?: (view: ProjectView) => void;
 }> = ({ workspaceId, projectId, view, onView }) => (
   <nav aria-label="Project" className="flex gap-4 self-stretch text-sm">
-    {onView ? (
-      VIEWS.map((option) => (
+    {VIEWS.map((option) =>
+      onView ? (
         <button
           key={option.view}
           type="button"
@@ -36,11 +37,16 @@ export const ProjectTabs: React.FC<{
         >
           {option.label}
         </button>
-      ))
-    ) : (
-      <RouteLink to={{ kind: "project", workspaceId, projectId }} className={tab(false)}>
-        Board
-      </RouteLink>
+      ) : (
+        <RouteLink
+          key={option.view}
+          to={{ kind: "project", workspaceId, projectId }}
+          suffix={writeLook({ view: option.view, filters: NO_FILTERS })}
+          className={tab(false)}
+        >
+          {option.label}
+        </RouteLink>
+      ),
     )}
     <RouteLink
       to={{ kind: "project-standing", workspaceId, projectId }}

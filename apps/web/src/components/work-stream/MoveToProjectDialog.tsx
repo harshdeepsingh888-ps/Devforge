@@ -42,6 +42,7 @@ export const MoveToProjectDialog: React.FC<{
         <label className="mt-4 block">
           <span className="mb-1 block text-[13px] text-ink-secondary">Project</span>
           <select
+            data-first-field
             value={targetId}
             required
             disabled={isMoving}

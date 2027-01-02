@@ -161,6 +161,7 @@ const DueDateDialog: React.FC<{
         }}
       >
         <input
+          data-first-field
           type="date"
           required
           min={DUE_DATE_MIN}
@@ -208,6 +209,7 @@ const DropDialog: React.FC<{
             Why not? (optional, a comment on each)
           </span>
           <GrowingText
+            data-first-field
             value={text}
             onChange={(event) => setText(event.target.value)}
             className="field min-h-20"

@@ -4,7 +4,12 @@ import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { api } from "../../api/api";
 import { formatWhen, personLabel, throughAssistant } from "../../services/activity-labels";
 import { ApiError } from "../../services/api-client";
-import { COMMENT_MAX_LENGTH, commentRights, isEdited } from "../../services/comments";
+import {
+  COMMENT_MAX_LENGTH,
+  commentAnchor,
+  commentRights,
+  isEdited,
+} from "../../services/comments";
 import type { Comment, WorkspaceRole } from "../../types/api.types";
 import { Avatar } from "../ui/Avatar";
 import { Dialog } from "../ui/Dialog";
@@ -101,7 +106,7 @@ export const CommentEntry: React.FC<CommentEntryProps> = ({
   };
 
   return (
-    <li className="flex gap-3">
+    <li id={commentAnchor(comment.id).slice(1)} className="flex gap-3">
       <Avatar
         name={comment.author?.displayName}
         tone={comment.authorUserId}

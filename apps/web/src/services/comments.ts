@@ -3,6 +3,9 @@
 import type { Comment, WorkspaceRole } from "../types/api.types.ts";
 
 /** The server's limit. */
+/** Where one comment is on its item's page, as the end of an address. */
+export const commentAnchor = (commentId: string): string => `#comment-${commentId}`;
+
 export const COMMENT_MAX_LENGTH = 5_000;
 
 /** The server decides; this only keeps buttons that would be refused away. */

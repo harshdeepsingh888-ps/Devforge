@@ -7,6 +7,7 @@ import { ItemKey, TypeMark } from "../components/ui/WorkItemMarks";
 import { ALERT } from "../components/ui/controls";
 import { RouteLink } from "../context/NavigateContext";
 import { formatWhen } from "../services/activity-labels";
+import { commentAnchor } from "../services/comments";
 import {
   SEARCH_FIELD_ID,
   SEARCH_TEXT_MAX,
@@ -175,7 +176,11 @@ const Results: React.FC<{ workspaceId: string; for: string; result: SearchResult
               <p className="[overflow-wrap:anywhere]">{marked(excerpt)}</p>
               <p className={DETAILS}>
                 {signature(author)} on{" "}
-                <RouteLink to={toItem(item)} className="text-ink-secondary hover:text-ink hover:underline">
+                <RouteLink
+                  to={toItem(item)}
+                  suffix={commentAnchor(id)}
+                  className="text-ink-secondary hover:text-ink hover:underline"
+                >
                   {item.key} {item.title}
                 </RouteLink>
                 , {formatWhen(at)}

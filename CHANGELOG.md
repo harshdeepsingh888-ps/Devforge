@@ -5,6 +5,22 @@ numbered releases: every change goes live from `main`, so entries are grouped by
 date. Smaller changes are in the
 [merged pull requests](https://github.com/harshdeepsingh888-ps/Devforge/pulls?q=is%3Apr+is%3Amerged).
 
+## 2 January 2027
+
+### Fixed
+
+What a test of every feature, on a computer and a phone, turned up.
+
+- **A question opens where it is asked.** From the Overview it opened the item at its top, with the
+  question out of sight further down. A comment found by searching opens in its place too.
+- **The Status page leads to the List and the Ideas**, not only to the Board.
+- The box for the reason is ready to type in when you decide against an item. Before, a reason typed
+  straight away was lost.
+- Search results show what was written without the signs for boxes, headings and bold text.
+- Browser tabs are named after the decision, the sign-in or the list of workspaces that is open in them.
+- On a phone, Decisions and GitHub no longer say their name twice.
+  ([#145](https://github.com/harshdeepsingh888-ps/Devforge/pull/145))
+
 ## 1 January 2027
 
 ### Changed

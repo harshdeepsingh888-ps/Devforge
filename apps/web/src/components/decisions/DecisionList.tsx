@@ -5,6 +5,7 @@ import { api } from "../../api/api";
 import { RouteLink } from "../../context/NavigateContext";
 import { usePeople } from "../../context/PeopleContext";
 import { useLoad } from "../../hooks/useLoad";
+import { useTitle } from "../../hooks/useTitle";
 import { canPropose, formatDate, groupDecisions } from "../../services/decisions";
 import { signature } from "../../services/standing";
 import type { DecisionSummary, Project, Workspace } from "../../types/api.types";
@@ -22,7 +23,9 @@ export const DecisionList: React.FC<{
     () => api.getDecisions(workspace.id),
     { isLive: true },
   );
+  useTitle("Decisions");
   const mayPropose = canPropose(workspace.membership?.role);
+  const hasButton = mayPropose && data !== null && data.length > 0;
   const newDecision = (
     <RouteLink
       to={{ kind: "new-decision", workspaceId: workspace.id }}
@@ -35,9 +38,11 @@ export const DecisionList: React.FC<{
 
   return (
     <>
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-2 md:px-6">
-        <h1 className="font-display text-xl">Decisions</h1>
-        {mayPropose && data && data.length > 0 && newDecision}
+      <header
+        className={`${hasButton ? "flex" : "hidden md:flex"} min-h-14 shrink-0 items-center justify-end gap-4 border-b border-line px-4 md:justify-between md:px-6 md:pt-3`}
+      >
+        <h1 className="hidden font-display text-xl md:block">Decisions</h1>
+        {hasButton && newDecision}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-6">

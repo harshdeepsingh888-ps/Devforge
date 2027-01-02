@@ -34,6 +34,7 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
   const mayCheck = data?.canConnect === true && role !== undefined && role !== "VIEWER";
   const repositories = data?.repositories ?? [];
   const projects = data?.projects ?? [];
+  const hasButton = mayConnect && repositories.length > 0;
   const isOpen = ({ status }: Project): boolean => status !== "ARCHIVED";
   const chosen =
     dialog && "repositoryId" in dialog
@@ -60,9 +61,11 @@ export const RepositoryList: React.FC<{ workspace: Workspace }> = ({ workspace }
 
   return (
     <>
-      <header className="flex min-h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 py-2 md:px-6">
-        <h1 className="font-display text-xl">GitHub</h1>
-        {mayConnect && repositories.length > 0 && connect}
+      <header
+        className={`${hasButton ? "flex" : "hidden md:flex"} min-h-14 shrink-0 items-center justify-end gap-4 border-b border-line px-4 md:justify-between md:px-6 md:pt-3`}
+      >
+        <h1 className="hidden font-display text-xl md:block">GitHub</h1>
+        {hasButton && connect}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-8 md:px-6">

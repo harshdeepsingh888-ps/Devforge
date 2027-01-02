@@ -150,6 +150,16 @@ test("nobody finds what is in a workspace of others", async (t) => {
   assert.equal((await mine.send("GET", `/${theirs.workspaceId}/search?text=secret`)).status, 404);
 });
 
+test("an excerpt has the words without what marks them up", async (t) => {
+  const { search, add, comment } = await setup(t);
+  await add("Hosting", "## Steps\n\n- [x] image\n- [ ] the **privacy** page in `legal.ts`\n* 2 * 3 * 4");
+  await comment("```\nprivacy --check\n```");
+
+  const result = await search("privacy");
+  assert.equal(result.items[0]!.excerpt, "Steps • image • the privacy page in legal.ts • 2 * 3 * 4");
+  assert.equal(result.comments[0]!.excerpt, "privacy --check");
+});
+
 test("a search needs something to look for", async (t) => {
   const { send, workspaceId } = await setup(t);
   for (const query of ["", "?text=", "?text=a", "?text=%20%20", `?text=${"a".repeat(201)}`]) {

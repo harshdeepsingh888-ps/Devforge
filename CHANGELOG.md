@@ -19,6 +19,8 @@ What a test of every feature, on a computer and a phone, turned up.
 - Search results show what was written without the signs for boxes, headings and bold text.
 - Browser tabs are named after the decision, the sign-in or the list of workspaces that is open in them.
 - On a phone, Decisions and GitHub no longer say their name twice.
+- Registering twice at the same moment with one email says that the account exists, instead of failing
+  with an error.
   ([#145](https://github.com/harshdeepsingh888-ps/Devforge/pull/145))
 
 ## 1 January 2027

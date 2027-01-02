@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../../../../generated/prisma/client.js";
 import { prisma } from "../../../../infrastructure/database/prisma.js";
+import { EmailAlreadyRegisteredError } from "../../auth.errors.js";
 import type {
   AuthUser,
   CreateUserInput,
@@ -19,16 +20,25 @@ export class PrismaUserRepository
   async create(
     input: CreateUserInput,
   ): Promise<AuthUser> {
-    const user = await this.database.user.create({
-      data: {
-        email: input.email,
-        passwordHash: input.passwordHash,
-        displayName: input.displayName,
-        ...(input.demoExpiresAt !== undefined && {
-          demoExpiresAt: new Date(input.demoExpiresAt),
-        }),
-      },
-    });
+    const user = await this.database.user
+      .create({
+        data: {
+          email: input.email,
+          passwordHash: input.passwordHash,
+          displayName: input.displayName,
+          ...(input.demoExpiresAt !== undefined && {
+            demoExpiresAt: new Date(input.demoExpiresAt),
+          }),
+        },
+      })
+      .catch((error: unknown) => {
+        // Two requests at once: both found the address free, and one was faster.
+        // The address is the only thing here that has to be unique.
+        if ((error as { code?: unknown } | null)?.code === "P2002") {
+          throw new EmailAlreadyRegisteredError();
+        }
+        throw error;
+      });
 
     return toAuthUser(user);
   }

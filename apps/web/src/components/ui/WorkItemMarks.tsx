@@ -42,10 +42,12 @@ const PRIORITY_MARKS: Record<
   URGENT: { icon: Flame, tone: "text-danger" },
 };
 
+/* The words of a mark stand on the line of the text beside it, and the icon at their middle. */
+
 /** Only the icon, where the name stands beside it. */
 export const TypeIcon: React.FC<{ type: WorkItemType | undefined }> = ({ type }) => {
   const { icon: Icon, tone } = TYPE_MARKS[type ?? "TASK"] ?? TYPE_MARKS.TASK;
-  return <Icon className={`h-3.5 w-3.5 shrink-0 ${tone}`} strokeWidth={2} aria-hidden="true" />;
+  return <Icon className={`h-3.5 w-3.5 shrink-0 self-center ${tone}`} strokeWidth={2} aria-hidden="true" />;
 };
 
 /** The type's icon and name: "Bug", "Feature". */
@@ -54,7 +56,7 @@ export const TypeMark: React.FC<{
   className?: string;
 }> = ({ type, className = "" }) => (
   <span
-    className={`inline-flex items-center gap-1.5 text-xs font-medium text-ink-secondary ${className}`}
+    className={`inline-flex items-baseline gap-1.5 text-xs font-medium text-ink-secondary ${className}`}
   >
     <TypeIcon type={type} />
     <span>{typeLabel(type)}</span>
@@ -73,9 +75,9 @@ export const PriorityMark: React.FC<{
   return (
     <span
       title={`${priorityLabel(key)} priority`}
-      className={`inline-flex items-center gap-1 text-xs font-medium ${mark.tone} ${className}`}
+      className={`inline-flex items-baseline gap-1 text-xs font-medium ${mark.tone} ${className}`}
     >
-      <Icon className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
+      <Icon className="h-3.5 w-3.5 shrink-0 self-center" strokeWidth={2.25} aria-hidden="true" />
       <span>{priorityLabel(key)}</span>
     </span>
   );
@@ -100,9 +102,9 @@ export const DueMark: React.FC<{
 
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium ${DUE_TONES[urgency]} ${className}`}
+      className={`inline-flex items-baseline gap-1 whitespace-nowrap text-xs font-medium ${DUE_TONES[urgency]} ${className}`}
     >
-      <CalendarClock className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <CalendarClock className="h-3.5 w-3.5 shrink-0 self-center" strokeWidth={2} aria-hidden="true" />
       <span>{isBrief && urgency === "late" ? "Overdue" : label}</span>
     </span>
   );
@@ -111,8 +113,8 @@ export const DueMark: React.FC<{
 /** On work that somebody chose to be done before everything else. */
 export const NextMark: React.FC<{ isNext: boolean | undefined }> = ({ isNext }) =>
   isNext ? (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-accent">
-      <ListStart className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-xs font-medium text-accent">
+      <ListStart className="h-3.5 w-3.5 shrink-0 self-center" strokeWidth={2} aria-hidden="true" />
       <span>Do next</span>
     </span>
   ) : null;
@@ -120,8 +122,8 @@ export const NextMark: React.FC<{ isNext: boolean | undefined }> = ({ isNext }) 
 /** An open epic or feature with nothing left to do in it. */
 export const FinishedInsideMark: React.FC<{ isFinished: boolean }> = ({ isFinished }) =>
   isFinished ? (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-cool">
-      <CheckCheck className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+    <span className="inline-flex items-baseline gap-1 whitespace-nowrap text-xs font-medium text-cool">
+      <CheckCheck className="h-3.5 w-3.5 shrink-0 self-center" strokeWidth={2} aria-hidden="true" />
       <span>All in it done</span>
     </span>
   ) : null;
@@ -131,9 +133,9 @@ export const BlockedMark: React.FC<{ by: readonly string[] | undefined }> = ({ b
   by.length === 0 ? null : (
     <span
       title={`Blocked by ${by.join(", ")}`}
-      className="inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium text-warn"
+      className="inline-flex items-baseline gap-1 whitespace-nowrap text-xs font-medium text-warn"
     >
-      <Hourglass className="h-3.5 w-3.5 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <Hourglass className="h-3.5 w-3.5 shrink-0 self-center" strokeWidth={2} aria-hidden="true" />
       <span>
         Blocked by {by[0]}
         {by.length > 1 && ` and ${by.length - 1} more`}

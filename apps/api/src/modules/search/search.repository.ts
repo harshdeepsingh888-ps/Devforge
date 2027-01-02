@@ -46,6 +46,15 @@ const wordsOf = (text: string): string[] => text.split(/\s+/).filter(Boolean).sl
 /** In a LIKE pattern these have a meaning of their own, which nobody means who types them. */
 const asTyped = (word: string): string => word.replace(/[\\%_]/g, "\\$&");
 
+/** An excerpt is one line of plain words, so what marks a heading, a box or bold text is left out. */
+const withoutMarks = (text: string): string =>
+  text
+    .replace(/^[ \t]*```.*$/gm, "")
+    .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]*[-*][ \t]+(?:\[[ xX]\][ \t]+)?/gm, "• ")
+    .replace(/\*\*(\S(?:[^*\n]*\S)?)\*\*/g, "$1")
+    .replace(/`([^`\n]+)`/g, "$1");
+
 export function excerptOf(text: string, words: readonly string[]): string {
   const line = text.replace(/\s+/g, " ").trim();
   if (line.length <= EXCERPT_LENGTH) return line;
@@ -230,11 +239,13 @@ export class PrismaSearchRepository implements SearchRepository {
         state: item.workflowState.name,
         isIdea: item.ideaSince !== null,
         excerpt:
-          item.description && holds(item.description) ? excerptOf(item.description, words) : null,
+          item.description && holds(item.description)
+            ? excerptOf(withoutMarks(item.description), words)
+            : null,
       })),
       comments: firstOf("comments", comments).map((comment) => ({
         id: comment.id,
-        excerpt: excerptOf(comment.content, words),
+        excerpt: excerptOf(withoutMarks(comment.content), words),
         by: comment.author.displayName,
         byAssistant: comment.byAssistant,
         assistantName: comment.assistantName,
@@ -243,7 +254,7 @@ export class PrismaSearchRepository implements SearchRepository {
       })),
       notes: firstOf("notes", notes).map((note) => ({
         id: note.id,
-        excerpt: excerptOf(note.content, words),
+        excerpt: excerptOf(withoutMarks(note.content), words),
         by: note.author.displayName,
         byAssistant: note.byAssistant,
         assistantName: note.assistantName,
@@ -264,8 +275,10 @@ export class PrismaSearchRepository implements SearchRepository {
         title: decision.title,
         status: decision.status,
         excerpt: excerptOf(
-          [decision.decision, decision.context, decision.consequences].find(holds) ??
-            decision.decision,
+          withoutMarks(
+            [decision.decision, decision.context, decision.consequences].find(holds) ??
+              decision.decision,
+          ),
           words,
         ),
       })),

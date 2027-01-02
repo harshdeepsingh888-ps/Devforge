@@ -60,7 +60,10 @@ const Shell: React.FC<AppShellProps> = ({
   const { reload } = usePeople();
 
   const navigate = useNavigate();
-  useTitle(!activeProject && sidebar.openSection ? SECTION_NAMES[sidebar.openSection] : null);
+  const { openSection } = sidebar;
+  // Each page of the decisions has a name of its own.
+  const isNamedHere = !activeProject && openSection && openSection !== "decisions";
+  useTitle(isNamedHere ? SECTION_NAMES[openSection] : null);
   useEffect(() => {
     const openSearch = (event: KeyboardEvent): void => {
       const isPressed = IS_MAC

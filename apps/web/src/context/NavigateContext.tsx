@@ -21,21 +21,23 @@ export function useNavigate(): Navigate {
  */
 export const RouteLink: React.FC<{
   to: AppRoute;
+  /** What follows the path in the address: "?view=list", or "#comment-1". */
+  suffix?: string;
   className?: string;
   title?: string;
   /** It leads to where the person already is. */
   isCurrent?: boolean;
   children: React.ReactNode;
-}> = ({ to, className, title, isCurrent = false, children }) => {
+}> = ({ to, suffix = "", className, title, isCurrent = false, children }) => {
   const navigate = useNavigate();
 
   return (
     <a
-      href={buildPath(to)}
+      href={buildPath(to) + suffix}
       onClick={(event) => {
         if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         event.preventDefault();
-        navigate(to);
+        navigate(to, { suffix });
       }}
       aria-current={isCurrent ? "page" : undefined}
       className={className}

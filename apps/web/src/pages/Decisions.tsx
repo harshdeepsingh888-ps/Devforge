@@ -5,6 +5,7 @@ import { DecisionForm } from "../components/decisions/DecisionForm";
 import { DecisionList } from "../components/decisions/DecisionList";
 import { DecisionView } from "../components/decisions/DecisionView";
 import { useNavigate } from "../context/NavigateContext";
+import { useTitle } from "../hooks/useTitle";
 import { canPropose, draftKey } from "../services/decisions";
 import type { AppRoute } from "../services/routes";
 import type { Project, Workspace } from "../types/api.types";
@@ -40,6 +41,7 @@ export const Decisions: React.FC<DecisionsProps> = ({ route, workspace, projects
 
 const NewDecision: React.FC<Omit<DecisionsProps, "route">> = ({ workspace, projects }) => {
   const navigate = useNavigate();
+  useTitle("New decision");
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-12 pt-6 md:px-6 md:pt-8">

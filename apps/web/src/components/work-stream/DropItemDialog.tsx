@@ -56,6 +56,7 @@ export const DropItemDialog: React.FC<{
         <label className="mt-4 block">
           <span className="mb-1 block text-[13px] text-ink-secondary">Why not? (optional)</span>
           <GrowingText
+            data-first-field
             value={reason}
             disabled={isSaving}
             onChange={(event) => setReason(event.target.value)}

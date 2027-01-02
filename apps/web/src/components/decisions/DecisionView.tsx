@@ -4,6 +4,7 @@ import { api } from "../../api/api";
 import { RouteLink } from "../../context/NavigateContext";
 import { usePeople } from "../../context/PeopleContext";
 import { useLoad } from "../../hooks/useLoad";
+import { useTitle } from "../../hooks/useTitle";
 import { ApiError } from "../../services/api-client";
 import { decisionRights, draftKey, formatDate } from "../../services/decisions";
 import { signature } from "../../services/standing";
@@ -52,6 +53,7 @@ export const DecisionView: React.FC<{
   const { data, error, reload, setData } = useLoad(`${workspace.id} ${decisionId}`, () =>
     api.getDecision(workspace.id, decisionId),
   );
+  useTitle(data?.title ?? "Decisions");
   const isMissing = error instanceof ApiError && error.statusCode === 404;
 
   return (

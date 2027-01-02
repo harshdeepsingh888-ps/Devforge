@@ -15,7 +15,7 @@ import {
   replacedDescription,
 } from "../../services/activity-labels";
 import { loadDraft, storeDraft } from "../../services/draft-storage";
-import { COMMENT_MAX_LENGTH, withPosted } from "../../services/comments";
+import { COMMENT_MAX_LENGTH, commentAnchor, withPosted } from "../../services/comments";
 import type {
   Comment,
   WorkItem,
@@ -83,6 +83,14 @@ export const ItemActivity: React.FC<ItemActivityProps> = ({
     };
     // Deciding against an item leaves the reason as a comment.
   }, [workspaceId, item.id, returns, item.workflowStateId]);
+
+  // A link to one comment, as on the Overview, leads to it and not to the top of the item.
+  const isLoaded = comments !== null;
+  useEffect(() => {
+    const { hash } = window.location;
+    if (!isLoaded || !hash.startsWith(commentAnchor(""))) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" });
+  }, [isLoaded]);
 
   // Again after every change, which is what adds a line here.
   useEffect(() => {

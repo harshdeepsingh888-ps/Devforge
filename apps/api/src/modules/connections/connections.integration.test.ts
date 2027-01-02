@@ -402,8 +402,8 @@ test("Connections — codes only ever go to Claude or to the person's own comput
   assert.equal((await allow(ada, hosted)).hostname, "claude.ai");
 });
 
-// What each sends was read in its own source on 2027-01-02: where the answer goes, and what
-// it adds. None of them was run here.
+// The names and addresses were read in the source of each on 2027-01-02 (OpenCode: in the
+// installed app). None of the programs was run here.
 test("Connections — Codex, Gemini CLI, VS Code and OpenCode get in the way they ask", async (t) => {
   const { app, origin, person, approve, works, connections } = await setup(t);
   const ada = await person();
@@ -415,11 +415,12 @@ test("Connections — Codex, Gemini CLI, VS Code and OpenCode get in the way the
       payload: new URLSearchParams(fields).toString(),
     });
 
-  for (const { name, registers, answerTo, extra = {}, resource = `${origin}/mcp` } of [
+  for (const { name, registers, answerTo, extra = {} } of [
     {
       name: "Codex",
-      registers: ["http://127.0.0.1:51234/callback/a1b2c3"],
-      answerTo: "http://127.0.0.1:51234/callback/a1b2c3",
+      // Without a port: it only has one once it listens.
+      registers: ["http://127.0.0.1/callback"],
+      answerTo: "http://127.0.0.1:51234/callback",
     },
     {
       name: "Gemini CLI MCP Client",
@@ -443,8 +444,6 @@ test("Connections — Codex, Gemini CLI, VS Code and OpenCode get in the way the
       name: "OpenCode",
       registers: ["http://127.0.0.1:19876/mcp/oauth/callback"],
       answerTo: "http://127.0.0.1:19876/mcp/oauth/callback",
-      // Older assistants do not say what they want to reach.
-      resource: "",
     },
   ]) {
     const registered = await app.inject({
@@ -473,14 +472,14 @@ test("Connections — Codex, Gemini CLI, VS Code and OpenCode get in the way the
       code_challenge: createHash("sha256").update(code_verifier).digest("base64url"),
       code_challenge_method: "S256",
       state: "a-state",
-      resource,
+      resource: `${origin}/mcp`,
     });
     assert.equal(answer.statusCode, 200, `${name}: ${answer.body}`);
     const back = new URL(answer.json().data.continueTo);
     assert.equal(back.origin + back.pathname, answerTo);
     assert.equal(back.searchParams.get("iss"), origin);
 
-    const shared = { client_id, ...(resource && { resource }) };
+    const shared = { client_id, resource: `${origin}/mcp` };
     const tokens = await form("/api/oauth/token", {
       ...shared,
       grant_type: "authorization_code",

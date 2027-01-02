@@ -2,9 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  claudeCodeCommand,
   fillRequest,
-  claudeSignInCommand,
   passwordChangedMessage,
   passwordProblem,
 } from "../services/account.ts";
@@ -26,23 +24,9 @@ test("@devforge/web: Account — each mistake is named", () => {
 test("@devforge/web: Account — other devices and keys are only mentioned when there were any", () => {
   assert.equal(passwordChangedMessage(0, 0), "Your password is changed.");
   assert.match(passwordChangedMessage(2, 0), /signed out within 15 minutes\.$/);
-  assert.match(passwordChangedMessage(0, 1), /changed\. Claude is disconnected/);
+  assert.match(passwordChangedMessage(0, 1), /changed\. Your assistants are disconnected/);
 });
 
 test("@devforge/web: Account — the request to fill a project names it", () => {
   assert.match(fillRequest("Agent Race"), /this repository.*project "Agent Race"/);
-});
-
-test("@devforge/web: Account — the command to sign in holds no secret", () => {
-  assert.equal(
-    claudeSignInCommand("https://forge.example"),
-    "claude mcp add --scope user --transport http devforge https://forge.example/mcp; claude mcp login devforge",
-  );
-});
-
-test("@devforge/web: Account — the command quotes the key and names this site", () => {
-  assert.equal(
-    claudeCodeCommand("https://devforge.test", "devforge_abc"),
-    'claude mcp add --scope user --transport http devforge https://devforge.test/mcp --header "Authorization: Bearer devforge_abc"',
-  );
 });

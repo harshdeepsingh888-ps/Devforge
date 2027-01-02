@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { createServer, type AddressInfo } from "node:net";
 import test, { type TestContext } from "node:test";
 
@@ -326,6 +326,8 @@ test("Connections — a name others read is one short line, or none", () => {
   const shown = (name: unknown) => shortName(cleanName(name));
   assert.equal(shown("Claude Code (devforge)"), "Claude Code");
   assert.equal(shown("Claude\n\u202e  Code"), "Claude Code");
+  assert.equal(shown("Gemini CLI MCP Client"), "Gemini CLI");
+  assert.equal(shown("MCP Client"), "MCP Client");
   assert.equal(shown("x".repeat(500))?.length, 60);
   for (const nothing of [undefined, 7, "", " \n\u200b "]) assert.equal(shown(nothing), null);
 });
@@ -398,6 +400,104 @@ test("Connections — codes only ever go to Claude or to the person's own comput
   assert.equal((await allow(ada, moved)).port, "9");
   const hosted = await ask("https://claude.ai/api/mcp/auth_callback");
   assert.equal((await allow(ada, hosted)).hostname, "claude.ai");
+});
+
+// What each sends was read in its own source on 2027-01-02: where the answer goes, and what
+// it adds. None of them was run here.
+test("Connections — Codex, Gemini CLI, VS Code and OpenCode get in the way they ask", async (t) => {
+  const { app, origin, person, approve, works, connections } = await setup(t);
+  const ada = await person();
+  const form = (url: string, fields: Record<string, string>) =>
+    app.inject({
+      method: "POST",
+      url,
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      payload: new URLSearchParams(fields).toString(),
+    });
+
+  for (const { name, registers, answerTo, extra = {}, resource = `${origin}/mcp` } of [
+    {
+      name: "Codex",
+      registers: ["http://127.0.0.1:51234/callback/a1b2c3"],
+      answerTo: "http://127.0.0.1:51234/callback/a1b2c3",
+    },
+    {
+      name: "Gemini CLI MCP Client",
+      registers: ["http://localhost:40123/oauth/callback"],
+      answerTo: "http://localhost:40123/oauth/callback",
+      extra: { scope: "" },
+    },
+    {
+      // The two websites are not let in, its address on the computer is.
+      name: "Visual Studio Code",
+      registers: [
+        "https://insiders.vscode.dev/redirect",
+        "https://vscode.dev/redirect",
+        "http://127.0.0.1/",
+        "http://127.0.0.1:33418/",
+      ],
+      answerTo: "http://127.0.0.1:33418/",
+      extra: { client_uri: "https://code.visualstudio.com", application_type: "native" },
+    },
+    {
+      name: "OpenCode",
+      registers: ["http://127.0.0.1:19876/mcp/oauth/callback"],
+      answerTo: "http://127.0.0.1:19876/mcp/oauth/callback",
+      // Older assistants do not say what they want to reach.
+      resource: "",
+    },
+  ]) {
+    const registered = await app.inject({
+      method: "POST",
+      url: "/api/oauth/register",
+      payload: {
+        client_name: name,
+        redirect_uris: registers,
+        grant_types: ["authorization_code", "refresh_token"],
+        response_types: ["code"],
+        token_endpoint_auth_method: "none",
+        ...extra,
+      },
+    });
+    assert.equal(registered.statusCode, 201, name);
+    const client_id: string = registered.json().client_id;
+    for (const address of registered.json().redirect_uris) {
+      assert.match(address, /^http:\/\/(127\.0\.0\.1|localhost)[:/]/, name);
+    }
+
+    const code_verifier = randomBytes(32).toString("base64url");
+    const answer = await approve(ada, {
+      response_type: "code",
+      client_id,
+      redirect_uri: answerTo,
+      code_challenge: createHash("sha256").update(code_verifier).digest("base64url"),
+      code_challenge_method: "S256",
+      state: "a-state",
+      resource,
+    });
+    assert.equal(answer.statusCode, 200, `${name}: ${answer.body}`);
+    const back = new URL(answer.json().data.continueTo);
+    assert.equal(back.origin + back.pathname, answerTo);
+    assert.equal(back.searchParams.get("iss"), origin);
+
+    const shared = { client_id, ...(resource && { resource }) };
+    const tokens = await form("/api/oauth/token", {
+      ...shared,
+      grant_type: "authorization_code",
+      code: back.searchParams.get("code")!,
+      redirect_uri: answerTo,
+      code_verifier,
+    });
+    assert.equal(tokens.statusCode, 200, `${name}: ${tokens.body}`);
+    assert.ok(await works(tokens.json().access_token), name);
+    const renewed = await form("/api/oauth/token", {
+      ...shared,
+      grant_type: "refresh_token",
+      refresh_token: tokens.json().refresh_token,
+    });
+    assert.ok(await works(renewed.json().access_token), name);
+  }
+  assert.equal((await connections(ada)).length, 4);
 });
 
 test("Connections — a name cannot hide or reorder what the person reads", async (t) => {

@@ -137,7 +137,7 @@ const Versions: React.FC<{ versions: RecentRelease[] } & DeliveryProps> = ({
   versions,
   workspaceId,
 }) => (
-  <ListSection title="Versions" hint="Released on a project's Status page, or through Claude.">
+  <ListSection title="Versions" hint="Released on a project's Status page, or through an assistant.">
     {versions.map((version) => (
       <li key={version.id} className="py-3">
         <RouteLink
@@ -163,7 +163,8 @@ const NothingShipped: React.FC<{ days: Period; onLookBack: () => void }> = ({
       Nothing was released in the last {days} days
     </h2>
     <p className="mt-3 text-ink-secondary">
-      When a version is out, press “Release…” on the Status page of its project, or tell Claude.
+      When a version is out, press “Release…” on the Status page of its project, or tell your
+      assistant.
     </p>
     <p className="mt-3 text-ink-secondary">{ABOUT_DEPLOYMENTS}</p>
     {days < 90 && (

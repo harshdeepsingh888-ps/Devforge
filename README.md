@@ -63,10 +63,10 @@ Everything in this list is in the web app and covered by tests.
   <img src="docs/images/members-light.webp" alt="The members panel, listing four members with their roles, and forms to invite someone and to leave the workspace.">
 </picture>
 
-## Let Claude keep it up to date
+## Let an assistant keep it up to date
 
-Open **Claude** in the sidebar and follow the steps there. Then
-ask Claude Code, in plain words:
+Open **Claude** in the sidebar, choose your assistant and follow the steps there. Then
+ask it, in plain words:
 
 - "We need a live leaderboard, high priority, for Priya. The timer bug is urgent and mine."
 - "Look at this repository and fill the DevForge project "Agent Race" from it." An empty
@@ -74,8 +74,12 @@ ask Claude Code, in plain words:
 - "Where did I leave the checkout project?"
 - "I am stopping for today. Write down where we are."
 
-It uses your own Claude plan. It can do what you can do in that workspace, but it cannot
-delete anything or invite people. It works with Claude Code; other apps are not tested.
+It uses your own plan with its maker. It can do what you can do in that workspace, but it cannot
+delete anything or invite people.
+
+Claude Code is in daily use with it. For Codex and Gemini CLI there are steps too, written from their
+own source code: a test signs in the way they do, but nobody has tried the programs themselves yet.
+Any other assistant that speaks MCP over HTTP can use the address, or a key.
 
 ## Commits from GitHub
 
